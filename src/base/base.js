@@ -528,7 +528,7 @@
       if (!this.dialogOptions) return;
       const profile = this.profile();
       const doc = this.doc;
-      const candidates = Model.dreamCandidates(this.shop.items, profile.owned);
+      const candidates = Model.dreamCandidates(this.shop.items, profile.owned, profile.heroId);
       const fragment = doc.createDocumentFragment();
       for (const item of candidates) {
         const option = doc.createElement('button');

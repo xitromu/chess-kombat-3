@@ -24,6 +24,7 @@
   });
 
   const SYMBOLS = Object.freeze([
+    'c-pawn', 'c-knight', 'c-bishop', 'c-rook', 'c-queen', 'c-king',
     'p-pawn', 'p-knight', 'p-bishop', 'p-rook', 'p-queen', 'p-king',
     'face-1', 'face-2', 'face-3', 'face-4', 'face-5', 'face-6', 'face-7', 'face-8', 'face-9', 'face-10'
   ]);
@@ -48,12 +49,25 @@
     return PALETTE[speciesIdOf(speciesId)];
   }
 
-  // Разметка фигуры (как в брифе 3D): силуэт + морда вида, морда поверх силуэта.
+  function standardHtml(glyph, color) {
+    const shape = pieceKey(glyph);
+    if (!shape) return '';
+    return '<svg class="standard-piece ' + (color === 'w' ? 'is-white' : 'is-black') + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<use href="#' + shape.replace('p-', 'c-') + '"/></svg>';
+  }
+
+  function faceTransform(shape) {
+    if (shape === 'p-knight') return 'translate(14 25) scale(.42)';
+    if (shape === 'p-bishop') return 'translate(14 25) scale(.42)';
+    if (shape === 'p-rook') return 'translate(10 16) scale(.58)';
+    return 'translate(11 22) scale(.54)';
+  }
+
   function pieceHtml(glyph, speciesId) {
     const shape = pieceKey(glyph);
     if (!shape) return '';
     return '<svg class="piece-svg" viewBox="0 0 48 48" aria-hidden="true">' +
-      '<use href="#' + shape + '" class="piece-shape"/><use href="#' + faceKey(speciesId) + '"/></svg>';
+      '<use href="#' + shape + '" class="piece-shape"/><use href="#' + faceKey(speciesId) + '" transform="' + faceTransform(shape) + '"/></svg>';
   }
 
   // Ссылки на созданные узлы — чтобы не искать их querySelector'ом и уметь снять декорацию.
@@ -81,7 +95,10 @@
     if (entry && entry.svg && entry.svg.parentNode === cell) {
       const glyph = glyphIn(cell);
       const shape = pieceKey(glyph);
-      if (shape) entry.shapeUse.setAttribute('href', '#' + shape);
+      if (shape) {
+        entry.shapeUse.setAttribute('href', '#' + shape);
+        entry.faceUse.setAttribute('transform', faceTransform(shape));
+      }
       entry.faceUse.setAttribute('href', speciesFace);
       if (cell.classList) cell.classList.add('is-fantastic');
       if (cell.style) cell.style.color = color;
@@ -108,6 +125,7 @@
     shapeUse.setAttribute('class', 'piece-shape');
     const faceUse = doc.createElementNS(SVG_NS, 'use');
     faceUse.setAttribute('href', speciesFace);
+    faceUse.setAttribute('transform', faceTransform(shape));
     svg.appendChild(shapeUse);
     svg.appendChild(faceUse);
     cell.appendChild(svg);
@@ -176,6 +194,7 @@
     faceKey: faceKey,
     colorOf: colorOf,
     speciesIdOf: speciesIdOf,
+    standardHtml: standardHtml,
     pieceHtml: pieceHtml,
     decorateCell: decorateCell,
     undecorateCell: undecorateCell,

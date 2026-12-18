@@ -350,11 +350,15 @@
   }
 
   // Из чего можно выбрать мечту: ещё не купленные позиции, сначала дешевле.
-  function dreamCandidates(items, owned) {
+  // Кандидаты мечты: некупленное, по цене. Цвета — только текущего героя: у каждого героя
+  // свой набор из пяти, иначе в списке четыре одинаковых «Алых».
+  function dreamCandidates(items, owned, heroId) {
+    const hero = Number(heroId);
     const list = Array.isArray(items) ? items : [];
     const out = [];
     for (const item of list) {
       if (!item || typeof item.id !== 'string' || !item.id) continue;
+      if (item.cat === 'color' && Number.isFinite(hero) && Number(item.heroId) !== hero) continue;
       if (ownedCount(owned, item.id) > 0) continue;
       out.push(item);
     }
@@ -574,14 +578,6 @@
     return 'Купить: ' + price + ' ' + plural(price, ['монетку', 'монетки', 'монеток']);
   }
 
-  // --- фото ---
-
-  // Имя файла открытки: volshebnye-shakhmaty-YYYY-MM-DD.png
-  function photoFileName(day) {
-    const value = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today(day);
-    return 'volshebnye-shakhmaty-' + value + '.png';
-  }
-
   // --- кормление ---
 
   // Календарный день устройства: 'YYYY-MM-DD'.
@@ -719,7 +715,6 @@
     isSoon: isSoon,
     shopCard: shopCard,
     confirmText: confirmText,
-    photoFileName: photoFileName,
     today: today,
     isFed: isFed,
     feed: feed,

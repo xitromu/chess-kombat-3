@@ -326,6 +326,11 @@
       this.progress = { done: 0, total: 0 };
       this.usedDepth = 0;
       this.focused = 0;
+      this.positionView = 'before';
+      this.comparisonMoves = new Map();
+      this.comparisonToken = 0;
+      this.comparisonPending = 0;
+      this.selectedByUser = false;
       this.token = 0;
       this.controller = null;
       this.pending = null;
@@ -337,7 +342,7 @@
         retry: find('analysis-retry'), kid: find('analysis-kid'), secret: find('analysis-secret'),
         denied: find('analysis-denied'), adult: find('analysis-adult'), bar: find('analysis-bar'),
         worst: find('analysis-worst'), accuracy: find('analysis-accuracy'),
-        pgn: find('analysis-pgn'), open: find('analysis-open')
+        pgn: find('analysis-pgn'), open: find('analysis-open'), stage: find('analysis-stage')
       };
       this.wire();
       if (this.events && typeof this.events.on === 'function') {
@@ -369,6 +374,21 @@
       if (this.el.worst && typeof this.el.worst.addEventListener === 'function') {
         this.el.worst.addEventListener('click', tap);
       }
+      click(this.el.stage, event => {
+        const node = event.target.closest('[data-compare-action]');
+        if (!node) { this.onCardTap(event); return; }
+        const action = node.dataset.compareAction;
+        const moves = this.playerMoves();
+        const index = moves.findIndex(move => move.ply === this.focused);
+        if (action === 'prev' || action === 'next') {
+          const move = moves[index + (action === 'prev' ? -1 : 1)];
+          if (move) this.selectPly(move.ply);
+        } else if (action === 'retry') {
+          this.comparisonMoves.delete(this.focused); this.renderComparison();
+        } else if (['before', 'played', 'best'].includes(action)) {
+          this.positionView = action; this.renderComparison();
+        }
+      });
     }
 
     onScreen(info) {
@@ -417,6 +437,9 @@
       this.cancel();
       this.record = isPlain(source) ? source : null;
       this.san = sanList(this.record);
+      this.positionView = 'before';
+      this.comparisonMoves.clear();
+      this.selectedByUser = false;
       this.error = '';
       this.retryable = false;
       this.progress = { done: 0, total: 0 };
@@ -436,12 +459,14 @@
     }
 
     firstPly() {
-      const cards = kidCards(this.analysis);
-      if (cards.length) return cards[0].ply;
       const secret = secretCard(this.analysis);
       if (secret) return secret.ply;
       const rows = worstRows(this.analysis);
-      return rows.length ? rows[0].ply : 0;
+      if (rows.length) return rows[0].ply;
+      const cards = kidCards(this.analysis);
+      if (cards.length) return cards[0].ply;
+      const moves = this.playerMoves();
+      return moves.length ? moves[0].ply : this.san.length ? 1 : 0;
     }
 
     // --- расчёт ---
@@ -478,6 +503,9 @@
 
     // Повтор после «Разбор не вышел» — с полной глубины.
     retry() {
+      this.comparisonMoves.clear();
+      this.comparisonToken += 1;
+      this.comparisonPending = 0;
       this.state = STATE.idle;
       this.error = '';
       this.retryable = false;
@@ -502,7 +530,7 @@
           this.analysis = result;
           this.usedDepth = depth;
           this.state = STATE.ready;
-          this.focused = this.firstPly();
+          if (!this.selectedByUser) this.focused = this.firstPly();
           if (this.active) this.render();
           return STATE.ready;
         }
@@ -521,6 +549,8 @@
 
     // Прерывает расчёт. Экран не закрывает — это делает skip()/back().
     cancel() {
+      this.comparisonToken += 1;
+      this.comparisonPending = 0;
       this.token += 1;
       if (this.controller) {
         try { this.controller.abort(); } catch (error) { /* нет abort — обойдёмся token */ }
@@ -627,7 +657,139 @@
       const target = event && event.target;
       const node = target && typeof target.closest === 'function' ? target.closest('[data-ply]') : null;
       if (!node || !node.dataset) return false;
-      return this.goPly(node.dataset.ply);
+      return this.selectPly(node.dataset.ply);
+    }
+
+    selectPly(ply) {
+      const value = plyOf(ply);
+      if (!value || value > this.san.length) return false;
+      this.focused = value;
+      this.selectedByUser = true;
+      this.positionView = 'before';
+      this.comparisonToken += 1;
+      this.comparisonPending = 0;
+      this.renderComparison();
+      return true;
+    }
+
+    playerMoves() {
+      const Chess = this.C.Chess || (root.ChessKombat && root.ChessKombat.Chess);
+      if (!Chess) return [];
+      const moves = [];
+      try {
+        const chess = new Chess(this.record && this.record.startFen || undefined);
+        for (let i = 0; i < this.san.length; i++) {
+          const color = chess.turn;
+          const move = chess.move(this.san[i]);
+          if (!move) break;
+          if (color === this.playerColor()) moves.push({ ply: i + 1, move: move.san });
+        }
+      } catch (error) { return []; }
+      return moves;
+    }
+
+    comparisonPosition() {
+      const Chess = this.C.Chess || (root.ChessKombat && root.ChessKombat.Chess);
+      if (!Chess || !this.focused) return null;
+      try {
+        const chess = new Chess(this.record && this.record.startFen || undefined);
+        for (let i = 0; i < this.focused - 1; i++) if (!chess.move(this.san[i])) return null;
+        const beforeFen = chess.fen();
+        const played = chess.move(this.san[this.focused - 1]);
+        if (!played) return null;
+        const entries = this.analysis ? this.analysis.worst.concat(this.analysis.best, this.analysis.secret || []) : [];
+        const entry = entries.find(item => item.ply === this.focused);
+        const saved = this.comparisonMoves.get(this.focused);
+        const bestUci = saved && saved.uci || entry && entry.bestUci;
+        const better = new Chess(beforeFen);
+        const best = bestUci ? better.move(bestUci) : null;
+        return { beforeFen, played, afterFen: chess.fen(), best, bestFen: best ? better.fen() : null, entry };
+      } catch (error) { return null; }
+    }
+
+    async loadComparison(position) {
+      const engine = this.engine();
+      const Chess = this.C.Chess || (root.ChessKombat && root.ChessKombat.Chess);
+      if (!engine || !Chess || this.state !== STATE.ready || this.comparisonPending === this.focused || this.comparisonMoves.has(this.focused)) return;
+      const ply = this.focused;
+      const token = this.comparisonToken;
+      this.comparisonPending = ply;
+      let move = null;
+      try {
+        const chess = new Chess(position.beforeFen);
+        const answer = await engine.go(position.beforeFen, {
+          analysis: true, depth: this.depth, limit: 250,
+          legalMoves: chess.moves().map(move => move.uci)
+        });
+        if (answer.source !== 'fallback' && (Number.isFinite(answer.cp) || Number.isFinite(answer.mate))) move = chess.move(answer.move);
+      } catch (error) { move = null; }
+      if (!this.active || token !== this.comparisonToken || this.focused !== ply || this.state !== STATE.ready) return;
+      this.comparisonPending = 0;
+      this.comparisonMoves.set(ply, move ? { uci: move.uci, san: move.san } : null);
+      this.renderComparison();
+    }
+
+    comparisonArrow(move, type) {
+      if (!move) return '';
+      const point = square => {
+        const file = square % 8, rank = Math.floor(square / 8);
+        return this.playerColor() === 'w' ? [file + .5, 7.5 - rank] : [7.5 - file, rank + .5];
+      };
+      const from = point(move.from), to = point(move.to);
+      const color = type === 'best' ? '#15855a' : '#d63c2b';
+      return '<line data-arrow="' + type + '" x1="' + from[0] + '" y1="' + from[1] + '" x2="' + to[0] + '" y2="' + to[1] +
+        '" stroke="' + color + '" stroke-width=".09" stroke-linecap="round" marker-end="url(#analysis-arrow-' + type + ')"/>';
+    }
+
+    renderComparison() {
+      const stage = this.el.stage;
+      if (!stage) return;
+      const active = this.doc && this.doc.activeElement;
+      const focused = active && stage.contains(active) ? { action: active.dataset.compareAction, ply: active.dataset.ply } : null;
+      stage.hidden = !this.san.length;
+      if (!this.san.length) { stage.innerHTML = ''; return; }
+      if (!this.focused) this.focused = this.firstPly();
+      const position = this.comparisonPosition();
+      const Board = this.C.ReplayBoard || (root.ChessKombat && root.ChessKombat.ReplayBoard);
+      if (!position || !Board) { stage.innerHTML = '<p class="note">Позиция недоступна.</p>'; return; }
+      const view = this.positionView;
+      const best = position.best;
+      const same = best && best.uci === position.played.uci;
+      const last = view === 'best' ? best : view === 'played' ? position.played : null;
+      const fen = view === 'best' && best ? position.bestFen : view === 'played' ? position.afterFen : position.beforeFen;
+      const label = (view === 'before' ? 'До хода ' : 'После ') + (Math.floor((this.focused - 1) / 2) + 1) +
+        (this.focused % 2 ? '.' : '…') + (view === 'best' && best ? best.san : position.played.san);
+      const moves = this.playerMoves();
+      const index = moves.findIndex(move => move.ply === this.focused);
+      const name = move => (Math.floor((this.focused - 1) / 2) + 1) + (this.focused % 2 ? '.' : '…') + move.san;
+      const button = (action, text, disabled) => '<button type="button" class="btn tiny analysis-choice ' + action + '" data-compare-action="' + action +
+        '" aria-pressed="' + (view === action) + '"' + (disabled ? ' disabled' : '') + '>' + escape(text) + '</button>';
+      const hint = same ? 'Этот ход — лучший.' : position.entry ? childSafe(position.entry.child || position.entry.text, TEXT.secretSoft) : 'Сравни сыгранный ход с лучшим продолжением.';
+      const bestStatus = best ? '' : this.comparisonMoves.has(this.focused) ? 'Лучший ход не рассчитан.' : this.state === STATE.ready ? 'Считаю лучший ход…' : 'Лучший ход появится после разбора.';
+      let arrows = '';
+      if (view === 'before') {
+        if (!same) arrows += this.comparisonArrow(position.played, 'played');
+        if (best) arrows += this.comparisonArrow(best, 'best');
+      }
+      const markers = '<defs><marker id="analysis-arrow-played" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#d63c2b"/></marker>' +
+        '<marker id="analysis-arrow-best" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#15855a"/></marker></defs>';
+      stage.innerHTML = '<div class="analysis-board-wrap">' + Board.html({ fen, orientation: this.playerColor(), coords: true, last, label }) +
+        '<svg class="analysis-arrows" viewBox="0 0 8 8" aria-hidden="true">' + markers + arrows + '</svg></div>' +
+        '<div class="analysis-comparison"><h3>' + escape(label) + '</h3><div class="analysis-position-nav">' +
+        '<button type="button" class="btn tiny" data-compare-action="prev"' + (index <= 0 ? ' disabled' : '') + '>Назад</button>' +
+        '<button type="button" class="btn tiny" data-compare-action="next"' + (index < 0 || index >= moves.length - 1 ? ' disabled' : '') + '>Дальше</button></div>' +
+        button('before', 'До хода', false) + button('played', 'Сыграно: ' + name(position.played), false) +
+        button('best', best ? 'Лучше: ' + name(best) : 'Лучший ход', !best) +
+        '<p class="analysis-compare-reason">' + escape(hint) + '</p><p class="note" role="status">' + escape(bestStatus) + '</p>' +
+        (this.comparisonMoves.has(this.focused) && !best ? '<button type="button" class="btn tiny" data-compare-action="retry">Повторить оценку</button>' : '') +
+        '<div class="analysis-move-list" aria-label="Твои ходы">' + moves.map(move => '<button type="button" class="btn tiny" data-ply="' + move.ply +
+          '" aria-pressed="' + (move.ply === this.focused) + '">' + escape(Math.floor((move.ply - 1) / 2) + 1 + (move.ply % 2 ? '.' : '…') + move.move) + '</button>').join('') + '</div></div>';
+      if (focused) {
+        const selector = focused.action ? '[data-compare-action="' + focused.action + '"]' : '[data-ply="' + Number(focused.ply) + '"]';
+        const button = stage.querySelector(selector);
+        if (button && !button.disabled) button.focus({ preventScroll: true });
+      }
+      if (!best) this.loadComparison(position);
     }
 
     // --- слои ---
@@ -665,7 +827,7 @@
     kidHtml(cards) {
       if (this.state !== STATE.ready) return '';
       if (!cards.length) {
-        return '<p class="analysis-soft">' + escape(TEXT.kidEmpty) + '</p>' +
+        return '<p class="analysis-soft">' + escape(this.analysis && this.analysis.moves ? 'Яркие ходы не выделены' : TEXT.kidEmpty) + '</p>' +
           '<p class="analysis-soft-hint">' + escape(TEXT.kidHint) + '</p>';
       }
       let out = '<h3 class="analysis-kid-title">' + escape(TEXT.kidTitle) + '</h3><div class="analysis-cards">';
@@ -724,6 +886,7 @@
       }
       this.paintCount();
       this.paintStatus();
+      this.renderComparison();
       const cards = kidCards(this.analysis);
       const secret = secretCard(this.analysis);
       const allowed = this.adultAllowed();
@@ -765,7 +928,8 @@
     childHtml() {
       return [TEXT.title, this.countText(), this.statusText()].concat([
         this.el.kid ? this.el.kid.innerHTML : this.kidHtml(kidCards(this.analysis)),
-        this.el.secret ? this.el.secret.innerHTML : this.secretHtml(secretCard(this.analysis))
+        this.el.secret ? this.el.secret.innerHTML : this.secretHtml(secretCard(this.analysis)),
+        this.el.stage ? this.el.stage.innerHTML : ''
       ]).join(' ');
     }
 

@@ -288,11 +288,13 @@
             const myIsMate = !!(outcome && outcome.type === 'mate' && outcome.winner === playerColor);
             const missedMate = !myIsMate && deep.missedMate;
             const allowedMate = !myIsMate && deep.allowedMate;
+            const bestMove = new Chess(beforeFen).move(deep.best.move);
             const second = deep.lines[1] ? lineP(deep.lines[1]) : null;
             const isBest = deep.myIndex === 0;
             const strength = isBest && second !== null ? Math.max(0, deep.pBest - second) : 0;
             records.push({
               ply, san: moveRec.san || san[i], uci: moveRec.uci, beforeFen,
+              bestUci: bestMove ? bestMove.uci : '', bestMove: bestMove ? bestMove.san : '',
               depth: deep.depth || (isNumber(entry.depth) ? Number(entry.depth) : 0),
               pBefore: deep.pBest, pAfter: deep.pMy, pLoss: deep.pLoss,
               cpLoss: deep.cpLoss, offTop: deep.offTop, exact: !deep.offTop,
@@ -335,6 +337,7 @@
         ply: record.ply,
         move: record.san,
         uci: record.uci,
+        bestUci: record.bestUci, bestMove: record.bestMove, beforeFen: record.beforeFen,
         cpLoss: Math.max(record.cpLoss, record.shallow.cpLoss, WORST_MIN_CP),
         reason: described.reason,
         child: described.child,
@@ -357,6 +360,7 @@
           ply: record.ply,
           move: record.san,
           uci: record.uci,
+          bestUci: record.bestUci, bestMove: record.bestMove, beforeFen: record.beforeFen,
           deltaP: round4(record.deltaP),
           reason,
           child: reason,
@@ -375,7 +379,7 @@
     const accuracy = records.length ? Math.round(accuracySum / records.length) : 0;
     const chances = records.map(record => ({ ply: record.ply, p: round4(record.pAfter) }));
     const secret = worstTop.length
-      ? { ply: worstTop[0].ply, move: worstTop[0].move, uci: worstTop[0].uci, text: worstTop[0].secret || worstTop[0].child, cpLoss: worstTop[0].cpLoss }
+      ? { ply: worstTop[0].ply, move: worstTop[0].move, uci: worstTop[0].uci, bestUci: worstTop[0].bestUci, bestMove: worstTop[0].bestMove, beforeFen: worstTop[0].beforeFen, text: worstTop[0].secret || worstTop[0].child, cpLoss: worstTop[0].cpLoss }
       : null;
 
     return { best, worst: worstTop, accuracy, secret, chances, moves: records.length };
@@ -548,6 +552,7 @@
       if (typeof opts.onProgress === 'function') opts.onProgress(k + 1, jobs.length);
     }
     if (cancelled()) return null;
+    if (jobs.length && !evals.length) throw new Error('Движок не оценил ходы.');
     const result = buildAnalysis({ Chess, san, playerColor, startFen, evals });
     result.elapsedMs = Date.now() - startedAt;
     return result;

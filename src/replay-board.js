@@ -4,8 +4,8 @@
   // Нужен двум экранам сразу («Атлас» и «Промотка»), поэтому вынесен отдельно от src/ui/board.js:
   // боевая доска отвечает за ввод игрока, здесь — только просмотр позиции.
   // Модуль чистый: никаких слушателей, таймеров и состояния, только строки HTML и массивы позиций.
-  // Фигуры — те же глифы, что в бою (src/ui/board.js), поэтому ребёнок видит одну и ту же доску.
 
+  const Pieces = typeof module !== 'undefined' && module.exports ? require('./fx/pieces.js') : root.ChessKombat.Pieces;
   const GLYPHS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
   const PIECE_NAMES = { p: 'Пешка', n: 'Конь', b: 'Слон', r: 'Ладья', q: 'Ферзь', k: 'Король' };
   const FILES = 'abcdefgh';
@@ -109,8 +109,7 @@
         let inner = '';
         if (piece) {
           const white = piece === piece.toUpperCase();
-          inner = '<b class="rb-piece ' + (white ? 'is-white' : 'is-black') + '">' +
-            (GLYPHS[piece.toLowerCase()] || '') + '</b>';
+          inner = Pieces.standardHtml(GLYPHS[piece.toLowerCase()] || '', white ? 'w' : 'b');
         }
         // Координаты — только у края, как в бою; ребёнку они не мешают, родителю помогают.
         let marks = '';

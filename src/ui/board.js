@@ -16,35 +16,6 @@
         if (button) events.emit('squareTap', { square: Number(button.dataset.square) });
       });
       events.on('squareTap', ({ square }) => this.tap(square));
-      if (typeof element.addEventListener === 'function') this.installPieceHints();
-    }
-    // Мышиная подсказка: стандартный вид фигуры и её имя, когда фантастический силуэт не читается.
-    installPieceHints() {
-      const element = this.element;
-      const hide = () => { const t = this.pieceHint; if (t) t.hidden = true; };
-      element.addEventListener('mouseover', event => {
-        if (!document.body || event.pointerType === 'touch') return;
-        const button = event.target.closest ? event.target.closest('[data-square]') : null;
-        const piece = button && button.dataset.piece;
-        if (!piece) { hide(); return; }
-        // replaceChildren() при перерисовке доски стирает подсказку — заводим её заново.
-        let tip = this.pieceHint;
-        if (!tip || !tip.isConnected) {
-          tip = document.createElement('span');
-          tip.className = 'piece-hint'; tip.setAttribute('aria-hidden', 'true');
-          element.appendChild(tip);
-          this.pieceHint = tip;
-        }
-        const white = piece === piece.toUpperCase();
-        tip.textContent = GLYPHS[piece.toLowerCase()] + ' ' + NAMES[piece.toLowerCase()] + (white ? ' · белая' : ' · чёрная');
-        tip.hidden = false;
-        const boardRect = element.getBoundingClientRect();
-        const r = button.getBoundingClientRect();
-        tip.style.left = Math.max(4, Math.min(boardRect.width - tip.offsetWidth - 4, r.left - boardRect.left + (r.width - tip.offsetWidth) / 2)) + 'px';
-        tip.style.top = (r.top - boardRect.top > 36 ? r.top - boardRect.top - tip.offsetHeight - 6 : r.bottom - boardRect.top + 6) + 'px';
-      });
-      element.addEventListener('mouseleave', hide);
-      element.addEventListener('focusout', hide);
     }
     tap(square) {
       const s = this.state;
@@ -71,11 +42,26 @@
     render(state) {
       this.state = state;
       const fen = state.positions[state.viewPly];
+      const samePosition = this.positionKey === fen && this.viewPly === state.viewPly && this.playerColor === state.playerColor;
+      const animateMove = state.viewPly === state.san.length && this.sanCount === state.san.length - 1 &&
+        this.viewPly === state.viewPly - 1 && this.positionKey === state.positions[state.viewPly - 1];
       if (this.positionKey !== fen) { this.positionKey = fen; this.selected = null; this.highlights = []; }
-      const chess = new this.Chess(fen);
-      const fragment = document.createDocumentFragment();
+      this.viewPly = state.viewPly;
+      this.sanCount = state.san.length;
+      this.playerColor = state.playerColor;
       const fromHint = state.hint && state.viewPly === state.san.length ? squareOf(state.hint.slice(0, 2)) : -1;
       const toHint = state.hint && state.viewPly === state.san.length ? squareOf(state.hint.slice(2, 4)) : -1;
+      if (samePosition) {
+        for (const button of this.element.querySelectorAll('[data-square]')) {
+          const square = Number(button.dataset.square);
+          button.classList.toggle('selected', square === this.selected);
+          button.classList.toggle('legal', this.highlights.includes(square));
+          button.classList.toggle('hinted', square === fromHint || square === toHint);
+        }
+        return;
+      }
+      const chess = new this.Chess(fen);
+      const fragment = document.createDocumentFragment();
       const lastMove = state.viewPly > 0 ? state.chess.history[state.viewPly - 1] : null;
       for (let row = 0; row < 8; row++) {
         for (let col = 0; col < 8; col++) {
@@ -91,6 +77,7 @@
           if (piece) {
             button.textContent = GLYPHS[piece.toLowerCase()];
             const white = piece === piece.toUpperCase();
+            button.insertAdjacentHTML('beforeend', root.ChessKombat.Pieces.standardHtml(GLYPHS[piece.toLowerCase()], white ? 'w' : 'b'));
             button.classList.add(white ? 'white-piece' : 'black-piece');
             // Работа 2S: «фантастические фигуры» красят фигуры босса (см. src/css/game.css).
             if ((white ? 'w' : 'b') !== state.playerColor) button.classList.add('foe-piece');
@@ -98,11 +85,13 @@
           if (square === this.selected) button.classList.add('selected');
           if (this.highlights.includes(square)) button.classList.add('legal');
           if (lastMove && (lastMove.from === square || lastMove.to === square)) button.classList.add('last-move');
-          if (piece && lastMove && lastMove.to === square && state.viewPly === state.san.length) {
+          if (piece && lastMove && lastMove.to === square && animateMove) {
             const fr = Math.floor(lastMove.from / 8); const fc = lastMove.from % 8;
+            const direction = state.playerColor === 'w' ? 1 : -1;
             button.classList.add('slide-in');
-            button.style.setProperty('--slide-x', (file - fc) * 100 + '%');
-            button.style.setProperty('--slide-y', (rank - fr) * -100 + '%');
+            // SVG занимает 86% клетки; смещение задаётся в процентах самого SVG.
+            button.style.setProperty('--slide-x', (fc - file) * direction * 100 / .86 + '%');
+            button.style.setProperty('--slide-y', (rank - fr) * direction * 100 / .86 + '%');
           }
           if (square === fromHint || square === toHint) button.classList.add('hinted');
           if (row === 7) { const label = document.createElement('span'); label.className = 'coord'; label.textContent = 'abcdefgh'[file]; label.setAttribute('aria-hidden', 'true'); button.append(label); }

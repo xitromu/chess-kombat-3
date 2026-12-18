@@ -189,6 +189,13 @@ img.token{object-fit:contain}
 .pill{padding:6px 14px;border-radius:20px;border:var(--outline) solid var(--ink);background:var(--card);font-size:15px}
 .round-banner{grid-column:1/-1;justify-self:center;padding:12px 26px;background:var(--ink);color:var(--sun);font-family:var(--font-display);font-size:clamp(22px,3.4vw,36px);border-radius:18px;transform:rotate(-2deg)}
 #faceoff-fight{grid-column:1/-1;justify-self:center;min-width:260px}
+.faceoff-opening-note{font-size:14px;color:var(--ink-soft);text-align:center;max-width:620px}
+.faceoff-opening-note:empty{display:none}
+.faceoff-brief{grid-column:1/-1;justify-self:center;display:grid;gap:4px;width:min(100%,620px);padding:12px 16px;
+  background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);text-align:center}
+.faceoff-brief-speaker{font-family:var(--font-body);font-size:12px;color:var(--ink-soft)}
+.faceoff-brief-text{font-family:var(--font-display);font-size:clamp(17px,2.4vw,23px);line-height:1.25;overflow-wrap:break-word}
+.faceoff-skip{grid-column:1/-1;justify-self:center}
 
 /* === Итог === */
 .result{justify-items:center}

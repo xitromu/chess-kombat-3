@@ -43,6 +43,8 @@
   // Работа 2H: раньше 10-го полухода босс на ничью не соглашается, иначе первая ничья ×4
   // даётся на первом же ходу. Запись в docs/DECISIONS.md делает интегратор.
   const DRAW_MIN_PLIES = 10;
+  const DRAW_LOSS_CP = 300;
+  const DRAW_DEPTH = 12;
   const BOOK_ADVICE_PREFIX = 'Книга героя: ';
   const MAX_FAVORITE_PLIES = 4;
   const MINI_IDS = Object.freeze(['capture2', 'castle', 'check', 'promote']);
@@ -461,12 +463,23 @@
       const generation = this.generation;
       s.busy = true; this.update();
       try {
-        const result = await this.engine.go(s.chess.fen(), { tier: s.tier, advice: true, seed: s.seed, legalMoves: s.chess.moves().map(move => move.uci) });
+        const result = await this.engine.go(s.chess.fen(), {
+          analysis: true, depth: DRAW_DEPTH, seed: s.seed,
+          legalMoves: s.chess.moves().map(move => move.uci)
+        });
         if (generation !== this.generation) return;
         s.busy = false;
-        if (result.source === 'fallback' || result.cp == null && result.mate == null) this.message('Попробуй ещё раз.');
-        else if (result.mate != null ? result.mate < 0 : result.cp <= 50) this.finish('draw', 'agreement');
-        else this.message(DRAW_REFUSE_TEXT);
+        if (result.source !== 'stockfish' || result.depth < DRAW_DEPTH ||
+            !Number.isFinite(result.depth) || !Number.isFinite(result.cp) && !Number.isFinite(result.mate)) {
+          this.message('Попробуй ещё раз.');
+        } else {
+          // Сейчас ходит игрок, поэтому положительная оценка означает проигрыш босса.
+          const bossLosing = result.mate != null
+            ? Number.isFinite(result.mate) && result.mate > 0
+            : result.cp >= DRAW_LOSS_CP;
+          if (bossLosing) this.finish('draw', 'agreement');
+          else this.message(DRAW_REFUSE_TEXT);
+        }
         this.update();
       } catch (error) {
         if (generation !== this.generation || aborted(error)) return;

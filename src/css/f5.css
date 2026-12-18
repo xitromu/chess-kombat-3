@@ -12,6 +12,23 @@
 .analysis-actions{justify-content:center}
 /* Статус: «Считаю ходы 4/12», «Разбор не вышел. Попробовать?» — числа не слова (ТЗ F-8). */
 #analysis-status{font-family:var(--font-display);font-size:16px;text-align:center;min-height:22px}
+.analysis-stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:16px;align-items:start}
+.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 300px),640px);aspect-ratio:1;justify-self:center}
+.analysis-stage .rb-board{max-width:none;margin:0}
+.analysis-arrows{position:absolute;inset:3px;inline-size:calc(100% - 6px);block-size:calc(100% - 6px);pointer-events:none;overflow:visible}
+.analysis-comparison{display:grid;gap:10px;min-width:0;padding:14px;border:var(--outline) solid var(--ink);border-radius:18px;background:var(--card)}
+.analysis-comparison h3{font-family:var(--font-display);font-size:18px}
+.analysis-position-nav{display:flex;gap:8px}
+.analysis-position-nav .btn{flex:1}
+.analysis-comparison .analysis-choice{justify-content:flex-start;min-height:44px;font-size:15px;white-space:normal;overflow-wrap:anywhere}
+.analysis-choice.played{border-color:var(--coral-deep)}
+.analysis-choice.best{border-color:var(--leaf-deep)}
+.analysis-choice[aria-pressed="true"]{background:var(--sun)}
+.analysis-compare-reason{font-size:16px;line-height:1.35}
+.analysis-move-list{display:flex;gap:6px;flex-wrap:wrap;max-height:220px;overflow:auto;padding:4px}
+.analysis-move-list .btn{min-height:44px;padding:4px 8px;font-size:13px}
+.analysis-move-list .btn[aria-pressed="true"]{background:var(--sun)}
+@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:100%}}
 .analysis-kid:empty,.analysis-secret:empty{display:none}
 .analysis-kid-title{font-family:var(--font-display);font-size:18px;text-align:center;line-height:1.25}
 .analysis-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}

@@ -27,9 +27,6 @@
   const engine = new C.Engine(events);
   const game = new C.Game({ Chess: C.Chess, Openings: C.Openings, engine, events, HeroBook: C.HeroBook });
   const board = new C.Board($('board'), events, C.Chess);
-  // Работа 3D: «фантастические фигуры» босса. src/ui/board.js не меняем — оборачиваем его render:
-  // после каждой отрисовки (stateChanged, gameStart, viewRequested, выбор клетки, подсветка советом)
-  // клетки .foe-piece получают SVG-силуэт и морду вида, пока на #board стоит класс fantastic.
   const pieces = C.Pieces;
   const renderBoard = board.render.bind(board);
   board.render = function(state) {
@@ -45,10 +42,8 @@
   const base = new C.Base({ store, events, audio, icon, fight: openFight });
   // Доска славы (2I): призы переставляются, раскладка — в profile.hall через store.update.
   const hall = new C.Hall({ store, events, audio, icon });
-  // Гардероб, магазин и фото (2C-2): покупки — через store.buy, наряд — через store.update.
   const wardrobe = new C.Wardrobe({ store, events, audio, icon, heroes: HEROES });
   const shopScreen = new C.ShopScreen({ store, events, audio, icon, base, confirm });
-  const photo = new C.Photo({ store, events, audio, heroes: HEROES });
 
   // Тренировочный загон (работа 4E, docs/briefs/4e.md §4): экран задач на своей шине доски.
   // Диалог превращения в приложении один — владелец хода забирает ответ себе, бой не путается.
@@ -526,7 +521,8 @@
     $('faceoff-tier').textContent = 'Ярус ' + boss.tier;
     $('faceoff-color').textContent = boss.color === 'w' ? 'Белые' : 'Чёрные';
     const opening = C.Openings.lines.find(line => line.id === boss.openingId);
-    $('faceoff-opening').textContent = opening ? opening.name : '';
+    $('faceoff-opening').textContent = opening ? 'Любимый дебют: ' + opening.name : '';
+    $('faceoff-opening-note').textContent = opening && opening.nickname ? opening.nickname : '';
     $('faceoff-temper').textContent = boss.temper;
     $('faceoff-banner').textContent = 'РАУНД ' + boss.tier + ' — БОЙ!';
     $('faceoff-boss').src = bossSrc(boss);
@@ -534,6 +530,125 @@
     const stars = p.stars[boss.id] || 0;
     $('faceoff-stars').innerHTML = starIcons(stars);
     $('faceoff-stars').setAttribute('aria-label', 'Звёзды: ' + stars + ' из 3');
+  }
+
+  // Знакомство перед боем: возглас, выход врага, имя и характер, любимый дебют.
+  const BRIEF_STEP_MS = 1500;
+  let briefTimers = [];
+  let briefToken = 0;
+
+  function setHiddenNode(node, hidden) {
+    if (!node) return;
+    if ('hidden' in node) node.hidden = !!hidden;
+    else node.setAttribute('aria-hidden', hidden ? 'true' : 'false');
+  }
+
+  function clearFaceoffBrief() {
+    briefToken += 1;
+    for (const timer of briefTimers) clearTimeout(timer);
+    briefTimers = [];
+    if (dialogue) { try { dialogue.cancelSpeech(); } catch (error) { /* голос не ломает экран */ } }
+  }
+
+  function briefLater(ms, action) {
+    const token = briefToken;
+    const timer = setTimeout(() => {
+      briefTimers = briefTimers.filter(item => item !== timer);
+      if (token === briefToken) action();
+    }, ms);
+    briefTimers.push(timer);
+  }
+
+  function showFaceoffStage(stage) {
+    const boss = selectedSlot;
+    const screen = $('faceoff');
+    if (!boss || !screen) return;
+    screen.dataset.brief = stage;
+    const ready = stage === 'ready';
+    const info = screen.querySelector ? screen.querySelector('.foe-info') : null;
+    setHiddenNode($('faceoff-boss'), stage === 'cheer');
+    setHiddenNode(screen.querySelector ? screen.querySelector('.versus') : null, stage === 'cheer');
+    setHiddenNode(info, stage === 'cheer' || stage === 'enemy');
+    setHiddenNode($('faceoff-opening'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
+    setHiddenNode($('faceoff-opening-note'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
+    setHiddenNode($('faceoff-brief'), ready);
+    setHiddenNode($('faceoff-skip'), ready);
+    setHiddenNode($('faceoff-banner'), !ready);
+    const fight = $('faceoff-fight');
+    setHiddenNode(fight, !ready);
+    if (fight) fight.disabled = !ready;
+  }
+
+  function showFaceoffLine(line) {
+    if (!line) return;
+    const speaker = line.speaker || ({ host: 'Молотуша', foe: 'Босс', friend: 'Друг', hero: 'Герой' })[line.role] || '';
+    const caption = line.clean || String(line.text || '').replace(/\+/g, '');
+    if ($('faceoff-brief-speaker')) $('faceoff-brief-speaker').textContent = speaker;
+    if ($('faceoff-brief-text')) $('faceoff-brief-text').textContent = caption;
+    if ($('faceoff-brief')) $('faceoff-brief').setAttribute('aria-label', [speaker, caption].filter(Boolean).join('. '));
+    const settings = loadProfile().settings || {};
+    if (settings.sound === false || !settings.voice) return;
+    if (dialogue) {
+      try {
+        dialogue.cancelSpeech();
+        dialogue.speakLine(line);
+      } catch (error) { /* голос не ломает бриф */ }
+    } else speak(caption);
+  }
+
+  function faceoffBriefLine(kind, ctx) {
+    if (!dialogue) return null;
+    try { return dialogue.pick(kind, ctx); } catch (error) { return null; }
+  }
+
+  function briefCustomLine(id, speaker, voice, text) {
+    return { id: id, kind: 'brief', role: 'host', speaker: speaker, voice: voice, text: text, clean: text };
+  }
+
+  function startFaceoffBrief() {
+    const boss = selectedSlot;
+    const screen = $('faceoff');
+    if (!boss || !screen) return;
+    clearFaceoffBrief();
+    const token = briefToken;
+    const hero = currentHero();
+    const opening = C.Openings.lines.find(line => line.id === boss.openingId) || null;
+    const ctx = Object.assign(dialogCtx({}), {
+      bossId: boss.speciesId, pair: boss.pair, heroId: hero.id, friendId: hero.id,
+      temper: boss.temper, vsTemper: boss.temper, openingId: boss.openingId,
+      tier: boss.tier, seed: 'brief-' + boss.id, session: 'brief-' + boss.id, ply: 0
+    });
+    if (dialogue) { try { dialogue.hide(); } catch (error) { /* старый субтитр не мешает */ } }
+    showFaceoffStage('cheer');
+    let cheer = faceoffBriefLine('cheer', ctx);
+    if (!cheer || cheer.id === 'host_mk_power') {
+      cheer = briefCustomLine('brief_cheer', 'Молотуша', 'host', 'Вперёд, ' + hero.name + '! Ты справишься!');
+    }
+    showFaceoffLine(cheer);
+    briefLater(BRIEF_STEP_MS, () => {
+      showFaceoffStage('enemy');
+      const line = faceoffBriefLine('faceoff', ctx) || briefCustomLine('brief_enemy', boss.name, 'foe-' + boss.speciesId, boss.name + ' выходит на бой!');
+      showFaceoffLine(line);
+    });
+    briefLater(BRIEF_STEP_MS * 2, () => {
+      showFaceoffStage('brief');
+      showFaceoffLine(briefCustomLine('brief_about', 'Молотуша', 'host',
+        'Знакомься: ' + boss.name + '. Характер — ' + boss.temper + '.'));
+    });
+    briefLater(BRIEF_STEP_MS * 3, () => {
+      showFaceoffStage('opening');
+      const fallback = opening
+        ? 'Любимый дебют: ' + opening.name + (opening.nickname ? ' — ' + opening.nickname + '.' : '.')
+        : 'Любимый дебют пока неизвестен.';
+      const line = (opening ? faceoffBriefLine('opening', ctx) : null) || briefCustomLine('brief_opening', 'Молотуша', 'host', fallback);
+      showFaceoffLine(line);
+    });
+    briefLater(BRIEF_STEP_MS * 4, () => { if (token === briefToken) showFaceoffStage('ready'); });
+  }
+
+  function finishFaceoffBrief() {
+    clearFaceoffBrief();
+    showFaceoffStage('ready');
   }
 
   function renderSettings(p) {
@@ -545,6 +660,7 @@
     volumeInput.disabled = !p.settings.sound;
     $('set-volume-value').textContent = volume + '%';
     $('set-ugly').setAttribute('aria-checked', p.settings.uglyPieces ? 'true' : 'false');
+    $('game-pieces').checked = !!p.settings.uglyPieces;
     $('set-backdrops').setAttribute('aria-checked', p.settings.randomBackdrops ? 'true' : 'false');
   }
 
@@ -630,7 +746,6 @@
   for (const button of doc.querySelectorAll('.dock [data-go]')) {
     button.addEventListener('click', () => {
       const target = button.dataset.go;
-      if (target === 'photo') { photo.open(); return; }
       screens.show(target);
     });
   }
@@ -645,9 +760,11 @@
     screens.show('faceoff');
   });
 
+  $('faceoff-skip').addEventListener('click', () => { finishFaceoffBrief(); });
+
   $('faceoff-fight').addEventListener('click', () => {
     const boss = selectedSlot;
-    if (!boss) return;
+    if (!boss || $('faceoff-fight').disabled) return;
     const begin = () => {
       session.startFight(boss, tutorial.fightOptions());
       screens.show('game');
@@ -715,8 +832,20 @@
     if (info.from === 'result') session.leaveResult();
     if (info.name === 'base') session.openDailyChest();
     if (info.name === 'base' || info.name === 'game') applyBackdrop(info.name);
+    if (dialogue) {
+      dialogue.ensureText();
+      const host = info.name === 'game' ? $('game-dialogue') : doc.body;
+      if (dialogue.layerEl && dialogue.layerEl.parentNode !== host) host.appendChild(dialogue.layerEl);
+    }
     // Работа 4F-2: на новом входе в разбор разрешаем одну дозапись анализа в журнал.
     if (info.name === 'analysis') analysisPersisted = false;
+    // Знакомство перед боем запускается при входе на схватку, а не при возврате из боя.
+    if (info.name === 'faceoff') {
+      if (selectedSlot && info.from !== 'game') startFaceoffBrief();
+      else if (selectedSlot) { clearFaceoffBrief(); showFaceoffStage('ready'); }
+    } else {
+      clearFaceoffBrief();
+    }
   });
 
   // Работа 4F-1 (п. 6): замок на кнопке настроек, после разблокировки — экран взрослого слоя;
@@ -815,6 +944,11 @@
   $('set-ugly').addEventListener('click', () => {
     const p = loadProfile();
     p.settings.uglyPieces = !p.settings.uglyPieces;
+    saveProfile(p);
+  });
+  $('game-pieces').addEventListener('change', () => {
+    const p = loadProfile();
+    p.settings.uglyPieces = $('game-pieces').checked;
     saveProfile(p);
   });
 
@@ -1110,5 +1244,5 @@
     if (document.readyState === 'complete') registerSw();
     else root.addEventListener('load', registerSw, { once: true });
   }
-  root.ChessKombat.app = { game, engine, events, board, hud, screens, audio, storage, store, session, coins, fx, base, hall, wardrobe, shop: shopScreen, photo, zone, atlas, album, journal, replay, lock, tutorial, loadProfile, saveProfile, analysis: analysisScreen, dialogue: dialogue, get lastPgn() { return lastPgnText; } };
+  root.ChessKombat.app = { game, engine, events, board, hud, screens, audio, storage, store, session, coins, fx, base, hall, wardrobe, shop: shopScreen, zone, atlas, album, journal, replay, lock, tutorial, loadProfile, saveProfile, analysis: analysisScreen, dialogue: dialogue, get lastPgn() { return lastPgnText; } };
 })(globalThis);

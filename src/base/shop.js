@@ -80,6 +80,9 @@
       const doc = this.doc;
       const fragment = doc.createDocumentFragment();
       for (const item of this.shop.byTab(this.tab)) {
+        // Цвета продаются на конкретного героя — в витрине только набор текущего героя,
+        // иначе пять рядов одинаковых «Алых».
+        if (item.cat === 'color' && profile && Number(item.heroId) !== Number(profile.heroId)) continue;
         fragment.append(this.card(item, Model.shopCard(profile, item)));
       }
       this.grid.replaceChildren(fragment);

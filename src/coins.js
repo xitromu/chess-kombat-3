@@ -1,19 +1,15 @@
 (function(root) {
   'use strict';
-  // Числа контракта docs/ARCH-2.md §7 и docs/TZ.md §8.5. Менять только вместе с документами.
   const RULES = Object.freeze({
     denoms: Object.freeze([25, 5, 1]),  // номиналы монеток
     maxCoins: 25,                       // не больше 25 монеток на экран
     hitHalf: 32,                        // зона нажатия 64×64 px вокруг монетки
     coinRadius: 16,                     // монетка 32 px
     bagRadius: 26,                      // «мешок» с остатком
-    gravity: 3400,                      // px/с²
-    restitution: 0.35,                  // отскок от пола
-    maxBounce: 420,                     // px/с: быстрее монетка от пола не взлетает (успокоение ≈ 1 с)
-    wallBounce: 0.5,                    // отскок от стен и потолка
-    floorFriction: 0.7,                 // трение об пол при отскоке
-    bounceStop: 60,                     // px/с: ниже — монетка не отскакивает
-    slideStop: 30,                      // px/с: ниже — монетка лежит
+    drag: 4.5,
+    spread: 0.4,
+    wallBounce: 0.5,
+    slideStop: 30,
     autoCollect: 8,                     // с: не собранное улетает в кошелёк само
     flyTime: 0.45,                      // с: полёт в кошелёк
     comboWindow: 0.4,                   // с: серия тапов чаще — тон выше на полтона
@@ -58,23 +54,20 @@
     };
   }
 
-  // Шаг физики: гравитация, стены, потолок, отскок от пола, успокоение. Холст не нужен.
   function stepPiece(piece, dt, bounds) {
     const box = limits(piece.r, bounds);
-    piece.vy += RULES.gravity * dt;
-    piece.x += piece.vx * dt;
-    piece.y += piece.vy * dt;
+    const damping = Math.exp(-RULES.drag * dt);
+    const travel = (1 - damping) / RULES.drag;
+    piece.x += piece.vx * travel;
+    piece.y += piece.vy * travel;
+    piece.vx *= damping;
+    piece.vy *= damping;
     if (piece.x < box.minX) { piece.x = box.minX; piece.vx = Math.abs(piece.vx) * RULES.wallBounce; }
     else if (piece.x > box.maxX) { piece.x = box.maxX; piece.vx = -Math.abs(piece.vx) * RULES.wallBounce; }
     if (piece.y < box.minY) { piece.y = box.minY; piece.vy = Math.abs(piece.vy) * RULES.wallBounce; }
-    if (piece.y >= box.maxY) {
-      piece.y = box.maxY;
-      if (piece.vy > 0) { piece.vy = -Math.min(piece.vy * RULES.restitution, RULES.maxBounce); piece.vx *= RULES.floorFriction; }
-      if (Math.abs(piece.vy) < RULES.bounceStop) {
-        piece.vy = 0;
-        piece.vx *= 0.5;
-        if (Math.abs(piece.vx) < RULES.slideStop) { piece.vx = 0; piece.state = 'resting'; }
-      }
+    else if (piece.y > box.maxY) { piece.y = box.maxY; piece.vy = -Math.abs(piece.vy) * RULES.wallBounce; }
+    if (Math.hypot(piece.vx, piece.vy) < RULES.slideStop) {
+      piece.vx = 0; piece.vy = 0; piece.state = 'resting';
     }
     return piece;
   }
@@ -86,6 +79,7 @@
       this.width = opts.width || 0;
       this.height = opts.height || 0;
       this.random = opts.random || Math.random;
+      this.reducedMotion = !!opts.reducedMotion;
       this.onCollected = opts.onCollected || function() {};
       this.onTap = opts.onTap || function() {};
       this.time = 0;
@@ -120,15 +114,17 @@
       const x = Math.min(start.maxX, Math.max(start.minX, origin.x));
       const y = Math.min(start.maxY, Math.max(start.minY, origin.y));
       const wallet = opts.wallet ? { x: opts.wallet.x, y: opts.wallet.y } : null;
-      for (const item of plan) {
-        const angle = Math.PI * (1.12 + 0.76 * this.random());  // радиальный старт вверх
-        const speed = 380 + 340 * this.random();
-        this.pieces.push({
+      for (const [index, item] of plan.entries()) {
+        const angle = Math.PI * 2 * (index + this.random()) / plan.length;
+        const speed = (0.6 + 0.4 * this.random()) * RULES.drag * RULES.spread;
+        const piece = {
           id: this.nextId++, kind: item.kind, value: item.value,
           r: item.kind === 'bag' ? RULES.bagRadius : RULES.coinRadius,
-          x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+          x, y, vx: Math.cos(angle) * speed * this.width, vy: Math.sin(angle) * speed * this.height,
           state: 'flying', age: 0, fly: 0, fromX: x, fromY: y, targetX: x, targetY: y, wallet
-        });
+        };
+        if (this.reducedMotion) stepPiece(piece, 2, this);
+        this.pieces.push(piece);
       }
       // Сумма 0: монеток нет, событие выходит сразу.
       if (!plan.length) this.onCollected(opts.amount);
@@ -144,7 +140,7 @@
       piece.fromY = piece.y;
       piece.targetX = target.x;
       piece.targetY = target.y;
-      piece.fly = 0;
+      piece.fly = this.reducedMotion ? 1 : 0;
       this.collected += piece.value;
       this.onCollected(piece.value);
     }
@@ -162,7 +158,7 @@
       if (!best) return null;
       this.combo = this.time - this.lastTap <= RULES.comboWindow ? Math.min(RULES.comboMax, this.combo + 1) : 0;
       this.lastTap = this.time;
-      this.spark(best.x, best.y);
+      if (!this.reducedMotion) this.spark(best.x, best.y);
       this.onTap({ piece: best, step: this.combo });
       this.take(best);
       return best;
@@ -323,6 +319,7 @@
     burst(options) {
       if (this.destroyed) throw new Error('Coins: экземпляр уничтожен.');
       this.measure();
+      this.model.reducedMotion = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const count = this.model.burst(options);
       if (count) {
         if (this.canvas.classList) this.canvas.classList.add('coins-busy');

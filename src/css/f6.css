@@ -13,7 +13,7 @@
 }
 #dialogue-layer[hidden]{display:none}
 
-/* Пузырь субтитра: ≤ 3 слова, не шире экрана, без горизонтального переполнения на 375. */
+/* Полная реплика переносится внутри пузыря. */
 #dialogue-text{
   --dlg-peak:0.94;
   box-sizing:border-box; max-width:100%; min-width:0; margin:0; padding:10px 16px;
@@ -23,9 +23,10 @@
   border:var(--outline,3px) solid var(--ink,#1d2b3a); border-radius:var(--radius,22px);
   box-shadow:0 4px 0 rgba(29,43,58,.28); text-shadow:0 1px 0 rgba(255,255,255,.6);
   overflow-wrap:break-word; word-break:normal; white-space:normal;
-  -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
   opacity:0; transform:translateY(8px) scale(.98); transition:opacity .16s ease-out, transform .16s ease-out;
 }
+#dialogue-text::before{content:attr(data-speaker);display:block;margin-bottom:4px;font-family:var(--font-body);font-size:12px;color:var(--ink-soft)}
+#dialogue-text:not([data-explanation=""])::after{content:attr(data-explanation);display:block;margin-top:4px;font-family:var(--font-body);font-size:13px;color:var(--ink-soft)}
 /* Показан (слой не скрыт): плавно всплывает. */
 #dialogue-layer:not([hidden]) #dialogue-text{opacity:var(--dlg-peak); transform:translateY(0) scale(1)}
 /* Отцветание перед скрытием. */
@@ -39,7 +40,7 @@
 /* В бою освобождает место над доком и не лезет на фигуру-курсор. */
 .app.in-game #dialogue-layer{bottom:clamp(10px,3.4vh,26px)}
 
-/* Широкий экран: пузырь чуть крупнее, но всё равно ≤ 3 слов и по центру. */
+/* На широком экране пузырь остаётся по центру. */
 @media (min-width:700px){
   #dialogue-layer{width:min(70vw,560px); bottom:clamp(18px,5vh,44px)}
 }

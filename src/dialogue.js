@@ -2,7 +2,7 @@
   'use strict';
   // Реплики корпуса и голос — работа 4F-2-E (docs/briefs/4f.md §5, docs/TZ.md §9, §12 E-2, E-3, F-6).
   // ChessKombat.Dialogue: детерминированный выбор реплики по событию (kind) и контексте партии,
-  // вывод субтитра (≤ 3 слов) и озвучка (voice.js по id, иначе speechSynthesis через forTts/voiceFor).
+  // вывод полной реплики и озвучка (voice.js по id, иначе speechSynthesis через forTts/voiceFor).
   // Источник реплик — root.ChessKombat.Lines (lines.js, НЕ менять). Формат voice.js —
   // ChessKombat.Voice = { data: { id: 'data:audio/...;base64,...' } } (tools/build_lines.py).
   // Видимый DOM-слой субтитров модуль создаёт сам (append в document.body): #dialogue-layer,
@@ -11,8 +11,8 @@
 
   // --- константы ---
 
-  const SUB_MAX_WORDS = 3;        // F-8 / бриф: видимый субтитр ≤ 3 слов
-  const HOLD_MS_DEFAULT = 3600;   // мс, сколько держим субтитр перед автоскрытием
+  const SUB_MAX_WORDS = 3;
+  const HOLD_MS_DEFAULT = 6000;   // мс, сколько держим субтитр перед автоскрытием
   const FADE_MS = 400;            // мс «затухания» (для CSS-перехода; модуль лишь ставит класс)
 
   // Причины ничьей (TZ §9.2, §12 A-5): у Молотуши есть ровно по одной реплике на причину.
@@ -59,6 +59,7 @@
     mateHost: 'Итог Молотуши: host_win / host_loss (по ctx.won)',
     consolation: 'Утешение Молотуши: host_consolation',
     friendWin: 'Радость друга при победе: friend_{n}_mate_1',
+    cheer: 'Друг подбадривает перед боем: friend_{n}_vs_{temper}_cheer_1 (4 темперамента)',
     newName: 'Коллекция названий: name_1..25'
   });
 
@@ -134,10 +135,21 @@
   // --- разбор slug вида босса по корпусу (синхронизируется с lines.js автоматически) ---
 
   function makeCorpusIndex(Lines) {
-    const state = { bySpecies: {}, byTemper: {}, slugVoice: {}, ready: false };
+    const state = { bySpecies: {}, byTemper: {}, slugVoice: {}, cheers: {}, ready: false };
     if (!Lines || !Array.isArray(Lines.lines)) return state;
     for (const line of Lines.lines) {
-      if (!isPlain(line) || line.role !== 'foe' || typeof line.id !== 'string') continue;
+      if (!isPlain(line) || typeof line.id !== 'string') continue;
+      if (line.role === 'friend' && line.event === 'faceoff' && line.vsTemper &&
+          /^friend_\d+_vs_[a-z]+_cheer_1$/.test(line.id)) {
+        const friendId = toFriendId(line.friendId);
+        if (friendId) {
+          const key = friendId + '|' + String(line.vsTemper);
+          if (!state.cheers[key]) state.cheers[key] = [];
+          state.cheers[key].push(line.id);
+        }
+        continue;
+      }
+      if (line.role !== 'foe') continue;
       const match = /^foe_([a-z0-9]+)_[a-z]+_\d+$/.exec(line.id);
       if (!match) continue;
       const slug = match[1];
@@ -361,6 +373,12 @@
           const species = toSpeciesId(context.bossId != null ? context.bossId : context.speciesId);
           return species ? keep(['host_foe_' + species]) : keep([]);
         }
+        case 'cheer': {
+          const friend = toFriendId(context.friendId != null ? context.friendId : context.heroId) || 1;
+          const temper = String(context.vsTemper || context.temper || '');
+          const cheers = keep((this._index.cheers || {})[friend + '|' + temper] || []);
+          return cheers.length ? cheers : keep(['host_mk_power']);
+        }
         case 'arena':
           return keep(['host_arena']);
         default:
@@ -460,10 +478,16 @@
       if (!isPlain(line)) return false;
       const text = this.ensureText();
       if (!text) return false;
-      if ('textContent' in text) text.textContent = line.short || '';
-      if (text.setAttribute) text.setAttribute('aria-label', line.clean || line.text || '');
+      const caption = line.clean || forTtsSafe(this.lines(), line.text);
+      const speaker = line.speaker || ({ host: 'Молотуша', foe: 'Босс', friend: 'Друг', hero: 'Герой' })[line.role] || '';
+      const explanation = line.id === 'host_out_of_book' ? 'Теперь босс выбирает ходы сам.' : '';
+      if ('textContent' in text) text.textContent = caption;
+      if (text.setAttribute) text.setAttribute('aria-label', [speaker, caption, explanation].filter(Boolean).join('. '));
       const dataset = text.dataset;
-      if (dataset) { dataset.lineId = line.id; if (line.role) dataset.role = line.role; }
+      if (dataset) {
+        dataset.lineId = line.id; dataset.role = line.role || '';
+        dataset.speaker = speaker; dataset.explanation = explanation;
+      }
       if (text.classList && text.classList.remove) text.classList.remove('is-fading');
       const layer = this.layerEl;
       if (layer && 'hidden' in layer) layer.hidden = false;
@@ -554,7 +578,7 @@
       const line = this.pick(kind, context);
       if (!line) return null;
       this.show(line);
-      if (settings.voice) this.speakLine(line);
+      if (settings.voice) { this.cancelSpeech(); this.speakLine(line); }
       if (ONCE_KINDS.indexOf(kind) !== -1) this.markSpoken(kind, context);
       if (this.events && typeof this.events.emit === 'function') {
         try { this.events.emit('dialogue', { kind: kind, id: line.id, text: line.text, short: line.short, role: line.role }); }

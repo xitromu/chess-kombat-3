@@ -15,9 +15,6 @@
 .rb-cell.is-last{background:#ffd98a}
 .rb-cell.is-dark.is-last{background:#7fc4b0}
 .rb-cell.is-hint{box-shadow:inset 0 0 0 4px var(--sky)}
-.rb-piece{display:block;font-weight:400}
-.rb-piece.is-white{color:#fffdf3;text-shadow:1px 1px 0 #263d34,-1px -1px 0 #263d34,1px -1px 0 #263d34,-1px 1px 0 #263d34}
-.rb-piece.is-black{color:#182e29;text-shadow:0 1px 0 #e9ecd6,0 -1px 0 #e9ecd6,1px 0 0 #e9ecd6,-1px 0 0 #e9ecd6}
 .rb-coord{position:absolute;bottom:2px;left:3px;font-size:9px;line-height:1;font-family:var(--font-body);
   font-style:normal;text-decoration:none;font-weight:800;color:#1d2b3acc;pointer-events:none}
 .rb-coord.is-rank{top:2px;bottom:auto;left:auto;right:3px}
@@ -36,7 +33,18 @@
 .atlas-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .atlas-card{display:grid;gap:8px;align-content:start;text-align:left;padding:12px 14px;
   background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
-.atlas-card.is-open{background:var(--paper-2)}
+.screen.atlas.is-active{gap:12px}
+.atlas-cards.is-viewing{display:block}
+.atlas-card.is-open{--atlas-board-size:min(calc(100dvh - 220px),calc(100dvw - 360px),1000px);grid-template-columns:var(--atlas-board-size) minmax(260px,1fr);gap:16px;padding:0;border:0;background:none;box-shadow:none}
+.atlas-board-view{min-width:0;aspect-ratio:1}
+.atlas-board-view .rb-board{max-width:none;margin:0}
+.atlas-details{display:grid;gap:10px;min-width:0;padding:14px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
+.atlas-details .atlas-name{font-size:20px}
+.atlas-details .atlas-card-nav .btn{min-height:44px}
+.atlas-move-list{display:flex;gap:6px;flex-wrap:wrap}
+.atlas-move-list .btn{min-height:44px;padding:4px 8px;font-size:13px}
+.atlas-move-list .btn[aria-pressed="true"]{background:var(--sun)}
+@media(max-width:700px),(max-aspect-ratio:1/1){.atlas-card.is-open{grid-template-columns:minmax(0,1fr);gap:12px}}
 .atlas-card-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .atlas-name{font-family:var(--font-display);font-size:17px;line-height:1.2;min-width:0;overflow-wrap:break-word}
 .atlas-eco,.atlas-side{font-size:13px;padding:3px 10px;border-radius:14px;white-space:nowrap}

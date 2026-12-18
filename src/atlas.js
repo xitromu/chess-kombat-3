@@ -37,7 +37,7 @@
     back: 'Назад',
     open: 'Бой с ним',
     fold: 'Линия',
-    foldOff: 'Свернуть',
+    foldOff: 'Все дебюты',
     prev: 'Назад на ход',
     next: 'Вперёд на ход',
     auto: 'Само',
@@ -306,7 +306,7 @@
       const last = ply > 0 && built.list[ply] ? { from: built.list[ply].from, to: built.list[ply].to } : null;
       const label = card.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
       return Board.html({
-        board: position.board, orientation: card.color, last: last, label: label, size: 'sm', coords: true
+        board: position.board, orientation: card.color, last: last, label: label, size: 'md', coords: true
       });
     }
 
@@ -316,17 +316,21 @@
       const line = Board ? Board.lineText(card.san, ply) : '';
       const extra = card.branches.slice(0, 2).map(name => '<li>' + this.escape(name) + '</li>').join('');
       return '<div class="atlas-fold">' +
-        this.boardHtml(card) +
         '<div class="atlas-fold-cap"><span class="atlas-line">' + (line ? this.escape(line) : '—') + '</span>' +
         '<span class="pill atlas-plies">' + ply + '/' + card.san.length + '</span></div>' +
         '<div class="atlas-fold-nav">' +
+        '<button class="btn round tiny" type="button" data-act="first" aria-label="В начало"' + (ply === 0 ? ' disabled' : '') + '>|‹</button>' +
         '<button class="btn round tiny" type="button" data-act="prev" aria-label="' + TEXT.prev + '"' +
         (ply === 0 ? ' disabled' : '') + '><span aria-hidden="true">‹</span></button>' +
         '<button class="btn round tiny" type="button" data-act="next" aria-label="' + TEXT.next + '"' +
         (ply >= card.san.length ? ' disabled' : '') + '><span aria-hidden="true">›</span></button>' +
+        '<button class="btn round tiny" type="button" data-act="last" aria-label="В конец"' + (ply >= card.san.length ? ' disabled' : '') + '>›|</button>' +
         '<button class="btn tiny' + (this.auto ? ' sun' : '') + '" type="button" data-act="auto" aria-pressed="' +
         (this.auto ? 'true' : 'false') + '">' + (this.auto ? TEXT.autoStop : TEXT.auto) + '</button>' +
         '</div>' +
+        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + card.san.map((san, index) =>
+          '<button class="btn tiny" type="button" data-act="ply" data-ply="' + (index + 1) + '" aria-pressed="' +
+          (ply === index + 1) + '">' + this.escape(Board ? Board.moveLabel(san, index) : san) + '</button>').join('') + '</div>' +
         '<p class="atlas-idea" role="note" aria-label="' + this.escape(TEXT.idea + ': ' + card.idea.full) + '">' +
         '<b>' + TEXT.idea + '</b>' + this.escape(card.idea.short) + '</p>' +
         '<p class="atlas-caprice" role="note" aria-label="' + this.escape(TEXT.caprice + ': ' + card.caprice.full) + '">' +
@@ -343,8 +347,7 @@
         .filter(Boolean).join(' · ');
       const ariaWho = TEXT.who + ': ' + who + ', ' + TEXT.whiteSide + ' — ' + (card.species.w ? card.species.w.temper : '') +
         ', ' + TEXT.blackSide + ' — ' + (card.species.b ? card.species.b.temper : '');
-      return '<article class="atlas-card' + (open ? ' is-open' : '') + '" data-card="' + card.id + '">' +
-        '<div class="atlas-card-top">' +
+      const content = '<div class="atlas-card-top">' +
         '<h3 class="atlas-name">' + this.escape(card.name) + '</h3>' +
         '<span class="pill atlas-eco">' + this.escape(card.eco || '') + '</span>' +
         '<span class="pill atlas-side">' + (card.color === 'b' ? TEXT.blackSide : TEXT.whiteSide) + '</span>' +
@@ -362,9 +365,10 @@
         '<button class="btn primary tiny" type="button" data-atlas-open="' + card.id + '" aria-label="' +
         this.escape(TEXT.open + ': ' + card.name) + '">' + TEXT.open + '</button>' +
         '<button class="btn tiny" type="button" data-atlas-fold="' + card.id + '" aria-expanded="' +
-        (open ? 'true' : 'false') + '">' + (open ? TEXT.foldOff : TEXT.fold) + '</button>' +
-        '</div>' +
-        (open ? this.foldHtml(card) : '') +
+        (open ? 'true' : 'false') + '">' + (open ? TEXT.foldOff : 'Разобрать') + '</button>' +
+        '</div>';
+      return '<article class="atlas-card' + (open ? ' is-open' : '') + '" data-card="' + card.id + '">' +
+        (open ? '<div class="atlas-board-view">' + this.boardHtml(card) + '</div><div class="atlas-details">' + content + this.foldHtml(card) + '</div>' : content) +
         '</article>';
     }
 
@@ -382,8 +386,18 @@
         return '';
       }
       this.note('');
-      const markup = list.map(card => this.cardHtml(card)).join('');
+      const active = this.doc && this.doc.activeElement;
+      const focus = active && this.el.cards.contains(active) ? Object.assign({}, active.dataset) : null;
+      this.el.cards.classList.toggle('is-viewing', !!this.fold);
+      const visible = this.fold ? list.filter(card => card.id === this.fold) : list;
+      const markup = visible.map(card => this.cardHtml(card)).join('');
       this.el.cards.innerHTML = markup;
+      if (focus) {
+        const selector = focus.act === 'ply' ? '[data-act="ply"][data-ply="' + Number(focus.ply) + '"]' :
+          focus.act ? '[data-act="' + focus.act + '"]' : '[data-atlas-fold="' + Number(focus.atlasFold) + '"]';
+        const button = this.el.cards.querySelector(selector);
+        if (button && !button.disabled) button.focus({ preventScroll: true });
+      }
       return markup;
     }
 
@@ -392,6 +406,7 @@
     setPly(value) {
       const card = this.fold ? this.byId(this.fold) : null;
       if (!card) return this.ply;
+      this.stopAuto();
       this.ply = toInt(value, 0, card.san.length, this.ply);
       if (this.active) this.render();
       return this.ply;
@@ -452,6 +467,7 @@
       this.fold = this.fold === card.id ? 0 : card.id;
       this.ply = 0;
       if (this.active) this.render();
+      if (this.fold && this.el.cards) this.el.cards.scrollIntoView?.({ block: 'start' });
       if (this.fold && this.events) {
         this.events.emit('atlasExplain', {
           text: TEXT.idea + ': ' + card.idea.full + ' ' + TEXT.caprice + ': ' + card.caprice.full
@@ -467,7 +483,10 @@
       const data = node.dataset || {};
       if (data.atlasOpen) { this.openCard(data.atlasOpen); return; }
       if (data.atlasFold) { this.toggleFold(data.atlasFold); return; }
-      if (data.act === 'prev') this.step(-1);
+      if (data.act === 'first') this.setPly(0);
+      else if (data.act === 'last') { const card = this.byId(this.fold); if (card) this.setPly(card.san.length); }
+      else if (data.act === 'ply') this.setPly(data.ply);
+      else if (data.act === 'prev') this.step(-1);
       else if (data.act === 'next') this.step(1);
       else if (data.act === 'auto') this.toggleAuto();
     }
