@@ -1,0 +1,126 @@
+/* Экран «Тренировочный загон» — работа 4E, docs/briefs/4e.md §4.
+   Подключается после screens.css и game.css (сборка сортирует src/css по алфавиту), поэтому
+   правила экрана уточнены классом .screen.zone и не трогают бой. Клетки доски (.square) — общие. */
+
+.screen.zone{gap:16px;justify-items:stretch}
+.zone-hall,.zone-solver{display:grid;gap:14px;min-width:0}
+
+/* Шапка витрины: заголовок, выучка, слабое место, банка, кнопка задания дня */
+.zone-head{display:grid;gap:10px;justify-items:center;text-align:center}
+.zone-head h2{font-family:var(--font-display);font-size:22px}
+.zone-head .pills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.zone-counter{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.zone-counter .icon{width:20px;height:20px}
+.zone-counter b{font-family:var(--font-display);font-size:16px}
+.zone-weak{display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);border-style:dashed;white-space:nowrap}
+.zone-weak .icon{width:20px;height:20px;color:var(--coral-deep)}
+.zone-daily{min-height:48px;font-size:16px;padding:8px 18px;background:var(--sun)}
+.zone-daily .icon{width:22px;height:22px}
+
+/* Конфетная банка: десять делений, цифр нет */
+.jar{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:var(--outline) solid var(--ink);
+  border-radius:20px;background:var(--card)}
+.jar>.icon{width:24px;height:24px;color:var(--leaf-deep)}
+.jar-slots{display:inline-flex;gap:4px}
+.jar-slot{width:12px;height:22px;border:2px solid var(--ink);border-radius:4px;background:var(--paper);display:block}
+.jar-slot.is-full{background:var(--sun);box-shadow:inset 0 -6px 0 #0000001a}
+.jar.is-full{border-style:dashed;background:var(--paper-2)}
+
+/* Десять разделов: все открыты сразу */
+.zone-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.zone-card{display:grid;gap:6px;align-content:center;text-align:left;min-height:96px;padding:12px 14px;
+  font:inherit;font-family:var(--font-body);color:var(--ink);background:var(--card);
+  border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;
+  transition:transform .08s,box-shadow .08s,background-color .12s;touch-action:manipulation}
+.zone-card:hover{background:#fff3d0}
+.zone-card:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.zone-card:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.zone-card.is-open{background:var(--paper-2)}
+.zone-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.zone-card-name{font-family:var(--font-display);font-size:16px;line-height:1.2;overflow-wrap:break-word;min-width:0}
+.zone-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--ink-soft)}
+.zone-done{font-family:var(--font-display);font-weight:700}
+.zone-stars{display:inline-flex;align-items:center;gap:4px}
+.zone-stars .icon{width:18px;height:18px}
+/* Слабый раздел (TZ D-3): пунктирная рамка + подпись с рисованным значком — не только цвет */
+.zone-card.is-weak{border-style:dashed;border-width:4px;box-shadow:0 5px 0 var(--coral-deep)}
+.zone-flag{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.1;color:var(--coral-deep);
+  background:var(--paper-2);border:2px solid var(--coral-deep);border-radius:12px;padding:2px 6px;text-align:left;
+  flex:none;max-width:100%;overflow-wrap:break-word}
+.zone-flag .icon{width:16px;height:16px;flex:none}
+
+/* Сетка задач раздела */
+.zone-tasks-head{display:grid;gap:2px;text-align:center}
+.zone-tasks-head h3{font-family:var(--font-display);font-size:18px;overflow-wrap:break-word}
+.zone-tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.zone-tasks:empty{display:none}
+.zone-task{position:relative;display:grid;gap:2px;justify-items:center;align-content:center;min-height:76px;
+  padding:8px 6px;font:inherit;color:var(--ink);background:var(--card);border:var(--outline) solid var(--ink);
+  border-radius:14px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation;
+  transition:transform .08s,box-shadow .08s,background-color .12s}
+.zone-task:hover{background:#fff3d0}
+.zone-task:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.zone-task:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.zone-task-n{font-family:var(--font-display);font-size:17px;line-height:1}
+.zone-task-type .icon{width:22px;height:22px;color:var(--sky-deep)}
+.zone-task-star{position:absolute;top:-7px;right:-6px;display:grid;place-items:center;background:var(--card);
+  border:2px solid var(--ink);border-radius:50%;padding:1px}
+.zone-task-star .icon{width:15px;height:15px}
+.zone-task.is-solved{background:var(--paper-2)}
+.zone-task.is-daily{border-style:dashed;border-width:4px;box-shadow:0 4px 0 var(--sun-deep)}
+.zone-task-daily{font-size:10px;line-height:1.1;text-align:center;color:var(--sun-deep);font-family:var(--font-display)}
+
+/* Решатель */
+.zone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.zone-top .turn-chip{justify-self:center}
+.zone-top .pill{white-space:nowrap}
+#zone-exit{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%}
+#zone-exit .icon{width:24px;height:24px}
+.screen.zone .board-frame{width:min(100%,max(352px,calc(100dvh - 330px)))}
+#zone-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;min-width:352px;
+  border-radius:6px;overflow:hidden}
+#zone-board[data-theme="confetti"]{--sq-light:#ffe9b0;--sq-dark:#3f9c8f}
+#zone-board[data-theme="ice"]{--sq-light:#f0faff;--sq-dark:#9dd8f5}
+#zone-board[data-theme="forest"]{--sq-light:#e4f3cf;--sq-dark:#4f9a52}
+#zone-board[data-theme="sea"]{--sq-light:#e0f6f8;--sq-dark:#2f8fb0}
+#zone-board[data-theme="sand"]{--sq-light:#fff3d6;--sq-dark:#d9a45b}
+#zone-board[data-theme="night"]{--sq-light:#d9dcea;--sq-dark:#3b4370}
+#zone-board[data-theme="space"]{--sq-light:#ded6ff;--sq-dark:#2c2462}
+#zone-board[data-theme="pixel"]{--sq-light:#e8f5e0;--sq-dark:#5b9a5f}
+#zone-board[data-theme="gold"]{--sq-light:#fff4c2;--sq-dark:#c99700}
+.zone-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.zone-actions .btn{flex:1 1 132px;max-width:230px;min-height:52px;font-size:17px}
+
+/* Панель награды */
+.zone-result .body{display:grid;gap:12px;text-align:center}
+.zone-result h2{font-family:var(--font-display);margin:0}
+.zone-prizes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+.zone-prize{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;
+  border:var(--outline) solid var(--ink);background:var(--sun);font-family:var(--font-display);font-size:18px}
+.zone-prize .icon{width:24px;height:24px}
+.zone-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:18px;
+  border:2px solid var(--ink);background:var(--card);font-size:14px;line-height:1.15;text-align:left}
+.zone-tag .icon{width:20px;height:20px}
+.zone-tag.is-daily{background:var(--paper-2)}
+.zone-tag.is-capped{border-style:dashed}
+#zone-message:empty{display:none}
+
+/* Широкий экран: решатель в две колонки — доска слева, подписи и результат справа */
+.zone-side{display:grid;gap:14px;min-width:0}
+@media(min-width:900px){
+  .zone-solver{grid-template-columns:minmax(0,1fr) minmax(240px,320px);align-items:start;gap:16px}
+  .zone-top{grid-column:1/-1}
+  .zone-solver .board-frame{grid-column:1;grid-row:2;justify-self:center}
+  .zone-solver .zone-side{grid-column:2;grid-row:2;align-content:start}
+}
+
+@media(max-width:560px){
+  .screen.zone .board-frame{padding:3px;width:calc(100% + 16px);margin-inline:-8px}
+  #zone-board{min-width:0}
+  .zone-cards{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
+  .zone-card{min-height:92px;padding:10px}
+  .zone-tasks{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+  .zone-task{min-height:70px}
+  .jar-slot{width:10px;height:18px}
+  .zone-actions .btn{flex:1 1 96px;min-height:48px;font-size:15px}
+}

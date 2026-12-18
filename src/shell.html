@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff3d6">
+<title>Фантастический зоопарк · Волшебные шахматы 3</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+    <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 6.5a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3"/><path d="M12 7.5 3.5 16.5a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L12 7.5Z"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 9h14l-1.2 10.5H6.2L5 9Z"/><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h3M12 12h8M4 17h11M20 17h0"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="12" r="2.3"/><circle cx="17.5" cy="17" r="2.3"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a6 6 0 0 0-3.5 10.9v3.1h7v-3.1A6 6 0 0 0 12 3.5Z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 6 4 10l4 4"/><path d="M4.5 10H14a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+    <symbol id="i-draw" viewBox="0 0 24 24"><path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 5h11l-2.5 4 2.5 4H6"/></symbol>
+    <!-- Вход на карту зоопарка с Базы (работа 2H): сложенная карта -->
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3.5 6.5v13L9 17l6 2.5 5.5-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5h3.5L9 6.5h6l1.5 2H20v10.5H4V8.5Z"/><circle cx="12" cy="13.5" r="3"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20Z"/></symbol>
+    <symbol id="i-pawn" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M8.5 20.5h7l-1-5.5c1.5-1 2-2.6 2-4.2h-4c0 1.6.5 3.2 2 4.2l-1 5.5Z"/></symbol>
+    <!-- Мини-цель «проведи пешку в ферзи»: стрелка вверх на подставке -->
+    <symbol id="i-promote" viewBox="0 0 24 24"><path d="M12 19V5.5"/><path d="M7 10.5 12 5l5 5.5"/><path d="M6.5 20.5h11"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <!-- Значки позиций магазина вместо четырёх новых эмодзи (работа 2C-1, docs/briefs/2c.md) -->
+    <symbol id="i-planet" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.6"/><ellipse cx="12" cy="12" rx="9.6" ry="3.4" transform="rotate(-20 12 12)"/></symbol>
+    <symbol id="i-plant" viewBox="0 0 24 24"><path d="M7.5 14h9l-1.3 6.5H8.8L7.5 14Z"/><path d="M12 14V8.5"/><path d="M12 11c-3 0-4.5-1.4-4.5-3.8 3 0 4.5 1.4 4.5 3.8Z"/><path d="M12 9c2.6 0 4-1.2 4-3.4-2.6 0-4 1.2-4 3.4Z"/></symbol>
+    <symbol id="i-wing" viewBox="0 0 24 24"><path d="M20.5 4.5c-8 0-13.5 4.5-15.5 15 4.5-1 8-3.5 10-7.5"/><path d="M20.5 4.5c-3 3.5-6.5 5.5-10.5 6.5"/><path d="M20.5 4.5c-1.5 5-4.5 8.5-9 10.5"/></symbol>
+    <symbol id="i-mat" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="10" rx="2.5"/><path d="M7.5 7v10M16.5 7v10"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10H4Z"/><path d="M15.5 8.5a4.5 4.5 0 0 1 0 7"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 14v5.5h14V14"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 14v5.5h14V14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 12.5h8L17 7"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#ffc23c" stroke="#1d2b3a" stroke-width="2.4"/><path d="M8 14.8h8l.9-4.6-2.9 1.9L12 8.6l-2 3.5-2.9-1.9.9 4.6Z" fill="#e39a12" stroke="#1d2b3a" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path style="fill:var(--star-fill,#fbe6bb);stroke:#1d2b3a;stroke-width:2.2;stroke-linejoin:round" d="M12 3.2l2.7 5.5 6.1.9-4.4 4.3 1 6.1L12 17.1 6.6 20l1-6.1L3.2 9.6l6.1-.9L12 3.2Z"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5.5H4V7a3 3 0 0 0 3 3M17 5.5h3V7a3 3 0 0 1-3 3"/><path d="M12 14v3.5M8.5 20.5h7M9.5 17.5h5v3h-5z"/></symbol>
+    <!-- Работа 4E: «Тренировочный загон» — загон с фигуркой, банка конфет, метка слабого места,
+         значки типов задач (мат в 1, мат в 2 — корона с точками; «лучший ход» — i-spark). -->
+    <symbol id="i-zone" viewBox="0 0 24 24"><path d="M4.5 11h15M4.5 15.5h15"/><path d="M7 6.5v13M17 6.5v13"/><circle cx="12" cy="7.5" r="2.2"/><path d="M10.6 13h2.8l-.7 3.4h-1.4l-.7-3.4Z"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 24 24"><path d="M8.8 4.5h6.4"/><path d="M9.4 6.8h5.2l1.4 4.2v7.4a1.6 1.6 0 0 1-1.6 1.6H9.6A1.6 1.6 0 0 1 8 18.4v-7.4l1.4-4.2Z"/><circle cx="11" cy="14.2" r="1.5"/><circle cx="13.6" cy="17.4" r="1.5"/></symbol>
+    <symbol id="i-weak" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 7.2v6.4"/><path d="M12 16.6v.2"/></symbol>
+    <symbol id="i-mate1" viewBox="0 0 24 24"><path d="M4.8 17h14.4"/><path d="M5.6 14.2 4.6 7.6l4.2 2.9L12 5.4l3.2 5.1 4.2-2.9-1 6.6z"/><circle cx="12" cy="20" r="1.2"/></symbol>
+    <symbol id="i-mate2" viewBox="0 0 24 24"><path d="M4.8 16.4h14.4"/><path d="M5.6 13.6 4.6 7l4.2 2.9L12 4.8l3.2 5.1 4.2-2.9-1 6.6z"/><circle cx="9.4" cy="19.6" r="1.2"/><circle cx="14.6" cy="19.6" r="1.2"/></symbol>
+    <!-- Работа 4F-1: атлас начал (книга со стрелкой), альбом наклеек, журнал, промотка, замок -->
+    <symbol id="i-atlas" viewBox="0 0 24 24"><path d="M4 5.5C7 4 9.5 4 12 5.2 14.5 4 17 4 20 5.5v13C17 17 14.5 17 12 18.2 9.5 17 7 17 4 18.5v-13Z"/><path d="M12 5.2v13"/><path d="M7.4 9.4h2.2M14.4 9.4h2.2"/></symbol>
+    <symbol id="i-album" viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="15" rx="2.6"/><path d="M4 9.5h16"/><circle cx="9" cy="14.6" r="2.1"/><path d="M13.6 17.4 16.4 12l2.2 5.4z"/></symbol>
+    <symbol id="i-journal" viewBox="0 0 24 24"><rect x="5" y="3.6" width="14.6" height="16.8" rx="2.4"/><path d="M8.6 3.6v16.8"/><path d="M11.6 8.4h5M11.6 12h5M11.6 15.6h3.4"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4.4 4.6v4.2h4.2"/><path d="M12 8.8v3.6l2.8 1.7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.2" y="10.4" width="13.6" height="10" rx="2.8"/><path d="M8.4 10.4V8.2a3.6 3.6 0 0 1 7.2 0v2.2"/><circle cx="12" cy="15.4" r="1.5"/><path d="M12 16.6v1.8"/></symbol>
+    <symbol id="i-open" viewBox="0 0 24 24"><rect x="5.2" y="10.4" width="13.6" height="10" rx="2.8"/><path d="M8.4 10.4V8.2a3.6 3.6 0 0 1 6.9-1.3"/><circle cx="12" cy="15.4" r="1.5"/><path d="M12 16.6v1.8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.2 15.2 20 20"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h6.5A2.5 2.5 0 0 1 12 7v12.5a2 2 0 0 0-2-2H5V4.5Z"/><path d="M19 4.5h-6.5A2.5 2.5 0 0 0 12 7v12.5a2 2 0 0 1 2-2h5V4.5Z"/></symbol>
+    <!-- Работа 3D: «фантастические фигуры» — 6 силуэтов (p-*) и 10 накладок-морд (face-*), viewBox 48×48.
+         Стиль «игрушечная доска»: контур #1d2b3a, заливка силуэта currentColor, скруглённые формы.
+         Голова всех силуэтов в одной зоне (x 14–34, y 8–24), глаза морд — (20.2, 16.6) и (27.8, 16.6). -->
+    <symbol id="p-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 25.2C14 29.8 12.8 35 12.2 39.2H35.8C35.2 35 34 29.8 31 25.2Z"/><rect x="11.2" y="38.8" width="25.6" height="5.2" rx="2.4"/><circle cx="24" cy="16" r="9.2"/></g></symbol>
+    <symbol id="p-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M31.6 8.6C36.2 9.4 38.8 12.8 37.4 16.2 39.4 18.4 39.2 21.8 36 24L32 26.4 30.6 21.8Z"/><path d="M13.8 11.6 11.8 4.6C15.2 4.7 18 6.4 19.8 8.8Z"/><path d="M34.2 11.6 36.2 4.6C32.8 4.7 30 6.4 28.2 8.8Z"/><path d="M16.8 24.6C15 29.6 13.4 34.8 12 39.8H36C34.6 34.8 33 29.6 31.2 24.6Z"/><rect x="10.2" y="39.4" width="27.6" height="5.4" rx="2.6"/><circle cx="24" cy="16" r="9.2"/></g></symbol>
+    <symbol id="p-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12.4 12.6C12.4 8.2 16.4 6.6 19.8 6.4 21 4.4 22.6 3.4 24 3.4 25.4 3.4 27 4.4 28.2 6.4 31.6 6.6 35.6 8.2 35.6 12.6Z"/><path d="M16.4 25C13.2 29.6 11.6 35 10.8 39.8H37.2C36.4 35 34.8 29.6 31.6 25Z"/><rect x="9" y="39.6" width="30" height="5.4" rx="2.6"/><circle cx="24" cy="16" r="9.2"/><path d="M24 5.4V6.8M18 25.8Q24 28.8 30 25.8M18.4 27.6 29.6 38.2" fill="none" stroke-width="1.8"/></g></symbol>
+    <symbol id="p-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="8.6" y="4.4" width="7" height="10" rx="1.8"/><rect x="32.4" y="4.4" width="7" height="10" rx="1.8"/><rect x="12" y="8.6" width="24" height="31.4" rx="3"/><path d="M12 36.4H36" fill="none" stroke-width="1.8"/><rect x="8.2" y="39.4" width="31.6" height="5.4" rx="2.4"/></g></symbol>
+    <symbol id="p-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.6 12.8 7.6 4.6 14.2 8.4 17.8 3.8 24 7.2 30.2 3.8 33.8 8.4 40.4 4.6 38.4 12.8Z"/><circle cx="7.6" cy="4.6" r="1.25"/><circle cx="17.8" cy="3.6" r="1.25"/><circle cx="24" cy="7" r="1.25"/><circle cx="30.2" cy="3.6" r="1.25"/><circle cx="40.4" cy="4.6" r="1.25"/><path d="M16.6 25C13 29.6 11 35.2 9.8 40 13.8 41.8 19 42.2 24 41.4 29 42.2 34.2 41.8 38.2 40 37 35.2 35 29.6 31.4 25Z"/><rect x="8.2" y="39.4" width="31.6" height="5.4" rx="2.4"/><circle cx="24" cy="16" r="9.2"/><path d="M17.6 26.8Q24 29.8 30.4 26.8" fill="none" stroke-width="1.8"/></g></symbol>
+    <symbol id="p-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 12.8 7.8 4.6 14.6 8.4 18.6 4.4 24 2.8 29.4 4.4 33.4 8.4 40.2 4.6 38.6 12.8Z"/><circle cx="7.8" cy="4.4" r="1.25"/><circle cx="24" cy="2.9" r="1.15"/><circle cx="40.2" cy="4.4" r="1.25"/><path d="M15.6 25C11.4 29 9.4 35 8.2 40L7.2 44Q7 46.4 9.8 46.4H38.2Q41 46.4 40.8 44L39.8 40C38.6 35 36.6 29 32.4 25Z"/><circle cx="24" cy="16" r="9.2"/><path d="M24 28.6V38.2M19.8 32.6H28.2" fill="none" stroke-width="2.6"/><path d="M17 26Q24 29 31 26" fill="none" stroke-width="1.8"/></g></symbol>
+    <symbol id="face-1" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="6.6" r="4.6" fill="#fff8e7"/><circle cx="19.2" cy="8.4" r="3.6" fill="#fff8e7"/><circle cx="28.8" cy="8.4" r="3.6" fill="#fff8e7"/><rect x="16.2" y="9.8" width="15.6" height="3.2" rx="1.5" fill="#fff8e7"/><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M23.6 21.6Q21 23.9 18.6 22.2M24.4 21.6Q27 23.9 29.4 22.2" fill="none" stroke-width="2.2"/></g></symbol>
+    <symbol id="face-2" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M16.6 12.2 22.2 13.6M31.4 12.2 25.8 13.6" fill="none" stroke-width="2.6"/><circle cx="19" cy="21" r="1.4" fill="#1d2b3a" fill-opacity=".35" stroke-width="1.3"/><circle cx="29" cy="20.8" r="1.4" fill="#1d2b3a" fill-opacity=".35" stroke-width="1.3"/><circle cx="24" cy="21.8" r="1.2" fill="#1d2b3a" fill-opacity=".35" stroke-width="1.3"/></g></symbol>
+    <symbol id="face-3" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 12 16.2 5.8 20 8.8 24 3.8 28 8.8 31.8 5.8 32.2 12Z" fill="#ffd95a"/><circle cx="16.2" cy="5.4" r="1.3" fill="#ffd95a" stroke-width="1.8"/><circle cx="24" cy="3.4" r="1.3" fill="#ffd95a" stroke-width="1.8"/><circle cx="31.8" cy="5.4" r="1.3" fill="#ffd95a" stroke-width="1.8"/><circle cx="19.2" cy="10.4" r="1.2" fill="#ff5a47" stroke-width="1.5"/><circle cx="24" cy="10.4" r="1.2" fill="#2f8ff0" stroke-width="1.5"/><circle cx="28.8" cy="10.4" r="1.2" fill="#27b376" stroke-width="1.5"/><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/></g></symbol>
+    <symbol id="face-4" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M17.6 19.8Q24 20.8 30.4 19.8 29.8 23.3 24 23.6 18.2 23.3 17.6 19.8Z" fill="#fff8e7" stroke-width="2"/><path d="M20.9 20.2 20.4 23.3M24 20.4V23.5M27.1 20.2 27.6 23.3" fill="none" stroke-width="1.6"/></g></symbol>
+    <symbol id="face-5" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><g fill="#f2e3c2" stroke-width="1.6"><rect x="20.2" y="8.7" width="3.5" height="2" rx=".5"/><rect x="24.2" y="8.7" width="3.5" height="2" rx=".5"/><rect x="17.4" y="11.2" width="3.9" height="2.3" rx=".5"/><rect x="21.7" y="11.2" width="4.6" height="2.3" rx=".5"/><rect x="26.8" y="11.2" width="3.9" height="2.3" rx=".5"/></g></g></symbol>
+    <symbol id="face-6" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><g fill="#cfd8e0" stroke-width="1.2"><circle cx="17.4" cy="13.4" r="1.5"/><circle cx="20.6" cy="11" r="1.5"/><circle cx="24" cy="10.2" r="1.5"/><circle cx="27.4" cy="11" r="1.5"/><circle cx="30.6" cy="13.4" r="1.5"/><circle cx="19" cy="20.4" r="1.2"/><circle cx="29" cy="20.4" r="1.2"/></g></g></symbol>
+    <symbol id="face-7" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.6 10.8Q14.2 5.4 22.6 4.3 31.4 3.8 33.4 8.4 32.2 11.4 24 11.6 16.6 11.6 14.6 10.8Z" fill="#d64545"/><path d="M25 5.4Q24.8 4.4 25.8 3.8" fill="none"/><circle cx="27.2" cy="3.8" r="2.1" fill="#fff8e7"/><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/></g></symbol>
+    <symbol id="face-8" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.6 12.4Q16.2 9.2 19.8 9.1 23 9.3 22.7 12.5 19.7 14.2 16.6 12.4Z" fill="#9aa6b2"/><path d="M31.4 12.4Q31.8 9.2 28.2 9.1 25 9.3 25.3 12.5 28.3 14.2 31.4 12.4Z" fill="#9aa6b2"/><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M19.2 20.6Q24 24.2 28.8 20.6" fill="none" stroke-width="2.4"/></g></symbol>
+    <symbol id="face-9" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M16.9 16.2Q20 14.4 23.1 16M31.1 16.2Q28 14.4 24.9 16" fill="none" stroke-width="2.6"/><path d="M19.8 20.8Q24 23.4 28.2 20.8" fill="none" stroke-width="2.2"/></g></symbol>
+    <symbol id="face-10" viewBox="0 0 48 48"><g stroke="#1d2b3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 10.8Q17.8 6.4 17.2 2.4 21.4 4.8 22.8 10.4Z" fill="#6b7f96"/><path d="M26.6 10.8Q30.2 6.4 30.8 2.4 26.6 4.8 25.2 10.4Z" fill="#6b7f96"/><path d="M23.3 10.6Q22.6 5.4 24.6 1.8 26.6 5.4 25.5 10.6Z" fill="#6b7f96"/><circle cx="20" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="28" cy="16.7" r="2.5" fill="#1d2b3a" stroke="none"/><circle cx="19.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><circle cx="27.1" cy="15.8" r="0.8" fill="#fff" stroke="none"/><path d="M16.8 14.4 22.6 16.2M31.2 14.4 25.4 16.2M19.6 21.4Q24 22.8 28.6 19.8" fill="none" stroke-width="2.4"/></g></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="btn round" id="nav-back" type="button" aria-label="Назад" hidden><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+    <h1 class="title" id="screen-title" tabindex="-1">Дом друзей</h1>
+    <div class="topbar-right">
+      <div class="wallet" id="wallet" data-wallet aria-live="polite" aria-label="Монетки"><svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg><output data-wallet-count>0</output></div>
+      <button class="btn round" id="nav-settings" type="button" aria-label="Настройки"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main class="screens" id="screens">
+
+    <!-- ДОМ ДРУЗЕЙ -->
+    <section class="screen base is-active" data-screen="base" aria-label="Дом друзей">
+      <div class="scene tile">
+        <div class="shelf">
+          <div class="shelf-head"><h2>Полка трофеев</h2><span id="trophy-count">0 из 50</span><button class="btn shelf-open" id="shelf-open" type="button" aria-label="Доска славы"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Призы</button></div>
+          <div class="shelf-strip" id="shelf-strip" role="group" aria-label="Трофеи"></div>
+        </div>
+        <div class="room" id="room">
+          <div class="floor"></div>
+          <div class="spot" data-spot="0" role="button" tabindex="0" aria-label="Место для вещи 1"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="1" role="button" tabindex="0" aria-label="Место для вещи 2"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="2" role="button" tabindex="0" aria-label="Место для вещи 3"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="3" role="button" tabindex="0" aria-label="Место для вещи 4"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="4" role="button" tabindex="0" aria-label="Место для вещи 5"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="5" role="button" tabindex="0" aria-label="Место для вещи 6"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="6" role="button" tabindex="0" aria-label="Место для вещи 7"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="7" role="button" tabindex="0" aria-label="Место для вещи 8"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="8" role="button" tabindex="0" aria-label="Место для вещи 9"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="spot" data-spot="9" role="button" tabindex="0" aria-label="Место для вещи 10"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
+          <div class="heroes" id="heroes">
+            <div class="hero" data-hero-card="1">
+              <div class="hero-token" role="button" tabindex="0"><img class="token" data-hero="1" alt="Жужа Мыльнопуз" role="img" aria-label="Жужа Мыльнопуз"><span class="fed" hidden aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span></div>
+              <button class="btn hero-fight" type="button" data-fight-hero="1" aria-pressed="false" aria-label="В бой: Жужа Мыльнопуз"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">В бой</span></button>
+            </div>
+            <div class="hero" data-hero-card="2">
+              <div class="hero-token" role="button" tabindex="0"><img class="token" data-hero="2" alt="Кряк Бухгалтер" role="img" aria-label="Кряк Бухгалтер"><span class="fed" hidden aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span></div>
+              <button class="btn hero-fight" type="button" data-fight-hero="2" aria-pressed="false" aria-label="В бой: Кряк Бухгалтер"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">В бой</span></button>
+            </div>
+            <div class="hero" data-hero-card="3">
+              <div class="hero-token" role="button" tabindex="0"><img class="token" data-hero="3" alt="Тимош на валенках" role="img" aria-label="Тимош на валенках"><span class="fed" hidden aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span></div>
+              <button class="btn hero-fight" type="button" data-fight-hero="3" aria-pressed="false" aria-label="В бой: Тимош на валенках"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">В бой</span></button>
+            </div>
+            <div class="hero" data-hero-card="4">
+              <div class="hero-token" role="button" tabindex="0"><img class="token" data-hero="4" alt="Пыж Ракетой" role="img" aria-label="Пыж Ракетой"><span class="fed" hidden aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span></div>
+              <button class="btn hero-fight" type="button" data-fight-hero="4" aria-pressed="false" aria-label="В бой: Пыж Ракетой"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">В бой</span></button>
+            </div>
+            <div class="hero" data-hero-card="5">
+              <div class="hero-token" role="button" tabindex="0"><img class="token" data-hero="5" alt="Плюх Несчастный" role="img" aria-label="Плюх Несчастный"><span class="fed" hidden aria-hidden="true"><svg class="icon"><use href="#i-heart"/></svg></span></div>
+              <button class="btn hero-fight" type="button" data-fight-hero="5" aria-pressed="false" aria-label="В бой: Плюх Несчастный"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">В бой</span></button>
+            </div>
+          </div>
+          <!-- Живой корм (работа 2I): слой поверх комнаты, слой ввод не перекрывает -->
+          <div class="live-layer" id="food-live" role="group" aria-label="Живой корм"></div>
+        </div>
+        <div class="trays">
+          <div class="tray" id="food-tray" role="group" aria-label="Еда">
+            <h2 class="tray-title">Еда</h2>
+            <div class="tray-items" id="food-items"></div>
+            <p class="tray-empty" id="food-empty">Еды пока нет.</p>
+          </div>
+          <div class="tray" id="decor-tray" role="group" aria-label="Вещи без места" hidden>
+            <h2 class="tray-title">Вещи</h2>
+            <div class="tray-items" id="decor-items"></div>
+          </div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="tile dream" id="dream" role="button" tabindex="0" aria-label="Копилка-мечта">
+          <div class="trim"></div>
+          <div class="body">
+            <div class="dream-art" id="dream-art" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></div>
+            <div class="dream-info">
+              <h2 id="dream-name">Мечта</h2>
+              <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="dream-progress"><i id="dream-bar"></i></div>
+              <p id="dream-text">Выбери мечту</p>
+            </div>
+          </div>
+        </div>
+        <div class="fight-row">
+          <button class="btn primary big" id="btn-fight" type="button">В бой!</button>
+          <button class="btn map-btn" id="btn-map" type="button" aria-label="Карта зоопарка"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span class="label">Карта</span></button>
+        </div>
+        <nav class="dock" aria-label="Комнаты">
+          <button class="btn" type="button" data-go="wardrobe"><svg class="icon" aria-hidden="true"><use href="#i-hanger"/></svg>Гардероб</button>
+          <button class="btn" type="button" data-go="shop"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg>Магазин</button>
+          <button class="btn" type="button" data-go="photo"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Фото</button>
+          <button class="btn" type="button" data-go="hall" aria-label="Доска славы"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Призы</button>
+          <!-- Работа 4E: вход в «Тренировочный загон» (docs/briefs/4e.md §4) -->
+          <button class="btn" type="button" data-go="zone" aria-label="Тренировочный загон"><svg class="icon" aria-hidden="true"><use href="#i-zone"/></svg>Загон</button>
+          <!-- Работа 4F-1: атлас начал и альбом наклеек — детские коллекции (docs/briefs/4f.md ч. 4F-1 п. 2–3) -->
+          <button class="btn" type="button" data-go="atlas" aria-label="Атлас начал"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg>Атлас</button>
+          <button class="btn" type="button" data-go="album" aria-label="Альбом наклеек"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg>Альбом</button>
+        </nav>
+        <p class="note" id="base-note" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ДОСКА СЛАВЫ (работа 2I: 50 мест с полочками, призы перетаскиваются) -->
+    <section class="screen hall" data-screen="hall" aria-label="Доска славы">
+      <div class="hall-head">
+        <h2 tabindex="-1" data-focus>Мои призы</h2>
+        <span class="pill" id="hall-progress">0 из 50</span>
+      </div>
+      <div class="hall-board" id="hall-board" role="group" aria-label="Полки с призами"></div>
+      <p class="note" id="hall-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ТРЕНИРОВОЧНЫЙ ЗАГОН (работа 4E: задачи по дебютным разделам — docs/briefs/4e.md §4) -->
+    <section class="screen zone" data-screen="zone" aria-label="Тренировочный загон">
+      <div class="zone-hall" id="zone-hall">
+        <div class="zone-head">
+          <h2 tabindex="-1" data-focus>Загон</h2>
+          <div class="pills">
+            <span class="pill zone-counter" id="zone-stars" role="img" aria-label="Выучка"></span>
+            <span class="pill zone-weak" id="zone-weak" role="img" aria-label="Слабое место" hidden></span>
+            <div class="jar" id="zone-jar" role="img" aria-label="Банка дня"></div>
+          </div>
+          <button class="btn zone-daily" id="zone-daily" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>Задание дня</button>
+        </div>
+        <div class="zone-cards" id="zone-cards" role="group" aria-label="Разделы дебютов"></div>
+        <div class="zone-tasks-head" id="zone-task-head" hidden>
+          <h3 id="zone-task-name"></h3>
+          <p class="note" id="zone-task-note"></p>
+        </div>
+        <div class="zone-tasks" id="zone-tasks" role="group" aria-label="Задачи раздела"></div>
+        <p class="note" id="zone-note" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="zone-solver" id="zone-solver" hidden>
+        <div class="zone-top">
+          <button class="btn round" id="zone-exit" type="button" aria-label="Назад к разделам"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <span class="turn-chip" id="zone-task-title"></span>
+          <span class="pill" id="zone-attempts">Попытка 1</span>
+        </div>
+        <div class="board-frame"><div id="zone-board" class="board" role="group" aria-label="Доска задачи"></div></div>
+        <div class="zone-side">
+          <p class="message" id="zone-message" role="status" aria-live="polite">Твой ход!</p>
+          <div class="zone-actions" id="zone-actions">
+            <button class="btn" id="zone-hint" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Подсказка</button>
+            <button class="btn" id="zone-skip" type="button">Пропустить</button>
+          </div>
+          <div class="tile zone-result" id="zone-solved" hidden>
+            <div class="trim"></div>
+            <div class="body">
+              <h2 id="zone-result-title" tabindex="-1">Решено!</h2>
+              <div class="zone-prizes" id="zone-reward" role="status" aria-live="polite"></div>
+              <div class="zone-actions">
+                <button class="btn primary" id="zone-more" type="button">Ещё задача</button>
+                <button class="btn" id="zone-to-section" type="button">В раздел</button>
+                <button class="btn" id="zone-back" type="button">Назад</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ГАРДЕРОБ (работа 2C-2: выбор героя, слоты, палитра, вещи с примеркой и покупкой) -->
+    <section class="screen wardrobe" data-screen="wardrobe" aria-label="Гардероб">
+      <div class="tile">
+        <div class="trim"></div>
+        <div class="stage">
+          <div class="stage-token" id="wardrobe-token-box">
+            <img class="token" id="wardrobe-hero" data-hero="1" alt="Герой" role="img" aria-label="Герой">
+            <!-- Надетые вещи на своих местах: значки-заглушки до этапа 3 -->
+            <div class="worn-layer" id="wardrobe-worn" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="heroes-picker" id="wardrobe-heroes" role="group" aria-label="Выбери героя"></div>
+      </div>
+      <div class="tile">
+        <div class="trim"></div>
+        <div class="body">
+          <div class="slots" id="wardrobe-slots" role="group" aria-label="Часть наряда">
+            <button class="chip" type="button" data-slot="head" aria-pressed="true">Голова</button>
+            <button class="chip" type="button" data-slot="neck" aria-pressed="false">Шея</button>
+            <button class="chip" type="button" data-slot="eyes" aria-pressed="false">Глаза</button>
+            <button class="chip" type="button" data-slot="back" aria-pressed="false">Спина</button>
+          </div>
+          <div class="swatches" id="wardrobe-swatches" role="group" aria-label="Цвет героя"></div>
+          <div class="items" id="wardrobe-items"></div>
+          <p class="note" id="wardrobe-note" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- МАГАЗИН (работа 2C-2: вкладки, витрина, подтверждение и покупка) -->
+    <section class="screen shop" data-screen="shop" aria-label="Магазин">
+      <div class="tabs" id="shop-tabs" role="group" aria-label="Разделы магазина">
+        <button class="btn tab" type="button" data-tab="hero" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-hanger"/></svg>Герой</button>
+        <button class="btn tab" type="button" data-tab="home" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Дом</button>
+        <button class="btn tab" type="button" data-tab="spark" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Чудеса</button>
+        <button class="btn tab" type="button" data-tab="useful" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Полезное</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <p class="note" id="shop-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- КАРТА ЗООПАРКА -->
+    <section class="screen map" data-screen="map" aria-label="Карта зоопарка">
+      <div class="map-head"><h2 tabindex="-1" data-focus>Выбери соперника</h2><span class="pill" id="map-progress">Побеждено: 0</span></div>
+      <div id="map-rows"></div>
+    </section>
+
+    <!-- СХВАТКА -->
+    <section class="screen faceoff" data-screen="faceoff" aria-label="Схватка">
+      <img class="token" id="faceoff-hero" data-hero="1" alt="Герой" role="img" aria-label="Герой">
+      <b class="versus" aria-hidden="true">VS</b>
+      <img class="token" id="faceoff-boss" alt="" role="img" aria-label="Соперник">
+      <div class="foe-info">
+        <h2 class="foe-name" id="faceoff-name" tabindex="-1" data-focus>Соперник</h2>
+        <div class="pills">
+          <span class="pill" id="faceoff-tier">Ярус 1</span>
+          <span class="pill" id="faceoff-color">Белые</span>
+          <span class="pill" id="faceoff-opening"></span>
+          <span class="pill" id="faceoff-temper"></span>
+        </div>
+        <div class="result-stars" id="faceoff-stars" role="img" aria-label="Звёзды: 0 из 3"></div>
+      </div>
+      <div class="round-banner" id="faceoff-banner">РАУНД 1 — БОЙ!</div>
+      <button class="btn primary big" id="faceoff-fight" type="button">В бой!</button>
+    </section>
+
+    <!-- БОЙ -->
+    <section class="screen game" data-screen="game" aria-label="Бой">
+      <h2 class="sr-only" tabindex="-1" data-focus>Бой</h2>
+      <div class="arena">
+        <div class="arena-bar">
+          <button class="btn round small" id="game-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <div class="bar-mid">
+            <span class="turn-chip" id="turn">Готов к бою?</span>
+            <!-- Работа 4F-2 (4G): именная арена яруса — текст из корпуса host_arena_N -->
+            <span class="pill arena-chip" id="game-arena" role="img" hidden></span>
+            <!-- Работа 4F-1 (B-4): плашка нового названия дебюта; полное имя — в aria-label -->
+            <span class="pill name-badge" id="name-badge" role="status" aria-live="polite" hidden></span>
+            <div class="mini-goals" id="mini-goals" aria-label="Мини-цели">
+              <span class="mini-goal" data-goal="capture2"><svg class="icon" aria-hidden="true"><use href="#i-pawn"/></svg></span>
+              <span class="mini-goal" data-goal="castle"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg></span>
+              <span class="mini-goal" data-goal="check"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+            </div>
+          </div>
+          <div class="wallet compact" id="wallet-game" data-wallet aria-live="polite" aria-label="Монетки"><svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg><output data-wallet-count>0</output></div>
+        </div>
+        <div class="fighters">
+          <div class="fighter">
+            <img class="token" id="game-hero" data-hero="1" alt="" aria-hidden="true">
+            <div class="fighter-text"><b id="player-name">Герой</b><span id="player-color">белые</span></div>
+          </div>
+          <div class="fighter foe">
+            <div class="fighter-text"><b id="active-foe">Соперник</b><span id="confused"></span></div>
+            <img class="token" id="game-boss" alt="" aria-hidden="true">
+          </div>
+        </div>
+        <p id="message" class="message" role="status" aria-live="polite">Выбери фигуру.</p>
+        <div class="board-frame"><div id="board" class="board" role="group" aria-label="Шахматная доска"></div></div>
+      </div>
+      <aside class="tile history" aria-label="Следы боя">
+        <div class="trim"></div>
+        <div class="body">
+          <h2>Следы боя</h2>
+          <p class="history-status" id="history-status">Здесь твои ходы.</p>
+          <div class="playback">
+            <button class="btn" id="first" type="button" aria-label="Начальная позиция">|‹</button>
+            <button class="btn" id="prev" type="button" aria-label="Предыдущий ход">‹</button>
+            <button class="btn" id="next" type="button" aria-label="Следующий ход">›</button>
+            <button class="btn" id="last" type="button" aria-label="Текущий ход">›|</button>
+          </div>
+          <div id="moves" class="moves" aria-label="Ходы партии"></div>
+          <div class="actions" id="actions">
+            <button class="btn" id="advice" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span class="label">Совет <span class="count" id="advice-count"></span></span></button>
+            <button class="btn" id="undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span class="label">Вернуть <span class="count" id="undo-count"></span></span></button>
+            <button class="btn" id="draw" type="button"><svg class="icon" aria-hidden="true"><use href="#i-draw"/></svg><span class="label">Ничья?</span></button>
+            <button class="btn" id="resign" type="button"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">Сдаться</span></button>
+            <button class="btn primary" id="restart" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span class="label">Начать заново</span></button>
+          </div>
+          <p class="engine" id="engine-status">Stockfish · офлайн</p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ИТОГ (каркас: награды наполняет работа 2D) -->
+    <section class="screen result" data-screen="result" aria-label="Итог">
+      <div class="result-grid" id="result" hidden>
+        <div class="col">
+          <div class="result-head">
+            <img class="token" id="result-friend" hidden alt="" role="img" aria-label="Друг">
+            <h2 class="result-title" id="result-title" tabindex="-1" data-focus>Итог</h2>
+          </div>
+          <p class="result-reason" id="result-reason"></p>
+          <div class="result-stars" id="result-stars" role="img" aria-label="Звёзды"></div>
+          <div class="tile trophy-card" id="result-trophy"></div>
+        </div>
+        <div class="col">
+          <div class="tile breakdown" id="result-breakdown"></div>
+          <!-- Работа 4F-1 (B-4): новые названия этой партии на итоге -->
+          <p class="note" id="result-names" role="status" aria-live="polite" hidden></p>
+          <div class="result-actions" id="result-actions">
+            <button class="btn primary big" id="result-home" type="button">Домой</button>
+            <button class="btn big" id="result-again" type="button">Ещё раз</button>
+            <!-- Работа 4F-2 (разбор): детский экран доступен всегда, взрослый слой — за замком -->
+            <button class="btn big" id="result-analyze" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Разобрать</button>
+            <!-- Работа 4F-1 (B-2): промотка этой партии — взрослый слой; кнопка скрыта без замка -->
+            <button class="btn big" id="result-replay" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>Промотка</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section class="screen settings" data-screen="settings" aria-label="Настройки">
+      <div class="tile">
+        <div class="trim"></div>
+        <div class="body">
+          <h2 tabindex="-1" data-focus>Звук и вид</h2>
+          <div class="setting"><span id="set-voice-label">Голос Молотуши</span><button class="switch" id="set-voice" type="button" role="switch" aria-checked="false" aria-labelledby="set-voice-label"></button></div>
+          <p class="note" id="voice-note" role="status" aria-live="polite"></p>
+          <div class="setting"><span id="set-sound-label">Звуки</span><button class="switch" id="set-sound" type="button" role="switch" aria-checked="true" aria-labelledby="set-sound-label"></button></div>
+          <div class="setting volume-setting"><label id="set-volume-label" for="set-volume">Громкость</label><input class="volume" id="set-volume" type="range" min="0" max="100" step="5" value="100" aria-labelledby="set-volume-label"><output class="volume-value" id="set-volume-value" for="set-volume">100%</output></div>
+          <div class="setting"><span id="set-ugly-label">Фантастические фигуры</span><button class="switch" id="set-ugly" type="button" role="switch" aria-checked="true" aria-labelledby="set-ugly-label"></button></div>
+          <div class="setting"><span id="set-backdrops-label">Разные фоны</span><button class="switch" id="set-backdrops" type="button" role="switch" aria-checked="false" aria-labelledby="set-backdrops-label"></button></div>
+        </div>
+      </div>
+      <div class="tile">
+        <div class="trim"></div>
+        <div class="body">
+          <h2>Сохранение</h2>
+          <div class="result-actions settings-actions">
+            <button class="btn" id="settings-export" type="button"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>Экспорт</button>
+            <button class="btn" id="settings-import" type="button"><svg class="icon" aria-hidden="true"><use href="#i-import"/></svg>Импорт</button>
+          </div>
+          <textarea class="field" id="settings-code" rows="3" placeholder="Код сохранения" aria-label="Код сохранения"></textarea>
+          <p class="note" id="settings-status" role="status" aria-live="polite"></p>
+          <!-- Работа 4F-1 §6: вход во взрослый слой долгим удержанием замка (src/lock.js) -->
+          <div class="result-actions settings-actions">
+            <button class="btn" id="settings-lock" type="button" aria-label="Взрослый слой"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="label">Держи 3 с</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="tile">
+        <div class="trim"></div>
+        <div class="body">
+          <h2>Начать заново</h2>
+          <p class="settings-text">Стереть всё.</p>
+          <button class="btn" id="settings-reset" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg>Сбросить прогресс</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- АТЛАС НАЧАЛ (работа 4F-1): десять карточек дебютов, каркас наполняет src/atlas.js -->
+    <section class="screen atlas" data-screen="atlas" aria-label="Атлас начал">
+      <div class="atlas-head">
+        <h2 tabindex="-1" data-focus>Атлас начал</h2>
+        <span class="pill" id="atlas-count" role="img" aria-label="Дебютов"></span>
+        <button class="btn round" id="atlas-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <div class="atlas-cards" id="atlas-cards" role="group" aria-label="Карточки дебютов"></div>
+      <p class="note" id="atlas-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- АЛЬБОМ НАЗВАНИЙ (работа 4F-1): наклейки за выдуманные названия, src/album.js -->
+    <section class="screen album" data-screen="album" aria-label="Альбом названий">
+      <div class="album-head">
+        <h2 tabindex="-1" data-focus>Альбом</h2>
+        <span class="pill" id="album-count" role="img" aria-label="Собрано"></span>
+        <button class="btn round" id="album-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <div class="album-tools">
+        <label class="album-search" for="album-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Поиск</span></label>
+        <input class="field album-input" type="search" id="album-search" placeholder="Название или код" aria-label="Поиск названия" autocomplete="off">
+        <button class="btn tiny" id="album-mine" type="button" aria-pressed="false">Только мои</button>
+      </div>
+      <div class="album-grid" id="album-grid" role="group" aria-label="Наклейки"></div>
+      <p class="note" id="album-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ЖУРНАЛ (работа 4F-1, взрослый слой): партии и сводка по дебютам, src/journal.js -->
+    <section class="screen journal" data-screen="journal" aria-label="Журнал партий">
+      <div class="journal-head">
+        <h2 tabindex="-1" data-focus>Журнал</h2>
+        <span class="pill" id="journal-count" role="img" aria-label="Записей"></span>
+        <button class="btn round" id="journal-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <p class="note journal-denied" id="journal-denied" role="status" aria-live="polite" hidden>Удерживай замок</p>
+      <div class="journal-tabs pills" id="journal-tabs" role="group" aria-label="Разделы журнала" hidden>
+        <button class="btn tiny is-on" type="button" data-tab-screen="games" aria-pressed="true">Партии</button>
+        <button class="btn tiny" type="button" data-tab-screen="openings" aria-pressed="false">Дебюты</button>
+      </div>
+      <div class="journal-filters pills" id="journal-filters" role="group" aria-label="Фильтры" hidden>
+        <button class="btn tiny" type="button" data-result="win">Выиграл</button>
+        <button class="btn tiny" type="button" data-result="draw">Ничьи</button>
+        <button class="btn tiny" type="button" data-result="loss">Проиграл</button>
+        <button class="btn tiny" type="button" data-color="w">Белыми</button>
+        <button class="btn tiny" type="button" data-color="b">Чёрными</button>
+        <button class="btn tiny" type="button" data-result="all" data-color="all">Все</button>
+      </div>
+      <div class="journal-sheet" id="journal-games" role="group" aria-label="Таблица партий"></div>
+      <div class="journal-sheet" id="journal-openings" role="group" aria-label="Таблица дебютов" hidden></div>
+      <p class="note" id="journal-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ПРОМОТКА (работа 4F-1, взрослый слой): просмотр партии, src/replay.js. Профиль не меняет -->
+    <section class="screen replay" data-screen="replay" aria-label="Промотка партии">
+      <div class="replay-head">
+        <h2 tabindex="-1" data-focus id="replay-title">Промотка</h2>
+        <span class="pill" id="replay-plies" role="img" aria-label="Полуход"></span>
+        <button class="btn round" id="replay-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <p class="note replay-denied" id="replay-denied" role="status" aria-live="polite" hidden>Удерживай замок</p>
+      <div class="replay-layout">
+        <div class="replay-stage">
+          <div class="replay-board" id="replay-board" role="group" aria-label="Доска партии"></div>
+          <div class="replay-nav">
+            <button class="btn round" id="replay-first" type="button" aria-label="Начало партии"><span aria-hidden="true">‹‹</span></button>
+            <button class="btn round" id="replay-prev" type="button" aria-label="Предыдущий ход"><span aria-hidden="true">‹</span></button>
+            <button class="btn" id="replay-auto" type="button" aria-pressed="false">Само</button>
+            <button class="btn round" id="replay-next" type="button" aria-label="Следующий ход"><span aria-hidden="true">›</span></button>
+            <button class="btn round" id="replay-last" type="button" aria-label="Конец партии"><span aria-hidden="true">››</span></button>
+          </div>
+          <div class="replay-lines" id="replay-lines" role="log" aria-live="polite" aria-label="Реплики партии"></div>
+        </div>
+        <div class="replay-side">
+          <h3 class="replay-side-title">Ходы</h3>
+          <div class="replay-moves" id="replay-moves" role="group" aria-label="Список ходов"></div>
+        </div>
+      </div>
+      <p class="note" id="replay-note" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- РАЗБОР ПАРТИИ (работа 4F-2, docs/TZ.md §7): детский слой — «три самых красивых хода» и сундук
+         с секретом, взрослый (замок 4F-1) — худшие ходы, точность, шкала шансов, PGN.
+         Наполняет src/analysis-screen.js; кнопка «Разобрать» на итоге — в src/main.js (интегратор). -->
+    <section class="screen analysis" data-screen="analysis" aria-label="Разбор партии">
+      <div class="analysis-head" id="analysis-head">
+        <h2 tabindex="-1" data-focus id="analysis-title">Разбор партии</h2>
+        <span class="pill" id="analysis-count" role="img" aria-label="Ходов"></span>
+        <button class="btn round" id="analysis-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      </div>
+      <p class="note" id="analysis-status" role="status" aria-live="polite"></p>
+      <div class="analysis-actions pills">
+        <button class="btn tiny" id="analysis-retry" type="button" hidden>Заново</button>
+        <button class="btn tiny" id="analysis-skip" type="button">Пропустить</button>
+      </div>
+      <div class="analysis-kid" id="analysis-kid" role="group" aria-label="Красивые ходы"></div>
+      <div class="analysis-secret" id="analysis-secret" role="group" aria-label="Сундук"></div>
+      <p class="note analysis-denied" id="analysis-denied" role="status" aria-live="polite" hidden>Держи замок</p>
+      <div class="analysis-adult" id="analysis-adult" role="group" aria-label="Взрослый разбор" hidden>
+        <div class="analysis-adult-row">
+          <h3 class="analysis-adult-name">Разбор для взрослых</h3>
+          <span class="pill" id="analysis-accuracy" role="img" aria-label="Точность"></span>
+        </div>
+        <div class="analysis-bar" id="analysis-bar" role="img" aria-label="Шансы"></div>
+        <div class="analysis-worst" id="analysis-worst" role="group" aria-label="Худшие ходы"></div>
+        <div class="analysis-tools">
+          <button class="btn tiny" id="analysis-pgn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-export"/></svg>PGN</button>
+          <button class="btn tiny" id="analysis-open" type="button"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>Промотка</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЗАМОК (работа 4F-1): вход во взрослый слой долгим нажатием, src/lock.js -->
+    <section class="screen lock" data-screen="lock" aria-label="Взрослый слой">
+      <div class="tile lock-card">
+        <div class="trim"></div>
+        <div class="body">
+          <h2 tabindex="-1" data-focus>Взрослый слой</h2>
+          <div class="lock-row">
+            <button class="lock-button" id="lock-button" type="button" aria-label="Держи замок" aria-disabled="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+            </button>
+            <div class="lock-info">
+              <p class="lock-state" id="lock-state" role="status" aria-live="polite">Замок закрыт</p>
+              <div class="bar lock-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Удержание"><i id="lock-bar"></i></div>
+            </div>
+          </div>
+          <div class="lock-links" id="lock-links" role="group" aria-label="Разделы">
+            <button class="btn" type="button" data-open-screen="journal" aria-label="Журнал"><svg class="icon" aria-hidden="true"><use href="#i-journal"/></svg>Журнал</button>
+            <button class="btn" type="button" data-open-screen="replay" aria-label="Промотка"><svg class="icon" aria-hidden="true"><use href="#i-replay"/></svg>Промотка</button>
+            <button class="btn" type="button" data-open-screen="atlas" aria-label="Атлас"><svg class="icon" aria-hidden="true"><use href="#i-atlas"/></svg>Атлас</button>
+            <button class="btn" type="button" data-open-screen="album" aria-label="Альбом"><svg class="icon" aria-hidden="true"><use href="#i-album"/></svg>Альбом</button>
+          </div>
+          <div class="lock-actions">
+            <button class="btn" id="lock-close" type="button">Закрыть</button>
+            <button class="btn" id="lock-back" type="button">Назад</button>
+          </div>
+          <p class="note" id="lock-note" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Слой эффектов 3E (салюты, следы, финалы): холст под монетками, ввод не перехватывает -->
+<canvas id="fx-canvas" aria-hidden="true"></canvas>
+<!-- Слой монеток 2B поверх всех экранов: холст из контракта, размеры и классы ставит src/coins.js -->
+<div class="coins-box" id="coins-box"><canvas id="coins-canvas" class="coins" hidden></canvas></div>
+
+<dialog id="promotion" aria-labelledby="promotion-title">
+  <h2 id="promotion-title">Выбери фигуру</h2>
+  <div class="promotion-options">
+    <button class="btn" type="button" data-promotion="q">Ферзь</button>
+    <button class="btn" type="button" data-promotion="r">Ладья</button>
+    <button class="btn" type="button" data-promotion="b">Слон</button>
+    <button class="btn" type="button" data-promotion="n">Конь</button>
+  </div>
+</dialog>
+<dialog id="confirmation" aria-labelledby="confirm-title">
+  <h2 id="confirm-title"></h2>
+  <p id="confirm-text"></p>
+  <div class="dialog-actions">
+    <button class="btn" id="confirm-no" type="button">Продолжить бой</button>
+    <button class="btn primary" id="confirm-yes" type="button">Да</button>
+  </div>
+</dialog>
+<!-- Выбор мечты (работа 2C-1): ещё не купленные позиции, сначала дешевле -->
+<dialog id="dream-dialog" aria-labelledby="dream-dialog-title">
+  <h2 id="dream-dialog-title">Выбери мечту</h2>
+  <div class="dream-options" id="dream-options" role="group" aria-label="Предметы для мечты"></div>
+  <p class="note" id="dream-dialog-note" role="status" aria-live="polite"></p>
+  <div class="dialog-actions">
+    <button class="btn" id="dream-close" type="button">Закрыть</button>
+  </div>
+</dialog>
+<!-- Открытка-фото (работа 2C-2): холст 1200×800, кнопка «Сохранить» скачивает PNG -->
+<dialog id="photo-dialog" aria-labelledby="photo-dialog-title">
+  <h2 id="photo-dialog-title">Фото</h2>
+  <canvas id="photo-canvas" width="1200" height="800" role="img" aria-label="Открытка: комната, полка с трофеями и герои"></canvas>
+  <p class="note" id="photo-note" role="status" aria-live="polite"></p>
+  <div class="dialog-actions">
+    <button class="btn" id="photo-close" type="button">Закрыть</button>
+    <button class="btn primary" id="photo-save" type="button">Сохранить</button>
+  </div>
+</dialog>
+<script>/*ART-BEGIN*//*ART-END*/</script>
+<!--SCRIPTS-->
+</body>
+</html>

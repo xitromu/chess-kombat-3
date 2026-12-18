@@ -1,0 +1,36 @@
+Corresponding engine source and build instructions
+
+Source: stockfish.js@10.0.2, commit e105072e84cf8ee5dd5219e2c5be29c3b8bf8a5a.
+Unpack stockfish-source-e105072.tar.gz and work in its top-level directory.
+Preserve Copying.txt, README.md, preamble.js, build.sh and the complete src tree.
+
+Upstream build requirements:
+- Emscripten; the matching commit identifies version 1.38.41.
+- make, a POSIX shell, and UglifyJS (uglifyjs command).
+- Follow the archived README and run ./build.sh from the source root.
+
+The archived build.sh first builds the JavaScript target, then runs:
+  cd src
+  make clean
+  make COMP=emscripten ARCH=wasm build -B -j2
+  uglifyjs --compress --mangle -- stockfish.js | cat ../preamble.js - > ../stockfish.wasm.js
+  cp stockfish.wasm ../stockfish.wasm
+
+These are the original recipe, not commands executed during this verification.
+A fresh byte-identical rebuild is not claimed: UglifyJS is not version-pinned,
+source uses __DATE__, and the archived Docker recipe has floating dependencies.
+The shipped binary and glue have instead been matched byte for byte to the npm
+package whose metadata points to the exact source commit above.
+
+Application integration, all available in this project:
+- tools/extract_stockfish.py extracts the original embedded engine data.
+- src/stockfish-data.js contains SF_GLUE and base64 SF_BIN.
+- src/engine.js supplies the decoded wasmBinary to the worker; the upstream engine
+  source and original glue/binary are otherwise unmodified.
+- tools/build_index.py embeds the engine, application modules, styles and fonts.
+- Build the application from the project root with Python 3:
+  python tools/build_index.py
+
+Provide the complete application source, its integration/build scripts, this
+archive, license and notice together with any distributed index.html/sw.js.
+No new engine compilation, replacement, or public publication was performed.

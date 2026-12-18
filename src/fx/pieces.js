@@ -1,0 +1,187 @@
+(function(root) {
+  'use strict';
+  // Работа 3D: «фантастические фигуры» — 10 скинов армии босса (docs/briefs/3d.md, docs/TZ.md §10).
+  // Только косметика: 6 общих силуэтов (p-*) + палитра вида + накладка-«морда» (face-*) из SVG-спрайта
+  // src/shell.html. Цвет вида передаётся через style.color клетки (заливка силуэта — currentColor).
+  // Свои фигуры (без класса foe-piece) не трогаем; aria-label клетки ставит src/ui/board.js и мы его не меняем.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SPECIES_COUNT = 10;
+
+  // Палитра видов 1…10 — те же цвета, что были у жетонов боссов.
+  const PALETTE = Object.freeze({
+    1: '#8a5cf6', 2: '#27b376', 3: '#ff5a47', 4: '#2f8ff0', 5: '#ffc23c',
+    6: '#ff7eb0', 7: '#7a8c99', 8: '#b98cff', 9: '#2fb7a5', 10: '#e39a12'
+  });
+
+  // Глифы Юникода (src/ui/board.js) → символ силуэта; обе стороны (чёрные и белые) — один силуэт.
+  const SHAPES = Object.freeze({
+    '♟': 'p-pawn', '♙': 'p-pawn',
+    '♞': 'p-knight', '♘': 'p-knight',
+    '♝': 'p-bishop', '♗': 'p-bishop',
+    '♜': 'p-rook', '♖': 'p-rook',
+    '♛': 'p-queen', '♕': 'p-queen',
+    '♚': 'p-king', '♔': 'p-king'
+  });
+
+  const SYMBOLS = Object.freeze([
+    'p-pawn', 'p-knight', 'p-bishop', 'p-rook', 'p-queen', 'p-king',
+    'face-1', 'face-2', 'face-3', 'face-4', 'face-5', 'face-6', 'face-7', 'face-8', 'face-9', 'face-10'
+  ]);
+
+  // Глиф → 'p-pawn' … 'p-king' (или null, если это не шахматный символ).
+  function pieceKey(glyph) {
+    if (typeof glyph !== 'string') return null;
+    return SHAPES[glyph.trim()] || null;
+  }
+
+  // Вид 1…10; всё нечисловое и вне диапазона — вид 1 (Спагеттихвост), чтобы клетка не осталась без морды.
+  function speciesIdOf(value) {
+    const id = Math.trunc(Number(value));
+    return id >= 1 && id <= SPECIES_COUNT ? id : 1;
+  }
+
+  function faceKey(speciesId) {
+    return 'face-' + speciesIdOf(speciesId);
+  }
+
+  function colorOf(speciesId) {
+    return PALETTE[speciesIdOf(speciesId)];
+  }
+
+  // Разметка фигуры (как в брифе 3D): силуэт + морда вида, морда поверх силуэта.
+  function pieceHtml(glyph, speciesId) {
+    const shape = pieceKey(glyph);
+    if (!shape) return '';
+    return '<svg class="piece-svg" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<use href="#' + shape + '" class="piece-shape"/><use href="#' + faceKey(speciesId) + '"/></svg>';
+  }
+
+  // Ссылки на созданные узлы — чтобы не искать их querySelector'ом и уметь снять декорацию.
+  const decorated = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function glyphIn(cell) {
+    const stored = cell.dataset ? cell.dataset.glyph : '';
+    if (pieceKey(stored)) return stored.trim();
+    const nodes = cell.childNodes || [];
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      if (node && node.nodeType === 3 && pieceKey(String(node.nodeValue))) return String(node.nodeValue).trim();
+    }
+    return null;
+  }
+
+  // Клетка фигуры босса → SVG (силуэт по глифу + морда вида) и цвет вида в style.color.
+  // Текстовый глиф убираем из клетки (координаты-подписи .coord остаются); глиф храним в data-glyph.
+  function decorateCell(cell, speciesId) {
+    if (!cell) return false;
+    const id = speciesIdOf(speciesId);
+    const color = PALETTE[id];
+    const speciesFace = '#' + faceKey(id);
+    const entry = decorated ? decorated.get(cell) : null;
+    if (entry && entry.svg && entry.svg.parentNode === cell) {
+      const glyph = glyphIn(cell);
+      const shape = pieceKey(glyph);
+      if (shape) entry.shapeUse.setAttribute('href', '#' + shape);
+      entry.faceUse.setAttribute('href', speciesFace);
+      if (cell.classList) cell.classList.add('is-fantastic');
+      if (cell.style) cell.style.color = color;
+      return true;
+    }
+    const glyph = glyphIn(cell);
+    const shape = glyph ? pieceKey(glyph) : null;
+    if (!shape) return false;
+    const doc = cell.ownerDocument || root.document;
+    if (!doc || typeof doc.createElementNS !== 'function') return false;
+    // Убираем только текстовый узел-глиф; вложенные подписи координат не трогаем.
+    const nodes = Array.prototype.slice.call(cell.childNodes || []);
+    for (let index = 0; index < nodes.length; index += 1) {
+      const node = nodes[index];
+      if (node && node.nodeType === 3 && pieceKey(String(node.nodeValue))) cell.removeChild(node);
+    }
+    const svg = doc.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'piece-svg');
+    svg.setAttribute('viewBox', '0 0 48 48');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const shapeUse = doc.createElementNS(SVG_NS, 'use');
+    shapeUse.setAttribute('href', '#' + shape);
+    shapeUse.setAttribute('class', 'piece-shape');
+    const faceUse = doc.createElementNS(SVG_NS, 'use');
+    faceUse.setAttribute('href', speciesFace);
+    svg.appendChild(shapeUse);
+    svg.appendChild(faceUse);
+    cell.appendChild(svg);
+    cell.dataset.glyph = glyph;
+    if (cell.classList) cell.classList.add('is-fantastic');
+    if (cell.style) cell.style.color = color;
+    if (decorated) decorated.set(cell, { svg: svg, shapeUse: shapeUse, faceUse: faceUse });
+    return true;
+  }
+
+  // Снять декорацию: вернуть текстовый глиф на место (перед подписями координат), класс и цвет убрать.
+  function undecorateCell(cell) {
+    if (!cell) return false;
+    const entry = decorated ? decorated.get(cell) : null;
+    let changed = false;
+    if (entry && entry.svg && entry.svg.parentNode === cell) {
+      cell.removeChild(entry.svg);
+      changed = true;
+    }
+    if (decorated) decorated.delete(cell);
+    if (cell.classList && cell.classList.contains('is-fantastic')) {
+      cell.classList.remove('is-fantastic');
+      changed = true;
+    }
+    if (cell.style && cell.style.color) cell.style.color = '';
+    const glyph = cell.dataset ? cell.dataset.glyph : '';
+    if (pieceKey(glyph)) {
+      const doc = cell.ownerDocument || root.document;
+      const text = doc && typeof doc.createTextNode === 'function' ? doc.createTextNode(glyph.trim()) : null;
+      if (text) {
+        if (cell.firstChild) cell.insertBefore(text, cell.firstChild);
+        else cell.appendChild(text);
+        changed = true;
+      }
+    }
+    if (cell.dataset && Object.prototype.hasOwnProperty.call(cell.dataset, 'glyph')) delete cell.dataset.glyph;
+    return changed;
+  }
+
+  // Пройтись по клеткам доски: при классе fantastic декорировать .foe-piece, иначе вернуть глифы.
+  // Свои фигуры (.white-piece/.black-piece без foe-piece) остаются обычными глифами.
+  function applyBoard(boardEl, speciesId) {
+    if (!boardEl) return 0;
+    const fantastic = !!(boardEl.classList && boardEl.classList.contains('fantastic'));
+    const id = speciesIdOf(speciesId);
+    const cells = boardEl.querySelectorAll ? boardEl.querySelectorAll('.square') : [];
+    let count = 0;
+    for (let index = 0; index < cells.length; index += 1) {
+      const cell = cells[index];
+      const foe = !!(cell.classList && cell.classList.contains('foe-piece'));
+      if (fantastic && foe) {
+        if (decorateCell(cell, id)) count += 1;
+      } else {
+        undecorateCell(cell);
+      }
+    }
+    return count;
+  }
+
+  const Pieces = Object.freeze({
+    PALETTE: PALETTE,
+    SHAPES: SHAPES,
+    SYMBOLS: SYMBOLS,
+    SPECIES_COUNT: SPECIES_COUNT,
+    pieceKey: pieceKey,
+    faceKey: faceKey,
+    colorOf: colorOf,
+    speciesIdOf: speciesIdOf,
+    pieceHtml: pieceHtml,
+    decorateCell: decorateCell,
+    undecorateCell: undecorateCell,
+    applyBoard: applyBoard
+  });
+  root.ChessKombat = root.ChessKombat || {};
+  root.ChessKombat.Pieces = Pieces;
+  if (typeof module !== 'undefined' && module.exports) module.exports = Pieces;
+})(globalThis);

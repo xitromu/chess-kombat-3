@@ -1,0 +1,206 @@
+/* Работа 4F-1: экраны «Атлас начал», «Альбом названий», «Журнал», «Промотка», «Замок»
+   плюс общая просмотрочная доска (.rb-*) из src/replay-board.js.
+   Сборка берёт src/css/*.css по алфавиту: f4.css идёт после coins.css и до game.css/screens.css,
+   поэтому все правила закрыты классом своего экрана (.screen.atlas и т. д.) и ничего не переопределяют. */
+
+/* ===== Общая просмотрочная доска (атлас + промотка) ===== */
+.rb-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;
+  border:var(--outline) solid var(--ink);border-radius:12px;overflow:hidden;background:var(--sq-light);
+  font-family:'Segoe UI Symbol','DejaVu Sans',serif}
+.rb-board.rb-md{max-width:min(100%,420px);margin-inline:auto;font-size:clamp(18px,3.4vw,34px)}
+.rb-board.rb-sm{max-width:min(100%,268px);font-size:clamp(13px,2vw,21px)}
+.rb-cell{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;line-height:1;
+  background:var(--sq-light);color:#10251f;font-weight:400}
+.rb-cell.is-dark{background:var(--sq-dark)}
+.rb-cell.is-last{background:#ffd98a}
+.rb-cell.is-dark.is-last{background:#7fc4b0}
+.rb-cell.is-hint{box-shadow:inset 0 0 0 4px var(--sky)}
+.rb-piece{display:block;font-weight:400}
+.rb-piece.is-white{color:#fffdf3;text-shadow:1px 1px 0 #263d34,-1px -1px 0 #263d34,1px -1px 0 #263d34,-1px 1px 0 #263d34}
+.rb-piece.is-black{color:#182e29;text-shadow:0 1px 0 #e9ecd6,0 -1px 0 #e9ecd6,1px 0 0 #e9ecd6,-1px 0 0 #e9ecd6}
+.rb-coord{position:absolute;bottom:2px;left:3px;font-size:9px;line-height:1;font-family:var(--font-body);
+  font-style:normal;text-decoration:none;font-weight:800;color:#1d2b3acc;pointer-events:none}
+.rb-coord.is-rank{top:2px;bottom:auto;left:auto;right:3px}
+
+/* Небольшая кнопка: зона нажатия не меньше 44 px (docs/briefs/4f.md §1). */
+.btn.tiny{min-height:44px;font-size:15px;padding:6px 14px;border-radius:14px;box-shadow:0 4px 0 var(--ink)}
+.btn.tiny.is-on,.btn.tiny[aria-pressed="true"],.btn.tiny[aria-expanded="true"]{background:var(--sun)}
+.btn.round.tiny{width:44px;height:44px;min-height:44px;padding:0;font-size:20px}
+
+/* ===== АТЛАС НАЧАЛ (src/atlas.js) ===== */
+.screen.atlas{gap:14px;justify-items:stretch}
+.atlas-head{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}
+.atlas-head h2{font-family:var(--font-display);font-size:24px}
+.atlas-head #atlas-back{margin-inline-start:auto}
+.atlas-count{white-space:nowrap}
+.atlas-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.atlas-card{display:grid;gap:8px;align-content:start;text-align:left;padding:12px 14px;
+  background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+.atlas-card.is-open{background:var(--paper-2)}
+.atlas-card-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.atlas-name{font-family:var(--font-display);font-size:17px;line-height:1.2;min-width:0;overflow-wrap:break-word}
+.atlas-eco,.atlas-side{font-size:13px;padding:3px 10px;border-radius:14px;white-space:nowrap}
+.atlas-side{background:var(--paper-2);border-style:dashed}
+.atlas-nick{font-size:14px;color:var(--ink-soft);overflow-wrap:break-word}
+.atlas-rows{display:grid;gap:4px;font-size:14px}
+.atlas-row{display:flex;gap:6px;align-items:baseline;line-height:1.25}
+.atlas-row b{flex:none;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.4px;
+  color:var(--ink-soft);background:var(--paper);border:2px solid var(--ink);border-radius:10px;padding:1px 6px}
+.atlas-row span{min-width:0;overflow-wrap:break-word}
+.atlas-row.is-caprice b{color:var(--coral-deep);border-style:dashed}
+.atlas-card-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.atlas-fold{display:grid;gap:8px;margin-top:6px;padding-top:10px;border-top:2px dashed var(--ink)}
+.atlas-fold-cap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.atlas-line{font-size:14px;min-width:0;overflow-wrap:break-word}
+.atlas-plies{font-size:13px;padding:3px 10px;white-space:nowrap}
+.atlas-fold-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.atlas-idea,.atlas-caprice,.atlas-branches{font-size:14px;line-height:1.3}
+.atlas-idea b,.atlas-caprice b,.atlas-branches b{display:block;font-family:var(--font-display);font-size:12px;
+  text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:2px}
+.atlas-caprice b{color:var(--coral-deep)}
+.atlas-branches{margin:0;padding-left:18px}
+.atlas-branches li{margin:2px 0}
+
+/* ===== АЛЬБОМ НАЗВАНИЙ (src/album.js) ===== */
+.screen.album{gap:12px;justify-items:stretch}
+.album-head{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}
+.album-head h2{font-family:var(--font-display);font-size:24px}
+.album-head #album-back{margin-inline-start:auto}
+.album-count{white-space:nowrap}
+.album-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.album-search{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;
+  border:var(--outline) solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink-soft)}
+.album-search .icon{width:24px;height:24px}
+.album-input{width:min(100%,280px);min-height:44px;padding:6px 12px;border:var(--outline) solid var(--ink);
+  border-radius:14px;font:inherit;font-size:15px;background:var(--card);resize:none}
+.album-input:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.sticker{display:grid;gap:4px;justify-items:center;align-content:center;min-height:112px;padding:8px 6px;
+  font:inherit;color:var(--ink);background:var(--card);border:var(--outline) solid var(--ink);border-radius:16px;
+  box-shadow:0 4px 0 var(--ink);cursor:pointer;text-align:center;touch-action:manipulation;
+  transition:transform .08s,box-shadow .08s,background-color .12s}
+.sticker:hover{background:#fff3d0}
+.sticker:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.sticker:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.sticker-face{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;
+  border:2px solid var(--ink);background:var(--paper);overflow:hidden}
+.sticker-art{width:100%;height:100%;object-fit:contain;display:block}
+.sticker-ghost{width:70%;height:70%;display:block;border-radius:50%;background:var(--paper-2);border:2px dashed var(--ink)}
+.sticker-mark{font-family:var(--font-display);font-size:26px;color:var(--ink-soft)}
+.sticker-name{font-size:12px;line-height:1.15;min-width:0;max-width:100%;overflow-wrap:break-word}
+.sticker.is-locked{background:var(--paper);box-shadow:0 4px 0 var(--ink-soft);cursor:default}
+.sticker.is-locked .sticker-face{border-style:dashed;background:var(--paper-2)}
+.sticker.is-owned{background:#fffaf0;border-color:var(--ink)}
+.sticker.is-owned .sticker-face{background:var(--sun);border-style:solid}
+
+/* ===== ЖУРНАЛ (src/journal.js) ===== */
+.screen.journal{gap:12px;justify-items:stretch}
+.journal-head{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}
+.journal-head h2{font-family:var(--font-display);font-size:24px}
+.journal-head #journal-back{margin-inline-start:auto}
+.journal-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
+  background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+.journal-tabs,.journal-filters{justify-content:center}
+.journal-filters .btn.tiny[aria-pressed="true"]{background:var(--sun)}
+.journal-sheet{background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;
+  box-shadow:0 5px 0 var(--ink);overflow:auto;-webkit-overflow-scrolling:touch;padding:6px}
+.journal-table{border-collapse:collapse;width:100%;min-width:660px;font-size:14px}
+.journal-table th,.journal-table td{padding:6px 8px;text-align:left;vertical-align:top;
+  border-bottom:2px solid #1d2b3a22;white-space:nowrap}
+.journal-table thead th{position:sticky;top:0;background:var(--paper-2);font-family:var(--font-display);
+  font-size:12px;text-transform:uppercase;letter-spacing:.4px;z-index:1}
+.journal-row{cursor:pointer}
+.journal-row:hover,.journal-row:focus-visible{background:#fff3d0;outline:none}
+.journal-row:focus-visible{box-shadow:inset 0 0 0 3px var(--sky)}
+.journal-open th.is-name{font-family:var(--font-display);white-space:normal;min-width:150px}
+.journal-table .is-win{color:var(--leaf-deep)}
+.journal-table .is-draw{color:var(--sky-deep)}
+.journal-table .is-loss{color:var(--coral-deep)}
+.journal-badge{display:inline-block;margin-inline-start:6px;font-size:11px;padding:1px 6px;border-radius:10px;
+  background:var(--paper-2);border:2px solid var(--ink)}
+.journal-empty{text-align:center;color:var(--ink-soft);white-space:normal}
+
+/* ===== ПРОМОТКА (src/replay.js) ===== */
+.screen.replay{gap:12px;justify-items:stretch}
+.replay-head{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}
+.replay-head h2{font-family:var(--font-display);font-size:24px;min-width:0;overflow-wrap:break-word}
+.replay-head #replay-back{margin-inline-start:auto}
+.replay-plies{white-space:nowrap}
+.replay-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
+  background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+.replay-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+.replay-stage{display:grid;gap:10px;justify-items:center;min-width:0}
+.replay-board{width:100%;display:grid;justify-items:center}
+.replay-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.replay-lines{display:grid;gap:6px;width:100%;max-width:460px}
+.replay-lines:empty{display:none}
+.replay-line{font-size:15px;line-height:1.3;padding:8px 12px;background:var(--card);
+  border:var(--outline) solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+.replay-line b{display:block;font-family:var(--font-display);font-size:12px;text-transform:uppercase;
+  letter-spacing:.4px;color:var(--ink-soft);margin-bottom:2px}
+.replay-line.who-hero{background:#eaf4ff}
+.replay-line.who-boss{background:var(--paper-2)}
+.replay-side{display:grid;gap:8px;min-width:0;background:var(--card);border:var(--outline) solid var(--ink);
+  border-radius:18px;box-shadow:0 5px 0 var(--ink);padding:10px 12px}
+.replay-side-title{font-family:var(--font-display);font-size:16px}
+.replay-moves{max-height:min(52dvh,420px);overflow:auto;-webkit-overflow-scrolling:touch}
+.replay-moves:empty{display:none}
+.replay-moves-table{border-collapse:collapse;width:100%;font-size:14px}
+.replay-moves-table th{width:34px;text-align:right;padding:2px 6px 2px 0;font-size:12px;color:var(--ink-soft)}
+.replay-moves-table td{padding:1px 3px}
+.replay-move{width:100%;min-height:44px;padding:2px 8px;font:inherit;font-size:14px;text-align:left;
+  background:transparent;border:2px solid transparent;border-radius:10px;color:var(--ink);cursor:pointer;
+  touch-action:manipulation}
+.replay-move:hover{background:#fff3d0}
+.replay-move.is-on{background:var(--sun);border-color:var(--ink)}
+.replay-move:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+/* ===== ЗАМОК (src/lock.js) ===== */
+.screen.lock{gap:14px;justify-items:center}
+.lock-card{width:min(100%,620px)}
+.lock-card h2{font-size:22px}
+.lock-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.lock-button{display:grid;place-items:center;width:96px;height:96px;flex:none;padding:0;color:var(--ink);
+  background:var(--paper-2);border:var(--outline) solid var(--ink);border-radius:50%;box-shadow:0 6px 0 var(--ink);
+  cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;
+  transition:transform .08s,box-shadow .08s,background-color .12s}
+.lock-button .icon{width:48px;height:48px}
+.lock-button:hover{background:var(--sun)}
+.lock-button.is-holding{background:var(--sun);transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.lock-button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.lock-button[aria-disabled="true"]{background:var(--leaf);border-style:solid}
+.lock-info{display:grid;gap:8px;flex:1 1 220px;min-width:0}
+.lock-state{font-family:var(--font-display);font-size:16px}
+.lock-bar{width:100%}
+.lock-bar>i{background:var(--sun);transition:width .1s linear}
+.lock-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:6px}
+.lock-links .btn{min-height:56px;font-size:16px}
+.lock-links .icon{width:26px;height:26px}
+.lock-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.lock-actions .btn{flex:1 1 120px;min-height:52px;font-size:16px}
+
+/* ===== Узкий экран (1024×768 и 375×667) ===== */
+@media(max-width:1024px){
+  .replay-layout{grid-template-columns:minmax(0,1fr)}
+  .replay-moves{max-height:320px}
+}
+@media(max-width:900px){
+  .atlas-cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .lock-card{width:100%}
+}
+@media(max-width:560px){
+  .atlas-head h2,.album-head h2,.journal-head h2,.replay-head h2{font-size:20px}
+  .atlas-cards{grid-template-columns:minmax(0,1fr)}
+  .album-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+  .sticker{min-height:96px;padding:6px 4px}
+  .sticker-face{width:52px;height:52px}
+  .album-input{width:min(100%,200px)}
+  .journal-table{min-width:560px;font-size:13px}
+  .rb-board.rb-md{font-size:clamp(15px,5.4vw,26px)}
+  .replay-nav{gap:6px}
+  .lock-button{width:88px;height:88px}
+  .lock-links{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+}
+
+/* Работа 4F-1 (B-4): плашка нового названия в бою. */
+.name-badge{background:#fff3c4;border:2px solid #f0b429;color:#5c3d00;font-weight:800;padding:4px 10px;border-radius:999px;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

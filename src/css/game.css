@@ -1,0 +1,148 @@
+/* Экран боя: доска, кнопки действий, лента ходов, диалоги — docs/briefs/2s.md.
+   Файл подключается раньше screens.css, поэтому селекторы уточнены (.screen.game, #board),
+   чтобы правила экрана боя не проигрывали по порядку подключения. */
+
+.app.in-game .topbar{display:none}
+.screen.game{grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:20px;align-items:start;justify-content:center;padding-bottom:92px}
+.arena{display:grid;gap:8px;min-width:0}
+
+/* Верхняя полоска боя: назад, чей ход, мини-цели, кошелёк */
+.arena-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.bar-mid{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;min-width:0}
+.turn-chip{padding:8px 16px;border-radius:20px;border:var(--outline) solid var(--ink);background:var(--sun);font-family:var(--font-display);font-size:16px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.arena-chip{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini-goals{display:inline-flex;gap:6px}
+.mini-goal{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:var(--ink-soft)}
+.mini-goal .icon{width:18px;height:18px}
+.mini-goal.done{background:var(--leaf);color:#fff}
+/* Вспышка выполненной мини-цели: не дольше 300 мс (docs/TZ.md §12). */
+.mini-goal.flash{animation:mini-flash .3s ease-out}
+@keyframes mini-flash{0%{transform:scale(1)}45%{transform:scale(1.35);box-shadow:0 0 0 4px var(--sun)}100%{transform:scale(1)}}
+
+/* Бойцы */
+.fighters{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+.fighter{display:flex;align-items:center;gap:10px;min-width:0}
+.fighter.foe{flex-direction:row-reverse;text-align:right}
+.fighter .token{width:52px;height:auto;flex:none}
+.fighter-text{min-width:0;min-height:36px;overflow:hidden}
+.fighter b{display:block;font-family:var(--font-display);font-size:16px;line-height:1.15;overflow-wrap:anywhere}
+.fighter span{display:block;font-size:13px;color:var(--ink-soft)}
+
+/* Доска: 8 тем доски и тема по умолчанию «конфетти» (3C). Меняют клетки доски; подсветка ходов остаётся. */
+#board[data-theme="confetti"]{--sq-light:#ffe9b0;--sq-dark:#3f9c8f}
+#board[data-theme="ice"]{--sq-light:#f0faff;--sq-dark:#9dd8f5}
+#board[data-theme="forest"]{--sq-light:#e4f3cf;--sq-dark:#4f9a52}
+#board[data-theme="sea"]{--sq-light:#e0f6f8;--sq-dark:#2f8fb0}
+#board[data-theme="sand"]{--sq-light:#fff3d6;--sq-dark:#d9a45b}
+#board[data-theme="night"]{--sq-light:#d9dcea;--sq-dark:#3b4370}
+#board[data-theme="space"]{--sq-light:#ded6ff;--sq-dark:#2c2462}
+#board[data-theme="pixel"]{--sq-light:#e8f5e0;--sq-dark:#5b9a5f}
+#board[data-theme="gold"]{--sq-light:#fff4c2;--sq-dark:#c99700}
+/* Доска */
+.board-frame{position:relative;overflow:auto;padding:10px;background:var(--ink);border-radius:14px;box-shadow:0 8px 0 #00000022;
+  width:min(100%,calc(100dvh - 330px));margin-inline:auto}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;min-width:352px;border-radius:6px;overflow:hidden}
+.square{border:0;border-radius:0;min-block-size:0;min-inline-size:0;position:relative;z-index:0;padding:0;display:flex;align-items:center;justify-content:center;aspect-ratio:1;
+  font-size:clamp(28px,4.6vw,56px);line-height:1;background:var(--sq-light);color:#10251f;font-family:'Segoe UI Symbol','DejaVu Sans',serif;touch-action:manipulation}
+.square.dark{background:var(--sq-dark)}
+.square.white-piece{color:#fffdf3;text-shadow:1px 1px 0 #263d34,-1px -1px 0 #263d34,1px -1px 0 #263d34,-1px 1px 0 #263d34,0 2px 0 #263d34}
+.square.black-piece{color:#182e29;text-shadow:0 1px 0 #e9ecd6,0 -1px 0 #e9ecd6,1px 0 0 #e9ecd6,-1px 0 0 #e9ecd6}
+.square.selected{box-shadow:inset 0 0 0 5px var(--coral)}
+.square.legal::after{content:'';position:absolute;width:26%;height:26%;background:var(--sun);border:3px solid var(--ink);border-radius:50%;z-index:2;pointer-events:none}
+.square.hinted{box-shadow:inset 0 0 0 5px var(--sky)}
+.square.last-move{background:#ffd98a}
+.square.dark.last-move{background:#7fc4b0}
+/* Видимое появление ходящей фигуры: она приезжает из клетки отправления, а не телепортируется. */
+.square.slide-in{animation:square-slide .28s ease-out}
+@keyframes square-slide{from{transform:translate(var(--slide-x,0),var(--slide-y,0));opacity:.55}to{transform:none;opacity:1}}
+.square:focus-visible{outline:4px solid var(--sky);outline-offset:-4px;z-index:1}
+.piece-hint{position:absolute;z-index:5;pointer-events:none;padding:6px 9px;border-radius:12px;border:var(--outline) solid var(--ink);background:var(--card);color:var(--ink);font:700 14px/1 var(--font-body);white-space:nowrap;box-shadow:0 3px 0 var(--ink)}
+.coord{position:absolute;bottom:3px;left:4px;font-size:10px;line-height:1;font-family:var(--font-body);color:#1d2b3acc;font-weight:800}
+.rank{top:3px;bottom:auto}
+/* «Фантастические фигуры» (работа 3D): армия босса — SVG-силуэт (p-*) + накладка-морда вида (face-*),
+   цвет вида — style.color клетки (заливка силуэта currentColor). Класс foe-piece ставит src/ui/board.js,
+   SVG в клетки — src/fx/pieces.js после рендера доски. Свои фигуры остаются текстовыми глифами.
+   Светлый ореол под фигурой (z-index:0) держит контраст на тёмных клетках всех тем доски. */
+.square.is-fantastic{font-size:0}
+.piece-svg{width:86%;height:86%;display:block;position:relative;z-index:1;pointer-events:none;overflow:visible;
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.5)) drop-shadow(0 0 1px rgba(255,255,255,.55))}
+#board.fantastic .square.foe-piece::before{content:'';position:absolute;inset:7%;z-index:0;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.66),rgba(255,255,255,.2) 58%,transparent 72%)}
+/* Вспышка взятия: звёздочка на клетке взятой фигуры (move.to), не дольше 400 мс (src/main.js).
+   Накладка .capture-flash живёт в .board-frame поверх клеток, поэтому перерисовка доски её не рвёт. */
+.capture-flash{position:absolute;z-index:4;pointer-events:none}
+.capture-flash::after{content:'';position:absolute;inset:13%;opacity:0;
+  background:#ffe07a;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+  filter:drop-shadow(1px 0 0 #1d2b3a) drop-shadow(-1px 0 0 #1d2b3a) drop-shadow(0 1px 0 #1d2b3a) drop-shadow(0 -1px 0 #1d2b3a);
+  animation:capture-flash .36s ease-out forwards}
+@keyframes capture-flash{0%{transform:scale(.25) rotate(-18deg);opacity:0}30%{transform:scale(1.05) rotate(0);opacity:1}100%{transform:scale(1.35) rotate(14deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.capture-flash::after{animation:none;opacity:0}}
+
+/* Сообщение боя */
+.message{margin:0;padding:12px 16px;min-height:58px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);font-size:16px;display:flex;align-items:center}
+
+/* Кнопки действий. В прерванном бою на месте «Ничья?» появляется «Начать заново»,
+   а «Сдаться» остаётся и объясняет, почему бой нельзя закончить (диалог не открывается). */
+.actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.actions .btn{flex-direction:column;gap:2px;min-height:76px;padding:8px 4px;font-size:14px}
+.actions .icon{width:30px;height:30px}
+.actions .label{display:flex;align-items:center;gap:6px}
+.screen.game .history>.body{display:grid;gap:10px;align-content:start;min-height:0}
+.screen.game .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.screen.game .actions .btn{min-height:64px}
+#restart{display:none}
+.actions.is-stuck #draw{display:none}
+.actions.is-stuck #restart{display:inline-flex}
+
+/* Следы боя */
+.history .body{display:grid;gap:10px}
+.history-status{font-size:13px;color:var(--ink-soft)}
+.playback{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.playback .btn{min-height:48px;padding:4px;font-size:20px;box-shadow:0 3px 0 var(--ink)}
+.moves{max-height:360px;overflow-y:auto;display:grid;gap:2px}
+.move-row{display:grid;grid-template-columns:30px 1fr 1fr;align-items:center;gap:2px;font-size:14px}
+.move-row>span{color:var(--ink-soft);text-align:center}
+.move-row button{border:0;min-height:44px;background:transparent;border-radius:8px;font:inherit;font-family:ui-monospace,Consolas,monospace;font-weight:700;cursor:pointer}
+.move-row button.current{background:var(--ink);color:var(--card)}
+.move-row button:focus-visible{outline:3px solid var(--sky);outline-offset:-3px}
+.engine{font-size:12px;color:var(--ink-soft)}
+
+/* Диалоги: превращение и подтверждение */
+dialog{border:var(--outline) solid var(--ink);border-radius:var(--radius);background:var(--card);color:var(--ink);padding:22px;max-width:min(480px,92vw);box-shadow:0 8px 0 var(--ink)}
+dialog::backdrop{background:#1d2b3a99}
+dialog h2{font-family:var(--font-display);font-size:24px;margin-bottom:10px}
+dialog p{margin-bottom:16px}
+.promotion-options,.dialog-actions{display:flex;gap:10px;flex-wrap:wrap}
+.promotion-options .btn,.dialog-actions .btn{flex:1 1 120px}
+
+@media(max-width:900px){
+  .screen.game{grid-template-columns:minmax(0,1fr);justify-content:stretch;padding-bottom:96px}
+  .moves{max-height:220px}
+  /* На узких экранах действия возвращаются над ленту: доска + кнопки — первыми. */
+  .screen.game .actions{order:-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .screen.game .actions .btn{min-height:52px}
+}
+@media(max-width:560px){
+  .screen.game{gap:12px}
+  .arena{gap:6px}
+  .arena-bar{gap:6px}
+  /* Работа 2H: рамка доски выходит к краям экрана — клетка на 375×667 (и при полосе прокрутки) не меньше 44 px. */
+  .board-frame{padding:3px;width:calc(100% + 16px);margin-inline:-8px}
+  /* На телефоне реплика — как тост поверх прокручиваемого поля: сама доска до полосы реплик не доезжает. */
+  .screen.game{padding-bottom:110px}
+  #board{min-width:0}
+  .fighter{gap:6px}
+  .fighter .token{width:26px}
+  .fighter-text{min-height:34px}
+  /* Работа 2H: имя босса на телефоне переносится на две строки, а не обрезается многоточием. */
+  .fighter b{font-size:13px;line-height:1.1}
+  .fighter span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .turn-chip{font-size:14px;padding:6px 10px}
+  .mini-goal{width:28px;height:28px}
+  .message{min-height:40px;padding:8px 10px;font-size:14px}
+  .actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .actions .btn{min-height:52px;padding:4px}
+  .actions .icon{width:24px;height:24px}
+  .screen.game .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .screen.game .actions .btn{min-width:0;font-size:13px}
+}

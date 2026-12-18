@@ -1,0 +1,35 @@
+Stockfish JavaScript/WebAssembly port: npm stockfish.js@10.0.2
+
+Copyright T. Romstad, M. Costalba, J. Kiiski, G. Linscott and other contributors.
+Multi-variant support by Daniel Dugovic and contributors.
+Compiled to JavaScript and WebAssembly by Niklas Fiekas.
+Released under the GNU General Public License version 3.
+The original copyright header remains inside the embedded glue.
+
+Exact source commit: e105072e84cf8ee5dd5219e2c5be29c3b8bf8a5a (2019-08-15).
+10.0.2 is the JavaScript package version, not an official Stockfish release number.
+https://registry.npmjs.org/stockfish.js/10.0.2
+https://registry.npmjs.org/stockfish.js/-/stockfish.js-10.0.2.tgz
+https://github.com/lichess-org/stockfish.js/commit/e105072e84cf8ee5dd5219e2c5be29c3b8bf8a5a
+
+Both embedded artifacts match the published package byte for byte:
+stockfish.wasm: 558861 bytes
+SHA-256: 45816b436eb8c180acb2c5b9fda0148101f411edbfa6bf919918e0a362eafca8
+stockfish.wasm.js: 96597 bytes
+SHA-256: 064175042d8b72eb9fba8311b730f6f5cebcfec736494698d675dc433f3bd275
+
+Local distribution files:
+src/gpl-3.0.txt: complete GNU GPL version 3.
+src/stockfish-source-e105072.tar.gz: complete, unmodified corresponding source.
+src/stockfish-build.txt: build recipe and local integration details.
+The source archive contains upstream Copying.txt and all 60 tracked source files;
+all were checked against Git blob hashes of the exact commit.
+Source archive SHA-256: 8b1b313a924bca46ffe702be4f585a3e62f06c39187a11fc051d1bfb1735f930
+
+The runtime performs no engine download. src/stockfish-data.js preserves the
+original glue and binary; src/engine.js injects wasmBinary for its local worker.
+For public distribution, provide these corresponding sources and the application's
+integration/build sources alongside the executable, with equivalent access under
+GPL section 6(d). Do not distribute index.html alone without its source offer.
+This package does not decide the license of the combined application or constitute
+legal advice. Public publication remains a separate approval step.

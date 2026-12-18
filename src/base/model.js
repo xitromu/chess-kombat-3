@@ -1,0 +1,736 @@
+(function(root) {
+  'use strict';
+  // Чистые правила Базы (комната, копилка, кормление, покупки) — docs/briefs/2c.md, docs/ARCH-2.md §9.
+  // Модуль не знает про окно и хранилище: ни document, ни localStorage, ни Store.
+  // Входные профиль и расстановка не меняются — возвращаются новые объекты.
+
+  const SPOT_COUNT = 10;
+  const HERO_COUNT = 5;
+  const HALL_SLOTS = 50;       // доска славы: 50 мест, 5 полочек по 10 (на телефоне 10 по 5)
+  const LIVE_FOOD_MAX = 3;     // одновременно в комнате не больше трёх живых кормов
+  const EAT_DELAY = 4500;      // мс: через сколько после отпускания корм съедают (4–5 с)
+  // docs/briefs/2c.md: шесть реакций героя и три реакции трофея, виды чередуются.
+  const HERO_REACTIONS = Object.freeze(['giggle', 'jump', 'dance', 'scare', 'sleep', 'tongue']);
+  const TROPHY_REACTIONS = Object.freeze(['wiggle', 'spin', 'bow']);
+  // Четыре новых эмодзи из shop.js на старых устройствах могут не отрисоваться (решение владельца
+  // 2026-12-15): при выводе значка позиции подменяем их символами спрайта. Кодовые точки записаны
+  // через \u{}, чтобы в коде 2C самих эмодзи не было.
+  const ART_ICONS = Object.freeze({
+    '\u{1FA90}': 'i-planet',
+    '\u{1FAB4}': 'i-plant',
+    '\u{1FABD}': 'i-wing',
+    '\u{1F7EB}': 'i-mat'
+  });
+  const FX_KEYS = Object.freeze({ firework: 'firework', trail: 'trail', finale: 'finale' });
+  const OUTFIT_SLOTS = Object.freeze(['head', 'neck', 'eyes', 'back']);
+
+  const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+  function isPlain(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function clone(value) {
+    if (Array.isArray(value)) return value.map(clone);
+    if (isPlain(value)) {
+      const out = {};
+      for (const key of Object.keys(value)) {
+        if (key === '__proto__') continue;
+        out[key] = clone(value[key]);
+      }
+      return out;
+    }
+    return value;
+  }
+
+  function toCount(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return 0;
+    return Math.max(0, Math.trunc(number));
+  }
+
+  function toIndex(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return -1;
+    const index = Math.trunc(number);
+    return index >= 0 && index < SPOT_COUNT ? index : -1;
+  }
+
+  function toHeroId(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return 0;
+    const id = Math.trunc(number);
+    return id >= 1 && id <= HERO_COUNT ? id : 0;
+  }
+
+  function pad2(value) { return String(value).padStart(2, '0'); }
+
+  // --- значки ---
+
+  // Разметка значка спрайта — та же, что у icon() в src/main.js.
+  function icon(name) {
+    return '<svg class="icon" aria-hidden="true"><use href="#' + name + '"/></svg>';
+  }
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, ch => ESCAPES[ch]);
+  }
+
+  // Адрес спрайта из ArtData (data URI) или пустая строка — для жетонов героев и боссов.
+  function artSrc(key, artData) {
+    const data = artData === undefined ? (root.ChessKombat && root.ChessKombat.ArtData) : artData;
+    if (!data || typeof data !== 'object' || typeof key !== 'string' || !key) return '';
+    const value = Object.prototype.hasOwnProperty.call(data, key) ? data[key] : '';
+    return typeof value === 'string' ? value : '';
+  }
+
+  // Единственное место, которое выводит значок позиции (работа 3B-2, docs/briefs/3b2.md):
+  // спрайт из ArtData → <img>; иначе цвет — рисованный кружок, эффекты/темы/советы — символы
+  // спрайта, прочее — прежний запасной вариант (четыре новых эмодзи — символами, остальное — art).
+  // Без artData (третий параметр не передан и ChessKombat.ArtData нет) — прежнее поведение.
+  function artHtml(item, iconFn, artData) {
+    const make = typeof iconFn === 'function' ? iconFn : icon;
+    const art = item && typeof item.art === 'string' ? item.art : '';
+    const data = artData === undefined ? (root.ChessKombat && root.ChessKombat.ArtData) : artData;
+    if (data && typeof data === 'object') {
+      const id = item && typeof item.id === 'string' ? item.id : '';
+      const src = id && Object.prototype.hasOwnProperty.call(data, id) ? data[id] : '';
+      if (typeof src === 'string' && src) {
+        return '<img class="icon art-img" alt="" draggable="false" src="' + escapeHtml(src) + '">';
+      }
+      const cat = item && typeof item.cat === 'string' ? item.cat : '';
+      if (cat === 'color') {
+        const rawHex = String(item.hex || '').trim();
+        const hex = /^#[0-9a-f]{6}$/i.test(rawHex) ? rawHex : '#ffc23c';
+        return '<i class="icon color-art" style="background:' + hex + '" aria-hidden="true"></i>';
+      }
+      if (cat === 'fx') return make('i-spark');
+      if (cat === 'theme') return make('i-pawn');
+      if (cat === 'utility') return make('i-bulb');
+    }
+    const symbol = Object.prototype.hasOwnProperty.call(ART_ICONS, art) ? ART_ICONS[art] : null;
+    if (symbol) return make(symbol);
+    return escapeHtml(art);
+  }
+
+  // --- слова ---
+
+  function plural(count, forms) {
+    const abs = Math.abs(count) % 100;
+    const last = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (last > 1 && last < 5) return forms[1];
+    if (last === 1) return forms[0];
+    return forms[2];
+  }
+
+  function coinsWord(count) { return plural(count, ['монетка', 'монетки', 'монеток']); }
+
+  // --- точки комнаты ---
+
+  // Индекс точки -> itemId (или null). В точке не больше одного предмета; при споре побеждает
+  // первый по порядку ключей. Индексы вне 0…9 и нечисла считаются «не стоит».
+  function spotMap(placed) {
+    const map = new Array(SPOT_COUNT).fill(null);
+    if (!isPlain(placed)) return map;
+    for (const key of Object.keys(placed)) {
+      if (key === '__proto__') continue;
+      const index = toIndex(placed[key]);
+      if (index < 0 || map[index]) continue;
+      map[index] = key;
+    }
+    return map;
+  }
+
+  function placedFromMap(map) {
+    const out = {};
+    for (let index = 0; index < map.length; index++) {
+      if (map[index]) out[map[index]] = index;
+    }
+    return out;
+  }
+
+  // Расстановка без мусора: только то, что действительно стоит на точках 0…9.
+  function normalizePlaced(placed) {
+    return placedFromMap(spotMap(placed));
+  }
+
+  function firstFreeSpot(placed) {
+    return spotMap(placed).indexOf(null);
+  }
+
+  function itemAtSpot(placed, index) {
+    const target = toIndex(index);
+    return target < 0 ? null : spotMap(placed)[target];
+  }
+
+  // --- доска славы (работа 2I) ---
+
+  function toHallIndex(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return -1;
+    const index = Math.trunc(number);
+    return index >= 0 && index < HALL_SLOTS ? index : -1;
+  }
+
+  function hallKey(bossId) {
+    if (typeof bossId === 'number' && Number.isFinite(bossId)) return String(Math.trunc(bossId));
+    if (typeof bossId === 'string' && bossId) return bossId;
+    return '';
+  }
+
+  // Индекс места 0…49 -> id босса (или null). В месте не больше одного приза;
+  // индексы вне 0…49 и нечисла считаются «пусто».
+  function hallMap(hall) {
+    const map = new Array(HALL_SLOTS).fill(null);
+    if (!isPlain(hall)) return map;
+    for (const key of Object.keys(hall)) {
+      if (key === '__proto__') continue;
+      const index = toHallIndex(hall[key]);
+      if (index < 0 || map[index]) continue;
+      map[index] = key;
+    }
+    return map;
+  }
+
+  function hallObject(map) {
+    const out = {};
+    if (!Array.isArray(map)) return out;
+    for (let index = 0; index < HALL_SLOTS && index < map.length; index++) {
+      const key = hallKey(map[index]);
+      if (key) out[key] = index;
+    }
+    return out;
+  }
+
+  function normalizeHall(hall) {
+    return hallObject(hallMap(hall));
+  }
+
+  function firstFreeHall(hall) {
+    return hallMap(hall).indexOf(null);
+  }
+
+  // Раскладка с учётом всех призов: приз, которого нет на доске, встаёт на первое свободное
+  // место; чужое (не приз) с доски убирается. Призов больше 50 — лишний ждёт в trophies.
+  function hallLayout(hall, trophies) {
+    const map = hallMap(hall);
+    const won = [];
+    const source = Array.isArray(trophies) ? trophies : [];
+    for (const id of source) {
+      const key = hallKey(id);
+      if (key && won.indexOf(key) < 0) won.push(key);
+    }
+    const seated = new Set(won);
+    for (let index = 0; index < HALL_SLOTS; index++) {
+      if (map[index] && !seated.has(map[index])) map[index] = null;
+    }
+    for (const key of won) {
+      if (map.indexOf(key) >= 0) continue;
+      const free = map.indexOf(null);
+      if (free < 0) break;
+      map[free] = key;
+    }
+    return map;
+  }
+
+  // Переставить приз: на свободное место — перенос, на занятое — обмен.
+  function hallPlaceAt(hall, bossId, index) {
+    const map = hallMap(hall);
+    const key = hallKey(bossId);
+    const fail = reason => ({ ok: false, reason: reason, hall: hallObject(map), from: -1, swapped: null });
+    if (!key) return fail('Не знаю приз.');
+    const target = toHallIndex(index);
+    if (target < 0) return fail('Нет такого места.');
+    const from = map.indexOf(key);
+    if (from === target) return { ok: true, reason: '', hall: hallObject(map), from: from, swapped: null };
+    const swapped = map[target];
+    if (from < 0 && swapped) return fail('Место занято.');
+    const next = map.slice();
+    next[target] = key;
+    if (from >= 0) next[from] = swapped;
+    return { ok: true, reason: '', hall: hallObject(next), from: from, swapped: swapped };
+  }
+
+  // Одинаковые ли раскладки по местам (порядок ключей не важен, мусор отброшен).
+  function hallSame(left, right) {
+    const a = normalizeHall(left);
+    const b = normalizeHall(right);
+    const keys = Object.keys(a);
+    if (keys.length !== Object.keys(b).length) return false;
+    for (const key of keys) {
+      if (a[key] !== b[key]) return false;
+    }
+    return true;
+  }
+
+  // Поставить предмет на точку. С точки на точку — перенос или обмен; из лотка на занятую точку —
+  // прежний хозяин уезжает в лоток. Возвращает { ok, reason, placed, from, swapped }.
+  function placeAt(placed, itemId, index) {
+    const map = spotMap(placed);
+    const fail = reason => ({ ok: false, reason: reason, placed: placedFromMap(map), from: -1, swapped: null });
+    if (typeof itemId !== 'string' || !itemId) return fail('Не знаю предмет.');
+    const target = toIndex(index);
+    if (target < 0) return fail('Нет такой точки.');
+    const from = map.indexOf(itemId);
+    if (from === target) return { ok: true, reason: '', placed: placedFromMap(map), from: from, swapped: null };
+    const swapped = map[target];
+    const next = map.slice();
+    next[target] = itemId;
+    if (from >= 0) next[from] = swapped;
+    return { ok: true, reason: '', placed: placedFromMap(next), from: from, swapped: swapped };
+  }
+
+  // Снять предмет с точки в лоток. Предмет, который и так не стоит, — не ошибка, просто ничего.
+  function toTray(placed, itemId) {
+    const map = spotMap(placed);
+    const from = typeof itemId === 'string' ? map.indexOf(itemId) : -1;
+    if (from < 0) return { ok: true, reason: '', placed: placedFromMap(map), from: -1 };
+    const next = map.slice();
+    next[from] = null;
+    return { ok: true, reason: '', placed: placedFromMap(next), from: from };
+  }
+
+  function ownedCount(owned, itemId) {
+    return isPlain(owned) ? toCount(owned[itemId]) : 0;
+  }
+
+  // Купленный декор, который не стоит ни на одной точке, — в порядке магазина.
+  function trayItems(items, owned, placed) {
+    const map = spotMap(placed);
+    const list = Array.isArray(items) ? items : [];
+    const out = [];
+    for (const item of list) {
+      if (!item || item.cat !== 'decor' || !item.place) continue;
+      if (ownedCount(owned, item.id) <= 0) continue;
+      if (map.indexOf(item.id) >= 0) continue;
+      out.push(item);
+    }
+    return out;
+  }
+
+  // Еда с количеством: [{ item, count }], в порядке магазина.
+  function foodItems(items, owned) {
+    const list = Array.isArray(items) ? items : [];
+    const out = [];
+    for (const item of list) {
+      if (!item || item.cat !== 'food') continue;
+      const count = ownedCount(owned, item.id);
+      if (count > 0) out.push({ item: item, count: count });
+    }
+    return out;
+  }
+
+  // --- копилка-мечта ---
+
+  function dreamText(profile, item) {
+    const coins = isPlain(profile) ? toCount(profile.coins) : 0;
+    if (!item) return 'Выбери мечту';
+    const price = Math.max(0, Math.floor(Number(item.price) || 0));
+    if (coins >= price) return 'Хватает! В магазин';
+    const left = price - coins;
+    return 'Ещё ' + left + ' ' + coinsWord(left);
+  }
+
+  // Всё, что нужно нарисовать в копилке: { item, coins, price, ratio, percent, left, enough, text }.
+  function dreamInfo(profile, item) {
+    const coins = isPlain(profile) ? toCount(profile.coins) : 0;
+    const price = item ? Math.max(0, Math.floor(Number(item.price) || 0)) : 0;
+    const ratio = item && price > 0 ? Math.min(1, coins / price) : (item ? 1 : 0);
+    return {
+      item: item || null,
+      coins: coins,
+      price: price,
+      ratio: ratio,
+      percent: Math.round(ratio * 100),
+      left: item ? Math.max(0, price - coins) : 0,
+      enough: !!item && coins >= price,
+      text: dreamText(profile, item)
+    };
+  }
+
+  // Из чего можно выбрать мечту: ещё не купленные позиции, сначала дешевле.
+  function dreamCandidates(items, owned) {
+    const list = Array.isArray(items) ? items : [];
+    const out = [];
+    for (const item of list) {
+      if (!item || typeof item.id !== 'string' || !item.id) continue;
+      if (ownedCount(owned, item.id) > 0) continue;
+      out.push(item);
+    }
+    return out
+      .map((item, order) => ({ item: item, order: order }))
+      .sort((a, b) => (Math.floor(Number(a.item.price) || 0) - Math.floor(Number(b.item.price) || 0)) || (a.order - b.order))
+      .map(entry => entry.item);
+  }
+
+  // Сброс мечты после покупки: профиль не меняется, если мечта другая.
+  function afterPurchase(profile, itemId) {
+    const source = isPlain(profile) ? profile : {};
+    if (!source.dream || source.dream !== itemId) return { profile: source, cleared: false };
+    const next = clone(source);
+    next.dream = null;
+    return { profile: next, cleared: true };
+  }
+
+  // --- что делает покупка каждой категории ---
+
+  function outfitOf(profile, heroId) {
+    if (!isPlain(profile.outfits)) profile.outfits = {};
+    if (!isPlain(profile.outfits[heroId])) profile.outfits[heroId] = {};
+    return profile.outfits[heroId];
+  }
+
+  // Описание последствия покупки (без изменения профиля).
+  function purchaseEffect(profile, item) {
+    const source = isPlain(profile) ? profile : {};
+    const cat = item && typeof item.cat === 'string' ? item.cat : '';
+    const id = item && typeof item.id === 'string' ? item.id : '';
+    if (cat === 'decor') return { kind: 'place', itemId: id, spot: firstFreeSpot(source.placed) };
+    if (cat === 'wardrobe') {
+      const heroId = toHeroId(source.heroId) || 1;
+      const slot = OUTFIT_SLOTS.indexOf(item.slot) >= 0 ? item.slot : null;
+      return { kind: 'wear', itemId: id, heroId: heroId, slot: slot };
+    }
+    if (cat === 'color') {
+      const heroId = toHeroId(item.heroId);
+      return { kind: 'paint', itemId: id, heroId: heroId, hue: Number(item.hue) || 0, applies: heroId > 0 && heroId === toHeroId(source.heroId) };
+    }
+    if (cat === 'food') return { kind: 'stock', itemId: id };
+    if (cat === 'theme') return { kind: 'setting', itemId: id, key: 'boardTheme', value: id };
+    if (cat === 'fx') {
+      const key = Object.prototype.hasOwnProperty.call(FX_KEYS, item.kind) ? FX_KEYS[item.kind] : null;
+      return { kind: 'setting', itemId: id, key: key, value: id };
+    }
+    if (cat === 'utility') return { kind: 'advice', itemId: id, slotIndex: toCount(item.slotIndex) };
+    return { kind: 'none', itemId: id };
+  }
+
+  // Профиль после покупки: декор — на первую свободную точку (нет свободных — в лоток),
+  // вещь — на героя profile.heroId, цвет — если он героя profile.heroId, тема и эффекты — в настройки.
+  // Еда и слоты советов здесь ничего не делают: количество и adviceSlots уже учёл Progress.purchase.
+  function applyPurchase(profile, item) {
+    const source = isPlain(profile) ? profile : {};
+    const effect = purchaseEffect(source, item);
+    const next = clone(source);
+    let changed = false;
+
+    if (effect.kind === 'place' && effect.spot >= 0 && spotMap(next.placed).indexOf(effect.itemId) < 0) {
+      if (!isPlain(next.placed)) next.placed = {};
+      next.placed[effect.itemId] = effect.spot;
+      changed = true;
+    } else if (effect.kind === 'wear' && effect.slot) {
+      outfitOf(next, effect.heroId)[effect.slot] = effect.itemId;
+      changed = true;
+    } else if (effect.kind === 'paint' && effect.applies) {
+      outfitOf(next, effect.heroId).color = effect.itemId;
+      changed = true;
+    } else if (effect.kind === 'setting' && effect.key) {
+      if (!isPlain(next.settings)) next.settings = {};
+      next.settings[effect.key] = effect.value;
+      changed = true;
+    }
+
+    const dream = afterPurchase(next, effect.itemId);
+    if (dream.cleared) {
+      next.dream = null;
+      effect.dreamCleared = true;
+      changed = true;
+    }
+
+    return { profile: next, effect: effect, changed: changed };
+  }
+
+  // --- наряд героя: гардероб и перекраска (работа 2C-2) ---
+
+  // Наряд героя без мусора: { head, neck, eyes, back, color } — только строковые значения.
+  function getOutfit(profile, heroId) {
+    const source = isPlain(profile) && isPlain(profile.outfits) ? profile.outfits[toHeroId(heroId)] : null;
+    const out = {};
+    if (!isPlain(source)) return out;
+    for (const slot of OUTFIT_SLOTS) {
+      if (typeof source[slot] === 'string' && source[slot]) out[slot] = source[slot];
+    }
+    if (typeof source.color === 'string' && source.color) out.color = source.color;
+    return out;
+  }
+
+  function nextOutfits(profile, heroId) {
+    const next = clone(profile);
+    if (!isPlain(next.outfits)) next.outfits = {};
+    if (!isPlain(next.outfits[heroId])) next.outfits[heroId] = {};
+    return next;
+  }
+
+  // Надеть или снять вещь: тап по надетой — снять, по любой другой — надеть.
+  // Возвращает { ok, reason, profile, changed, worn, slot, itemId }; входной профиль не меняется.
+  function wear(profile, heroId, item) {
+    const source = isPlain(profile) ? profile : {};
+    const id = toHeroId(heroId);
+    const slot = item && OUTFIT_SLOTS.indexOf(item.slot) >= 0 ? item.slot : '';
+    const itemId = item && typeof item.id === 'string' ? item.id : '';
+    const fail = reason => ({ ok: false, reason: reason, profile: source, changed: false, worn: false, slot: slot, itemId: itemId });
+    if (!id) return fail('Не знаю героя.');
+    if (!slot || !itemId) return fail('Не знаю вещь.');
+
+    const worn = getOutfit(source, id)[slot] !== itemId;
+    const next = nextOutfits(source, id);
+    if (worn) next.outfits[id][slot] = itemId;
+    else delete next.outfits[id][slot];
+    return { ok: true, reason: '', profile: next, changed: true, worn: worn, slot: slot, itemId: itemId };
+  }
+
+  // Цвет героя: 'base' (или пусто) — свой цвет, ключ удаляется; иначе ID позиции.
+  function paint(profile, heroId, colorId) {
+    const source = isPlain(profile) ? profile : {};
+    const id = toHeroId(heroId);
+    const value = typeof colorId === 'string' && colorId && colorId !== 'base' ? colorId : '';
+    if (!id) return { ok: false, reason: 'Не знаю героя.', profile: source, changed: false, color: '' };
+
+    const next = nextOutfits(source, id);
+    if (value) next.outfits[id].color = value;
+    else delete next.outfits[id].color;
+    return { ok: true, reason: '', profile: next, changed: true, color: value };
+  }
+
+  // Градусы hue-rotate для цвета: 0 — свой цвет героя.
+  function colorHue(item) {
+    return item && item.cat === 'color' && Number.isFinite(Number(item.hue)) ? Number(item.hue) : 0;
+  }
+
+  function parseHex(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function hexHue(hex) {
+    const rgb = parseHex(hex);
+    if (!rgb) return null;
+    const r = rgb.r / 255; const g = rgb.g / 255; const b = rgb.b / 255;
+    const max = Math.max(r, g, b); const min = Math.min(r, g, b); const span = max - min;
+    if (!span) return null;
+    let h;
+    if (max === r) h = ((g - b) / span) % 6;
+    else if (max === g) h = (b - r) / span + 2;
+    else h = (r - g) / span + 4;
+    return (h * 60 + 360) % 360;
+  }
+
+  // Поворот от собственного цвета героя к целевому цвету покупки.
+  function colorRotation(item, baseHex) {
+    if (!item || item.cat !== 'color') return 0;
+    const target = hexHue(item.hex); const base = hexHue(baseHex);
+    if (target === null || base === null) return colorHue(item);
+    let delta = (target - base + 360) % 360;
+    if (delta > 180) delta -= 360;
+    return Math.round(delta);
+  }
+
+  // Вещи одного слота гардероба в порядке магазина.
+  function wardrobeItems(items, slot) {
+    const list = Array.isArray(items) ? items : [];
+    return list.filter(item => item && item.cat === 'wardrobe' && item.slot === slot);
+  }
+
+  // Пять покупаемых цветов одного героя в порядке магазина.
+  function heroColors(items, heroId) {
+    const list = Array.isArray(items) ? items : [];
+    return list.filter(item => item && item.cat === 'color' && toHeroId(item.heroId) === toHeroId(heroId));
+  }
+
+  function isOwned(profile, itemId) {
+    return isPlain(profile) && ownedCount(profile.owned, itemId) > 0;
+  }
+
+  // --- магазин: карточка и подтверждение ---
+
+  // Свои непродовольственные позиции помечены «Куплено», еда показывает количество.
+  // С 3E продаются все 100 позиций: эффекты (салюты, следы, финалы) рисует src/fx/fx.js,
+  // темы доски с 3C сразу меняют клетки. Метка «Скоро» больше никому не ставится;
+  // функция оставлена в контракте BaseModel и всегда возвращает false (shopCard отдаёт soon: false).
+  function isSoon() {
+    return false;
+  }
+
+  function shopCard(profile, item) {
+    const count = isPlain(profile) ? ownedCount(profile.owned, item && item.id) : 0;
+    const repeatable = !!item && (item.repeatable === true || item.cat === 'food');
+    const soon = isSoon(item);
+    return {
+      owned: count > 0,
+      count: count,
+      repeatable: repeatable,
+      soon: soon,
+      tag: soon ? 'Скоро' : count > 0 ? (repeatable ? 'Есть: ' + count : 'Куплено') : ''
+    };
+  }
+
+  // Подтверждение покупки: «Купить: N монеток» — не длиннее трёх слов (работа 2H, F-8).
+  // Название позиции остаётся на карточке и в aria-label.
+  function confirmText(item) {
+    const price = Math.max(0, Math.floor(Number(item && item.price) || 0));
+    return 'Купить: ' + price + ' ' + plural(price, ['монетку', 'монетки', 'монеток']);
+  }
+
+  // --- фото ---
+
+  // Имя файла открытки: volshebnye-shakhmaty-YYYY-MM-DD.png
+  function photoFileName(day) {
+    const value = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today(day);
+    return 'volshebnye-shakhmaty-' + value + '.png';
+  }
+
+  // --- кормление ---
+
+  // Календарный день устройства: 'YYYY-MM-DD'.
+  function today(value) {
+    const date = value instanceof Date ? value : new Date(value === undefined || value === null ? Date.now() : Number(value));
+    const safe = Number.isFinite(date.getTime()) ? date : new Date();
+    return safe.getFullYear() + '-' + pad2(safe.getMonth() + 1) + '-' + pad2(safe.getDate());
+  }
+
+  function isFed(profile, heroId, day) {
+    return !!isPlain(profile) && !!isPlain(profile.fed) && profile.fed[heroId] === day;
+  }
+
+  // Покормить: списывает одну единицу еды и отмечает героя сытым на день.
+  // Возвращает { ok, code, reason, profile }; при отказе профиль тот же.
+  function feed(profile, foodId, heroId, day) {
+    const source = isPlain(profile) ? profile : {};
+    const fail = (code, reason) => ({ ok: false, code: code, reason: reason, profile: source });
+    if (typeof foodId !== 'string' || !foodId) return fail('no-food', 'Такой еды нет.');
+    if (!toHeroId(heroId)) return fail('no-hero', 'Не знаю героя.');
+    if (ownedCount(source.owned, foodId) <= 0) return fail('no-food', 'Такой еды нет.');
+    if (isFed(source, heroId, day)) return fail('full', 'Уже сыт сегодня.');
+
+    const next = clone(source);
+    if (!isPlain(next.owned)) next.owned = {};
+    if (!isPlain(next.fed)) next.fed = {};
+    const left = ownedCount(next.owned, foodId) - 1;
+    if (left > 0) next.owned[foodId] = left;
+    else delete next.owned[foodId];
+    next.fed[heroId] = day;
+    return { ok: true, code: '', reason: '', profile: next };
+  }
+
+  // --- живой корм (работа 2I) ---
+
+  // Кто съест корм: герой, над которым отпустили, иначе тот, кто идёт в бой; запасной — первый.
+  function foodTarget(profile, heroId) {
+    const explicit = toHeroId(heroId);
+    if (explicit) return explicit;
+    const active = isPlain(profile) ? toHeroId(profile.heroId) : 0;
+    return active || 1;
+  }
+
+  // Положить корм в список живых. Сверх лимита самый старый возвращается в лоток (evicted).
+  function addLiveFood(list, entry, max) {
+    const limit = Math.max(1, Math.trunc(Number(max)) || LIVE_FOOD_MAX);
+    const next = Array.isArray(list) ? list.slice() : [];
+    next.push(entry);
+    let evicted = null;
+    while (next.length > limit) {
+      const old = next.shift();
+      if (!evicted) evicted = old;
+    }
+    return { list: next, evicted: evicted };
+  }
+
+  // Убрать живой корм из списка (вернуть в лоток, съесть, уйти с Базы). Вход не меняется.
+  function dropLiveFood(list, id) {
+    const source = Array.isArray(list) ? list : [];
+    const next = [];
+    let removed = null;
+    for (const entry of source) {
+      if (!removed && entry && typeof entry === 'object' && entry.id === id) {
+        removed = entry;
+        continue;
+      }
+      next.push(entry);
+    }
+    return { list: next, removed: removed };
+  }
+
+  // Съесть живой корм: кто ест, списание, «уже сыт» — те же правила, что у feed().
+  function eatLive(profile, foodId, heroId, day) {
+    const source = isPlain(profile) ? profile : {};
+    const target = foodTarget(source, heroId);
+    const result = feed(source, foodId, target, day);
+    return { ok: result.ok, code: result.code, reason: result.reason, profile: result.profile, heroId: target };
+  }
+
+  // --- реакции ---
+
+  // Виды чередуются по кругу: счётчик — сколько раз уже показывали.
+  function nextReaction(kinds, counter) {
+    const list = Array.isArray(kinds) && kinds.length ? kinds : HERO_REACTIONS;
+    const n = Math.max(0, Math.trunc(Number(counter) || 0));
+    return list[n % list.length];
+  }
+
+  const BaseModel = Object.freeze({
+    SPOT_COUNT: SPOT_COUNT,
+    HERO_COUNT: HERO_COUNT,
+    HALL_SLOTS: HALL_SLOTS,
+    LIVE_FOOD_MAX: LIVE_FOOD_MAX,
+    EAT_DELAY: EAT_DELAY,
+    HERO_REACTIONS: HERO_REACTIONS,
+    TROPHY_REACTIONS: TROPHY_REACTIONS,
+    OUTFIT_SLOTS: OUTFIT_SLOTS,
+    ART_ICONS: ART_ICONS,
+    icon: icon,
+    escapeHtml: escapeHtml,
+    artSrc: artSrc,
+    artHtml: artHtml,
+    plural: plural,
+    coinsWord: coinsWord,
+    spotMap: spotMap,
+    normalizePlaced: normalizePlaced,
+    firstFreeSpot: firstFreeSpot,
+    itemAtSpot: itemAtSpot,
+    hallMap: hallMap,
+    hallObject: hallObject,
+    normalizeHall: normalizeHall,
+    firstFreeHall: firstFreeHall,
+    hallLayout: hallLayout,
+    hallPlaceAt: hallPlaceAt,
+    hallSame: hallSame,
+    placeAt: placeAt,
+    toTray: toTray,
+    ownedCount: ownedCount,
+    trayItems: trayItems,
+    foodItems: foodItems,
+    dreamText: dreamText,
+    dreamInfo: dreamInfo,
+    dreamCandidates: dreamCandidates,
+    afterPurchase: afterPurchase,
+    purchaseEffect: purchaseEffect,
+    applyPurchase: applyPurchase,
+    getOutfit: getOutfit,
+    wear: wear,
+    paint: paint,
+    colorHue: colorHue,
+    colorRotation: colorRotation,
+    wardrobeItems: wardrobeItems,
+    heroColors: heroColors,
+    isOwned: isOwned,
+    isSoon: isSoon,
+    shopCard: shopCard,
+    confirmText: confirmText,
+    photoFileName: photoFileName,
+    today: today,
+    isFed: isFed,
+    feed: feed,
+    foodTarget: foodTarget,
+    addLiveFood: addLiveFood,
+    dropLiveFood: dropLiveFood,
+    eatLive: eatLive,
+    nextReaction: nextReaction
+  });
+
+  root.ChessKombat = root.ChessKombat || {};
+  root.ChessKombat.BaseModel = BaseModel;
+  if (typeof module !== 'undefined') module.exports = BaseModel;
+})(globalThis);

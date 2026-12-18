@@ -1,0 +1,94 @@
+/* Работа 4F-2: экран «Разбор» (src/analysis-screen.js).
+   Сборка берёт src/css/*.css по алфавиту: f5.css идёт после f4.css и до game.css/screens.css,
+   поэтому все правила закрыты классом своего экрана (.screen.analysis) или префиксом analysis-
+   и ничего чужого не переопределяют. Шрифт/отступы — как в f4.css. */
+
+/* ===== РАЗБОР (детский слой) ===== */
+.screen.analysis{gap:12px;justify-items:stretch}
+.analysis-head{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center}
+.analysis-head h2{font-family:var(--font-display);font-size:24px;min-width:0;overflow-wrap:break-word}
+.analysis-head #analysis-back{margin-inline-start:auto}
+.analysis-count{white-space:nowrap}
+.analysis-actions{justify-content:center}
+/* Статус: «Считаю ходы 4/12», «Разбор не вышел. Попробовать?» — числа не слова (ТЗ F-8). */
+#analysis-status{font-family:var(--font-display);font-size:16px;text-align:center;min-height:22px}
+.analysis-kid:empty,.analysis-secret:empty{display:none}
+.analysis-kid-title{font-family:var(--font-display);font-size:18px;text-align:center;line-height:1.25}
+.analysis-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+/* Карточка красивого хода: звезда, SAN, причина, полуход. Нажатие → analysisReplay (ТЗ C-1). */
+.analysis-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;min-height:64px;
+  padding:10px 12px;font:inherit;color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation;
+  background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);
+  transition:transform .08s,box-shadow .08s,background-color .12s}
+.analysis-card:hover{background:#fff3d0}
+.analysis-card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.analysis-card:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+.analysis-card .icon{grid-row:1/3;width:30px;height:30px;color:var(--sun-deep)}
+.analysis-move{font-family:var(--font-display);font-size:20px;line-height:1.1;min-width:0;overflow-wrap:break-word}
+.analysis-reason{grid-column:2/4;font-size:14px;line-height:1.25;color:var(--ink-soft);min-width:0;
+  overflow-wrap:break-word}
+.analysis-num{justify-self:end;font-size:12px;padding:2px 9px;border-radius:12px;background:var(--paper-2);
+  border:2px solid var(--ink);white-space:nowrap}
+.analysis-go{grid-column:1/4;font-family:var(--font-display);font-size:12px;text-transform:uppercase;
+  letter-spacing:.4px;color:var(--sky-deep)}
+/* Мягкая заглушка вместо пустого списка — без упрёка (ТЗ F-6). */
+.analysis-soft{font-family:var(--font-display);font-size:16px;text-align:center;padding:14px 12px;
+  background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+.analysis-soft-hint{font-size:14px;text-align:center;color:var(--ink-soft)}
+.analysis-soft-hint:empty{display:none}
+/* Сундук-секрет. */
+.analysis-secret{display:grid;gap:8px;padding:12px 14px;background:#fff3c4;border:var(--outline) solid var(--ink);
+  border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+.analysis-secret-title{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:15px;
+  text-transform:uppercase;letter-spacing:.4px;color:var(--sun-deep)}
+.analysis-secret-title .icon{width:26px;height:26px}
+.analysis-secret-text{font-size:16px;line-height:1.3;min-width:0;overflow-wrap:break-word}
+.analysis-secret .btn{justify-self:start}
+
+/* ===== Взрослый слой (замок) ===== */
+.analysis-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
+  background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+.analysis-adult{display:grid;gap:10px;padding:12px 14px;background:var(--card);border:var(--outline) solid var(--ink);
+  border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+.analysis-adult-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.analysis-adult-name,.analysis-adult-title{font-family:var(--font-display);font-size:16px;text-align:center}
+.analysis-accuracy{white-space:nowrap}
+/* Двухцветная шкала шансов: ширины долей заданы переменным --p из src/analysis-screen.js.
+   Чисел на полосе нет — ТЗ §7 п.3. */
+.analysis-bar{display:flex;align-items:stretch;gap:1px;height:26px;width:100%;min-width:0;padding:2px;
+  border:var(--outline) solid var(--ink);border-radius:14px;background:var(--paper-2);overflow:hidden}
+.analysis-bar:empty{display:none}
+.analysis-seg{position:relative;flex:1 1 0;min-width:2px;display:flex;overflow:hidden;border-radius:6px}
+.analysis-seg-w{flex:0 0 auto;width:var(--p,50%);background:#fffdf6}
+.analysis-seg-b{flex:1 1 auto;background:var(--ink)}
+.analysis-worst:empty{display:none}
+.analysis-table{border-collapse:collapse;width:100%;font-size:14px}
+.analysis-table th,.analysis-table td{padding:6px 8px;text-align:left;vertical-align:middle;
+  border-bottom:2px solid #1d2b3a22;overflow-wrap:break-word}
+.analysis-table thead th{font-family:var(--font-display);font-size:12px;text-transform:uppercase;
+  letter-spacing:.4px;background:var(--paper-2)}
+.analysis-table td:last-child,.analysis-table th:last-child{width:52px;text-align:center}
+/* Кнопка промотки в строке: круглая, только иконка, попадание 44 px (урок 4F-1). */
+.analysis-table .btn.round.tiny{border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.analysis-table .btn.round.tiny .icon{width:22px;height:22px}
+.analysis-tools{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.analysis-tools .icon{width:22px;height:22px}
+
+/* ===== Узкий экран (1024×768 и 375×667): без горизонтального переполнения ===== */
+@media(max-width:1024px){
+  .analysis-cards{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+}
+@media(max-width:560px){
+  .analysis-head h2{font-size:20px}
+  .analysis-kid-title{font-size:16px}
+  .analysis-cards{grid-template-columns:minmax(0,1fr);gap:8px}
+  .analysis-card{min-height:58px;padding:8px 10px}
+  .analysis-card .icon{width:26px;height:26px}
+  .analysis-move{font-size:18px}
+  .analysis-table{font-size:13px}
+  .analysis-table th,.analysis-table td{padding:5px 6px}
+  .analysis-bar{height:22px}
+  .analysis-adult,.analysis-secret{padding:10px 12px}
+}
+
+/* Работа 4F-2 (интеграция): чип именной арены в шапке боя — не раздаёт bar-mid на узких экранах. */
