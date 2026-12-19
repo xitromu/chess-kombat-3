@@ -125,7 +125,7 @@
       const view = doc && doc.defaultView;
       let width = view && typeof view.innerWidth === 'number' ? view.innerWidth : 0;
       if (!width && doc && doc.documentElement) width = doc.documentElement.clientWidth || 0;
-      return width > 0 && width <= 560 ? 5 : 10;
+      return width > 0 && width <= 560 ? 4 : 5;
     }
 
     // --- отрисовка ---
@@ -186,7 +186,7 @@
         cell.classList.add('filled');
         cell.dataset.bossId = String(boss.id);
         cell.setAttribute('aria-label', 'Трофей: ' + boss.name);
-        cell.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.bossArtSrc ? Model.bossArtSrc(boss) : Model.artSrc('boss-species-' + boss.speciesId)) + '">';
+        cell.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.prizeArtSrc ? Model.prizeArtSrc(boss) : Model.artSrc('boss-species-' + boss.speciesId)) + '">';
       } else {
         cell.setAttribute('aria-label', 'Пустое место');
       }
@@ -317,7 +317,7 @@
       const ghost = this.doc.createElement('div');
       ghost.className = 'base-drag-ghost';
       ghost.setAttribute('aria-hidden', 'true');
-      ghost.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.bossArtSrc ? Model.bossArtSrc(drag.boss) : Model.artSrc('boss-species-' + drag.boss.speciesId)) + '">';
+      ghost.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.prizeArtSrc ? Model.prizeArtSrc(drag.boss) : Model.artSrc('boss-species-' + drag.boss.speciesId)) + '">';
       (this.doc.body || this.section).append(ghost);
       drag.ghost = ghost;
       drag.lastY = null;

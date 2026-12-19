@@ -442,6 +442,7 @@
   const coinIcon = () => '<svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg>';
   const heroSrc = heroId => C.BaseModel.artSrc('hero-' + heroId);
   const bossSrc = boss => (C.BaseModel.bossArtSrc ? C.BaseModel.bossArtSrc(boss) : C.BaseModel.artSrc('boss-species-' + boss.speciesId));
+  const prizeSrc = boss => (C.BaseModel.prizeArtSrc ? C.BaseModel.prizeArtSrc(boss) : bossSrc(boss));
 
   function starIcons(count) {
     let out = '';
@@ -606,7 +607,7 @@
     const boss = award && award.trophy ? C.Bosses.byId(award.trophy) : null;
     if (boss) {
       trophyBox.innerHTML = '<div class="trim"></div><div class="body">' +
-        '<img class="token" alt="" src="' + bossSrc(boss) + '">' +
+        '<img class="token prize-art" alt="" src="' + prizeSrc(boss) + '">' +
         '<div><h2>Новый трофей!</h2><p>' + boss.name + '</p></div></div>';
     }
     // Работа 4F-1 (B-4/B-2): новые названия партии и взрослая кнопка промотки.

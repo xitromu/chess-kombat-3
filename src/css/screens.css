@@ -255,9 +255,9 @@ img.token{object-fit:contain}
 .breakdown .price{font-family:var(--font-display);font-size:20px}
 .breakdown .price .coin{vertical-align:-4px;margin-right:4px}
 .breakdown .badge{margin:10px 0 0;padding:6px 12px;display:inline-block;border:2px solid var(--ink);border-radius:14px;background:var(--paper-2);font-family:var(--font-display);font-size:15px}
-.trophy-card{text-align:left;width:min(100%,460px);background:var(--sun)}
-.trophy-card .body{display:flex;gap:14px;align-items:center}
-.trophy-card .token{width:64px;height:auto;flex:none}
+.trophy-card{text-align:left;width:min(100%,520px);background:radial-gradient(circle at 22% 35%,#fffef9 0,#fff0cc 60%,#ffd88a 100%)}
+.trophy-card .body{display:flex;gap:16px;align-items:center}
+.trophy-card .token{width:112px;height:auto;max-height:132px;object-fit:contain;flex:none;filter:drop-shadow(0 5px 0 rgba(29,43,58,.18))}
 .result-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 
 /* === Настройки === */
@@ -309,7 +309,7 @@ img.token{object-fit:contain}
   .result-stars .star{width:44px;height:44px}
   .breakdown .row{padding:5px 0;font-size:16px}
   .breakdown .row:last-child{font-size:20px}
-  .trophy-card .token{width:44px}
+  .trophy-card .token{width:78px}
   .result-head{gap:8px}
   .result-head .token{width:48px}
   #result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;width:100%;position:sticky;bottom:8px;z-index:2}

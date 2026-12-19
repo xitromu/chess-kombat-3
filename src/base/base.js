@@ -263,7 +263,7 @@
         pedestal.setAttribute('tabindex', '0');
         pedestal.setAttribute('aria-label', (has ? 'Трофей: ' : 'Пустое место: ') + boss.name);
         // Игрушка-босс — спрайт вида босса (работа 3B-2): в цвете вида и с тёмным контуром.
-        if (has) pedestal.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.bossArtSrc ? Model.bossArtSrc(boss) : Model.artSrc('boss-species-' + boss.speciesId)) + '">';
+        if (has) pedestal.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.prizeArtSrc ? Model.prizeArtSrc(boss) : Model.artSrc('boss-species-' + boss.speciesId)) + '">';
         fragment.append(pedestal);
       }
       this.shelf.replaceChildren(fragment);

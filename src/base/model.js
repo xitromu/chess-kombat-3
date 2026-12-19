@@ -99,6 +99,19 @@
     return artSrc('boss-species-' + species, artData);
   }
 
+  // Картинка приза (трофея) — отдельный «пиксаровский» предмет за каждый слот, не портрет врага.
+  function prizeSpriteKey(boss) {
+    const species = Math.max(1, Math.trunc(Number(boss && boss.speciesId) || 1));
+    const tier = Math.min(5, Math.max(1, Math.trunc(Number(boss && boss.tier) || 1)));
+    return 'prize-t' + tier + '-species-' + species;
+  }
+
+  function prizeArtSrc(boss, artData) {
+    const src = artSrc(prizeSpriteKey(boss), artData);
+    if (src) return src;
+    return bossArtSrc(boss, artData);
+  }
+
   // Единственное место, которое выводит значок позиции (работа 3B-2, docs/briefs/3b2.md):
   // спрайт из ArtData → <img>; иначе цвет — рисованный кружок, эффекты/темы/советы — символы
   // спрайта, прочее — прежний запасной вариант (четыре новых эмодзи — символами, остальное — art).
@@ -696,6 +709,8 @@
     artSrc: artSrc,
     bossSpriteKey: bossSpriteKey,
     bossArtSrc: bossArtSrc,
+    prizeSpriteKey: prizeSpriteKey,
+    prizeArtSrc: prizeArtSrc,
     artHtml: artHtml,
     plural: plural,
     coinsWord: coinsWord,

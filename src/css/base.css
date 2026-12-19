@@ -20,9 +20,9 @@
 .screen.base .dock{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* Планшет и узкий широкий экран: подпись «Гардероб» в четыре колонки дока не вылезает за кнопку (ревью 3F). */
 @media(max-width:1100px){.screen.base .dock{gap:8px}.screen.base .dock .btn{font-size:13px;padding:8px 2px}}
-.screen.base .pedestal{cursor:pointer;padding:0;font:inherit;color:inherit}
+.screen.base .pedestal{cursor:pointer;padding:0;font:inherit;color:inherit;flex:0 0 74px;height:76px;border-radius:16px}
 .screen.base .pedestal.is-lit{outline:4px solid var(--sky);outline-offset:2px}
-.screen.base .pedestal .token{width:36px;height:auto}
+.screen.base .pedestal .token{width:56px;height:auto}
 .screen.base .pedestal.react-wiggle .token{animation:base-wiggle .45s ease-in-out}
 .screen.base .pedestal.react-spin .token{animation:base-spin .5s ease-in-out}
 .screen.base .pedestal.react-bow .token{animation:base-bow .5s ease-in-out}
@@ -109,12 +109,12 @@
 .screen.hall{justify-items:stretch}
 .screen.hall .hall-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .screen.hall .hall-head h2{font-family:var(--font-display);font-size:22px}
-.screen.hall .hall-board{display:grid;gap:14px;padding:14px 12px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:var(--radius);box-shadow:0 6px 0 var(--ink)}
-.screen.hall .hall-shelf{position:relative;display:grid;grid-template-columns:repeat(var(--hall-cols,10),minmax(44px,1fr));gap:8px;padding:0 6px 10px;border-bottom:8px solid var(--paper-2);border-radius:0 0 8px 8px}
-.screen.hall .hall-slot{position:relative;min-width:44px;height:60px;display:grid;place-items:center;padding:4px;border-radius:14px;border:2px dashed #cdbb8f;background:var(--paper);cursor:pointer;font:inherit;color:inherit;touch-action:none}
+.screen.hall .hall-board{display:grid;gap:18px;padding:18px 16px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:var(--radius);box-shadow:0 6px 0 var(--ink)}
+.screen.hall .hall-shelf{position:relative;display:grid;grid-template-columns:repeat(var(--hall-cols,5),minmax(0,1fr));gap:14px;padding:0 8px 16px;border-bottom:12px solid var(--paper-2);border-radius:0 0 10px 10px}
+.screen.hall .hall-slot{position:relative;min-width:0;height:190px;display:grid;place-items:center;padding:10px;border-radius:22px;border:3px dashed #cdbb8f;background:var(--paper);cursor:pointer;font:inherit;color:inherit;touch-action:none}
 .screen.hall .hall-slot:focus-visible{outline:4px solid var(--sky);outline-offset:2px}
-.screen.hall .hall-slot.filled{border:2px solid var(--ink);background:var(--sun);box-shadow:0 4px 0 var(--ink);cursor:grab;user-select:none}
-.screen.hall .hall-slot .token{width:44px;height:auto;pointer-events:none}
+.screen.hall .hall-slot.filled{border:3px solid var(--ink);background:radial-gradient(circle at 50% 30%,#fffef9 0,#fff2d6 60%,#ffe0a6 100%);box-shadow:0 7px 0 var(--ink);cursor:grab;user-select:none}
+.screen.hall .hall-slot .token{width:min(100%,148px);height:auto;max-height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 5px 0 rgba(29,43,58,.16))}
 .screen.hall .hall-slot.is-source{opacity:.45}
 .screen.hall .hall-slot.is-drop{border-color:var(--coral);background:#fff3d0;transform:scale(1.06)}
 .screen.hall .hall-slot.is-lit{outline:4px solid var(--sky);outline-offset:2px}
@@ -122,10 +122,10 @@
 .screen.hall .hall-slot.react-spin .token{animation:base-spin .5s ease-in-out}
 .screen.hall .hall-slot.react-bow .token{animation:base-bow .5s ease-in-out}
 @media(max-width:560px){
-  .screen.hall .hall-board{padding:10px 8px;gap:10px}
-  .screen.hall .hall-shelf{gap:6px;padding:0 2px 8px}
-  .screen.hall .hall-slot{height:56px;border-radius:12px}
-  .screen.hall .hall-slot .token{width:38px}
+  .screen.hall .hall-board{padding:10px 8px;gap:12px}
+  .screen.hall .hall-shelf{gap:8px;padding:0 2px 10px;border-bottom-width:8px}
+  .screen.hall .hall-slot{height:104px;padding:4px;border-radius:14px}
+  .screen.hall .hall-slot .token{width:min(100%,84px)}
 }
 
 /* === Копилка-мечта и её выбор === */
@@ -220,6 +220,8 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .fight-row{gap:8px}
   .screen.base .map-btn{width:88px;min-height:64px;font-size:13px;padding:4px}
   .screen.base .shelf{padding:6px 10px 8px}
+  .screen.base .pedestal{flex:0 0 62px;height:64px;border-radius:14px}
+  .screen.base .pedestal .token{width:46px}
   .screen.base .shelf-head{margin-bottom:4px}
   .screen.base .shelf-head h2{font-size:14px}
   .screen.base .room{min-height:290px}
@@ -265,7 +267,9 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .trays{padding:6px 10px 8px}
   .screen.base .shelf{padding:4px 10px 4px}
   .screen.base .shelf-head{margin-bottom:2px}
-  .screen.base .shelf-strip{max-height:50px;overflow:hidden;padding-bottom:2px}
+  .screen.base .shelf-strip{max-height:none;overflow-x:auto;padding-bottom:4px}
+  .screen.base .pedestal{flex:0 0 56px;height:58px}
+  .screen.base .pedestal .token{width:42px}
   .screen.base .topbar{padding:4px 12px 10px}
   .screen.base .topbar .btn.round{width:44px;height:44px;min-height:44px}
   .screen.base .title{font-size:20px}
