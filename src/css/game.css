@@ -16,8 +16,10 @@
 .game-side .fighter-text{min-height:0;overflow:visible}
 .game-side .fighter b{font-size:14px;line-height:1.2}
 .game-side .fighter span{font-size:12px;white-space:normal;overflow:visible}
-.game-side .arena-bar{align-items:center;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"back mode wallet" "status status status";gap:6px}
+.game-side .arena-bar{align-items:center;grid-template-columns:44px 44px minmax(0,1fr) auto;grid-template-areas:"back fs mode wallet" "status status status status";gap:6px}
 .game-side #game-back{grid-area:back;width:44px;height:44px;min-height:44px}
+.game-side #game-fs{grid-area:fs;width:44px;height:44px;min-height:44px;padding:0}
+.game-side #game-fs .icon{width:22px;height:22px}
 .game-side #wallet-game{grid-area:wallet}
 .game-side .piece-mode{grid-area:mode;justify-self:center;line-height:1.2}
 .game-side .bar-mid{grid-area:status;gap:4px;justify-content:flex-start}

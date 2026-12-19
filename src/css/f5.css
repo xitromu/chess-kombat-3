@@ -12,9 +12,10 @@
 .analysis-actions{justify-content:center}
 /* Статус: «Считаю ходы 4/12», «Разбор не вышел. Попробовать?» — числа не слова (ТЗ F-8). */
 #analysis-status{font-family:var(--font-display);font-size:16px;text-align:center;min-height:22px}
-.analysis-stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:16px;align-items:start}
-.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 300px),640px);aspect-ratio:1;justify-self:center}
+.analysis-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:12px;align-items:start}
+.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 170px));max-width:none;aspect-ratio:1;justify-self:center;container-type:inline-size}
 .analysis-stage .rb-board{max-width:none;margin:0}
+.analysis-board-wrap .rb-board.rb-md{font-size:clamp(18px,3.4vw,34px);font-size:clamp(16px,8.4cqw,78px)}
 .analysis-arrows{position:absolute;inset:3px;inline-size:calc(100% - 6px);block-size:calc(100% - 6px);pointer-events:none;overflow:visible}
 .analysis-comparison{display:grid;gap:10px;min-width:0;padding:14px;border:var(--outline) solid var(--ink);border-radius:18px;background:var(--card)}
 .analysis-comparison h3{font-family:var(--font-display);font-size:18px}
@@ -28,7 +29,7 @@
 .analysis-move-list{display:flex;gap:6px;flex-wrap:wrap;max-height:220px;overflow:auto;padding:4px}
 .analysis-move-list .btn{min-height:44px;padding:4px 8px;font-size:13px}
 .analysis-move-list .btn[aria-pressed="true"]{background:var(--sun)}
-@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:100%}}
+@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:min(100%,calc(100dvh - 160px))}}
 .analysis-kid:empty,.analysis-secret:empty{display:none}
 .analysis-kid-title{font-family:var(--font-display);font-size:18px;text-align:center;line-height:1.25}
 .analysis-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -61,6 +62,11 @@
 .analysis-secret-title .icon{width:26px;height:26px}
 .analysis-secret-text{font-size:16px;line-height:1.3;min-width:0;overflow-wrap:break-word}
 .analysis-secret .btn{justify-self:start}
+
+/* Полноэкранный разбор: доска занимает максимум места */
+.app:has(.screen.analysis.is-active){max-width:none;min-height:0;height:100dvh;grid-template-rows:minmax(0,1fr)}
+.app:has(.screen.analysis.is-active) .topbar{display:none}
+.app:has(.screen.analysis.is-active) .screens{padding:8px;min-width:0;min-height:0;overflow:auto}
 
 /* ===== Взрослый слой (замок) ===== */
 .analysis-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;

@@ -239,3 +239,31 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.wardrobe .pick .token{width:32px}
   .screen.wardrobe .items,.screen.shop .shop-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 }
+/* Телефон боком: комната с героями слева и управление справа, герои остаются на виду */
+@media(max-width:1024px) and (orientation:landscape) and (max-height:520px){
+  .screen.base{grid-template-columns:minmax(0,1.55fr) minmax(240px,1fr);align-items:start;gap:10px}
+  .screen.base .side{display:grid;order:0;gap:8px}
+  .screen.base .scene{order:0}
+  .screen.base .fight-row{order:0}
+  .screen.base .dock{order:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .screen.base .dock .btn{min-height:54px;font-size:12px;padding:4px 2px}
+  .screen.base .dock .icon{width:24px;height:24px}
+  .screen.base #base-note{order:0}
+  .screen.base .dream{order:0}
+  .screen.base #btn-fight{min-height:60px;font-size:22px}
+  .screen.base .map-btn{min-height:60px}
+  .screen.base .room{min-height:156px}
+  .screen.base .heroes{bottom:1%;gap:2px}
+  .screen.base .heroes .token{width:clamp(44px,7vw,60px)}
+  .screen.base .hero-token{padding:2px}
+  .screen.base .hero-fight{min-height:34px;min-width:34px;padding:2px 6px;font-size:11px;box-shadow:0 2px 0 var(--ink)}
+  .screen.base .hero-fight .icon{width:16px;height:16px}
+  .screen.base .hero-fight .label{display:none}
+  .screen.base .trays{padding:6px 10px 8px}
+  .screen.base .shelf{padding:4px 10px 4px}
+  .screen.base .shelf-head{margin-bottom:2px}
+  .screen.base .shelf-strip{max-height:50px;overflow:hidden;padding-bottom:2px}
+  .screen.base .topbar{padding:4px 12px 10px}
+  .screen.base .topbar .btn.round{width:44px;height:44px;min-height:44px}
+  .screen.base .title{font-size:20px}
+}

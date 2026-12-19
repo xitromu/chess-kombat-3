@@ -191,6 +191,24 @@ img.token{object-fit:contain}
 #faceoff-fight{grid-column:1/-1;justify-self:center;min-width:260px}
 .faceoff-opening-note{font-size:14px;color:var(--ink-soft);text-align:center;max-width:620px}
 .faceoff-opening-note:empty{display:none}
+/* Демонстрация любимого дебюта врага: доска с основной линией и разбор идеи */
+.faceoff-demo{grid-column:1/-1;justify-self:center;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start;width:min(100%,860px);text-align:left}
+.faceoff-demo-board{min-width:0;container-type:inline-size}
+.faceoff-demo-board .rb-board{max-width:none;margin:0}
+.faceoff-demo-info{display:grid;gap:8px;min-width:0;padding:14px 16px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
+.faceoff-demo-title{font-family:var(--font-display);font-size:19px;line-height:1.2;overflow-wrap:break-word}
+.faceoff-demo-branch{font-size:14px;color:var(--ink-soft);overflow-wrap:break-word}
+.faceoff-demo-moves{min-height:2.6em;font-size:15px;line-height:1.35;font-family:ui-monospace,Consolas,monospace;font-weight:700;overflow-wrap:anywhere}
+.faceoff-demo-idea{font-size:15px;line-height:1.35}
+.faceoff-demo-idea b{display:block;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:2px}
+@media(max-width:700px){.faceoff-demo{grid-template-columns:minmax(0,1fr);width:min(100%,340px)}.faceoff-demo-info{padding:12px}}
+/* Кнопка полного экрана: в шапке и в шапках экранов с доской */
+.fs-btn{flex:none}
+.fs-btn .icon{width:22px;height:22px}
+.topbar-right .fs-btn{width:52px;height:52px;min-height:52px;padding:0}
+.topbar-right .fs-btn .icon{width:26px;height:26px}
+.fs-inline{display:inline-flex}
+.app.pseudo-fs{position:fixed;inset:0;z-index:100;max-width:none;height:100dvh;overflow:auto;background:var(--paper)}
 .faceoff-brief{grid-column:1/-1;justify-self:center;display:grid;gap:4px;width:min(100%,620px);padding:12px 16px;
   background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);text-align:center}
 .faceoff-brief-speaker{font-family:var(--font-body);font-size:12px;color:var(--ink-soft)}

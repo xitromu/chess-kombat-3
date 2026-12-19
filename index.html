@@ -253,6 +253,34 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.wardrobe .pick .token{width:32px}
   .screen.wardrobe .items,.screen.shop .shop-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 }
+/* Телефон боком: комната с героями слева и управление справа, герои остаются на виду */
+@media(max-width:1024px) and (orientation:landscape) and (max-height:520px){
+  .screen.base{grid-template-columns:minmax(0,1.55fr) minmax(240px,1fr);align-items:start;gap:10px}
+  .screen.base .side{display:grid;order:0;gap:8px}
+  .screen.base .scene{order:0}
+  .screen.base .fight-row{order:0}
+  .screen.base .dock{order:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .screen.base .dock .btn{min-height:54px;font-size:12px;padding:4px 2px}
+  .screen.base .dock .icon{width:24px;height:24px}
+  .screen.base #base-note{order:0}
+  .screen.base .dream{order:0}
+  .screen.base #btn-fight{min-height:60px;font-size:22px}
+  .screen.base .map-btn{min-height:60px}
+  .screen.base .room{min-height:156px}
+  .screen.base .heroes{bottom:1%;gap:2px}
+  .screen.base .heroes .token{width:clamp(44px,7vw,60px)}
+  .screen.base .hero-token{padding:2px}
+  .screen.base .hero-fight{min-height:34px;min-width:34px;padding:2px 6px;font-size:11px;box-shadow:0 2px 0 var(--ink)}
+  .screen.base .hero-fight .icon{width:16px;height:16px}
+  .screen.base .hero-fight .label{display:none}
+  .screen.base .trays{padding:6px 10px 8px}
+  .screen.base .shelf{padding:4px 10px 4px}
+  .screen.base .shelf-head{margin-bottom:2px}
+  .screen.base .shelf-strip{max-height:50px;overflow:hidden;padding-bottom:2px}
+  .screen.base .topbar{padding:4px 12px 10px}
+  .screen.base .topbar .btn.round{width:44px;height:44px;min-height:44px}
+  .screen.base .title{font-size:20px}
+}
 
 /* Слой монеток (работа 2B). Холст лежит поверх экрана и ловит тапы, только пока идёт сбор. */
 .coins-layer{position:absolute;inset:0;display:block;pointer-events:none;touch-action:manipulation}
@@ -295,9 +323,10 @@ img.icon.art-img{display:block;object-fit:contain}
   background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
 .screen.atlas.is-active{gap:12px}
 .atlas-cards.is-viewing{display:block}
-.atlas-card.is-open{--atlas-board-size:min(calc(100dvh - 220px),calc(100dvw - 360px),1000px);grid-template-columns:var(--atlas-board-size) minmax(260px,1fr);gap:16px;padding:0;border:0;background:none;box-shadow:none}
-.atlas-board-view{min-width:0;aspect-ratio:1}
+.atlas-card.is-open{--atlas-board-size:min(calc(100dvh - 76px),calc(100dvw - 360px));grid-template-columns:var(--atlas-board-size) minmax(260px,1fr);gap:16px;padding:0;border:0;background:none;box-shadow:none}
+.atlas-board-view{min-width:0;aspect-ratio:1;container-type:inline-size}
 .atlas-board-view .rb-board{max-width:none;margin:0}
+.atlas-board-view .rb-board.rb-md{font-size:clamp(18px,3.4vw,34px);font-size:clamp(16px,8.4cqw,78px)}
 .atlas-details{display:grid;gap:10px;min-width:0;padding:14px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
 .atlas-details .atlas-name{font-size:20px}
 .atlas-details .atlas-card-nav .btn{min-height:44px}
@@ -396,9 +425,11 @@ img.icon.art-img{display:block;object-fit:contain}
 .replay-plies{white-space:nowrap}
 .replay-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
   background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
-.replay-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
+.replay-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px);gap:14px;align-items:start}
 .replay-stage{display:grid;gap:10px;justify-items:center;min-width:0}
-.replay-board{width:100%;display:grid;justify-items:center}
+.replay-board{width:min(100%,calc(100dvh - 160px));margin-inline:auto;display:grid;justify-items:center;container-type:inline-size}
+.replay-board .rb-board{max-width:none;margin:0}
+.replay-board .rb-board.rb-md{font-size:clamp(18px,3.4vw,34px);font-size:clamp(16px,8.4cqw,78px)}
 .replay-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
 .replay-lines{display:grid;gap:6px;width:100%;max-width:460px}
 .replay-lines:empty{display:none}
@@ -422,6 +453,16 @@ img.icon.art-img{display:block;object-fit:contain}
 .replay-move:hover{background:#fff3d0}
 .replay-move.is-on{background:var(--sun);border-color:var(--ink)}
 .replay-move:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+.app:has(.screen.atlas.is-active .atlas-cards.is-viewing),
+.app:has(.screen.replay.is-active){max-width:none;min-height:0;height:100dvh;grid-template-rows:minmax(0,1fr)}
+.app:has(.screen.atlas.is-active .atlas-cards.is-viewing) .topbar,
+.app:has(.screen.replay.is-active) .topbar{display:none}
+.app:has(.screen.atlas.is-active .atlas-cards.is-viewing) .screens,
+.app:has(.screen.replay.is-active) .screens{padding:8px;min-width:0;min-height:0;overflow:auto}
+@media(max-width:560px){
+  .atlas-head .fs-btn,.replay-head .fs-btn{display:inline-flex}
+}
 
 /* ===== ЗАМОК (src/lock.js) ===== */
 .screen.lock{gap:14px;justify-items:center}
@@ -487,9 +528,10 @@ img.icon.art-img{display:block;object-fit:contain}
 .analysis-actions{justify-content:center}
 /* Статус: «Считаю ходы 4/12», «Разбор не вышел. Попробовать?» — числа не слова (ТЗ F-8). */
 #analysis-status{font-family:var(--font-display);font-size:16px;text-align:center;min-height:22px}
-.analysis-stage{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr);gap:16px;align-items:start}
-.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 300px),640px);aspect-ratio:1;justify-self:center}
+.analysis-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:12px;align-items:start}
+.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 170px));max-width:none;aspect-ratio:1;justify-self:center;container-type:inline-size}
 .analysis-stage .rb-board{max-width:none;margin:0}
+.analysis-board-wrap .rb-board.rb-md{font-size:clamp(18px,3.4vw,34px);font-size:clamp(16px,8.4cqw,78px)}
 .analysis-arrows{position:absolute;inset:3px;inline-size:calc(100% - 6px);block-size:calc(100% - 6px);pointer-events:none;overflow:visible}
 .analysis-comparison{display:grid;gap:10px;min-width:0;padding:14px;border:var(--outline) solid var(--ink);border-radius:18px;background:var(--card)}
 .analysis-comparison h3{font-family:var(--font-display);font-size:18px}
@@ -503,7 +545,7 @@ img.icon.art-img{display:block;object-fit:contain}
 .analysis-move-list{display:flex;gap:6px;flex-wrap:wrap;max-height:220px;overflow:auto;padding:4px}
 .analysis-move-list .btn{min-height:44px;padding:4px 8px;font-size:13px}
 .analysis-move-list .btn[aria-pressed="true"]{background:var(--sun)}
-@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:100%}}
+@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:min(100%,calc(100dvh - 160px))}}
 .analysis-kid:empty,.analysis-secret:empty{display:none}
 .analysis-kid-title{font-family:var(--font-display);font-size:18px;text-align:center;line-height:1.25}
 .analysis-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -536,6 +578,11 @@ img.icon.art-img{display:block;object-fit:contain}
 .analysis-secret-title .icon{width:26px;height:26px}
 .analysis-secret-text{font-size:16px;line-height:1.3;min-width:0;overflow-wrap:break-word}
 .analysis-secret .btn{justify-self:start}
+
+/* Полноэкранный разбор: доска занимает максимум места */
+.app:has(.screen.analysis.is-active){max-width:none;min-height:0;height:100dvh;grid-template-rows:minmax(0,1fr)}
+.app:has(.screen.analysis.is-active) .topbar{display:none}
+.app:has(.screen.analysis.is-active) .screens{padding:8px;min-width:0;min-height:0;overflow:auto}
 
 /* ===== Взрослый слой (замок) ===== */
 .analysis-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
@@ -660,8 +707,10 @@ img.icon.art-img{display:block;object-fit:contain}
 .game-side .fighter-text{min-height:0;overflow:visible}
 .game-side .fighter b{font-size:14px;line-height:1.2}
 .game-side .fighter span{font-size:12px;white-space:normal;overflow:visible}
-.game-side .arena-bar{align-items:center;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"back mode wallet" "status status status";gap:6px}
+.game-side .arena-bar{align-items:center;grid-template-columns:44px 44px minmax(0,1fr) auto;grid-template-areas:"back fs mode wallet" "status status status status";gap:6px}
 .game-side #game-back{grid-area:back;width:44px;height:44px;min-height:44px}
+.game-side #game-fs{grid-area:fs;width:44px;height:44px;min-height:44px;padding:0}
+.game-side #game-fs .icon{width:22px;height:22px}
 .game-side #wallet-game{grid-area:wallet}
 .game-side .piece-mode{grid-area:mode;justify-self:center;line-height:1.2}
 .game-side .bar-mid{grid-area:status;gap:4px;justify-content:flex-start}
@@ -1024,6 +1073,24 @@ img.token{object-fit:contain}
 #faceoff-fight{grid-column:1/-1;justify-self:center;min-width:260px}
 .faceoff-opening-note{font-size:14px;color:var(--ink-soft);text-align:center;max-width:620px}
 .faceoff-opening-note:empty{display:none}
+/* Демонстрация любимого дебюта врага: доска с основной линией и разбор идеи */
+.faceoff-demo{grid-column:1/-1;justify-self:center;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start;width:min(100%,860px);text-align:left}
+.faceoff-demo-board{min-width:0;container-type:inline-size}
+.faceoff-demo-board .rb-board{max-width:none;margin:0}
+.faceoff-demo-info{display:grid;gap:8px;min-width:0;padding:14px 16px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
+.faceoff-demo-title{font-family:var(--font-display);font-size:19px;line-height:1.2;overflow-wrap:break-word}
+.faceoff-demo-branch{font-size:14px;color:var(--ink-soft);overflow-wrap:break-word}
+.faceoff-demo-moves{min-height:2.6em;font-size:15px;line-height:1.35;font-family:ui-monospace,Consolas,monospace;font-weight:700;overflow-wrap:anywhere}
+.faceoff-demo-idea{font-size:15px;line-height:1.35}
+.faceoff-demo-idea b{display:block;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:2px}
+@media(max-width:700px){.faceoff-demo{grid-template-columns:minmax(0,1fr);width:min(100%,340px)}.faceoff-demo-info{padding:12px}}
+/* Кнопка полного экрана: в шапке и в шапках экранов с доской */
+.fs-btn{flex:none}
+.fs-btn .icon{width:22px;height:22px}
+.topbar-right .fs-btn{width:52px;height:52px;min-height:52px;padding:0}
+.topbar-right .fs-btn .icon{width:26px;height:26px}
+.fs-inline{display:inline-flex}
+.app.pseudo-fs{position:fixed;inset:0;z-index:100;max-width:none;height:100dvh;overflow:auto;background:var(--paper)}
 .faceoff-brief{grid-column:1/-1;justify-self:center;display:grid;gap:4px;width:min(100%,620px);padding:12px 16px;
   background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);text-align:center}
 .faceoff-brief-speaker{font-family:var(--font-body);font-size:12px;color:var(--ink-soft)}
@@ -1223,12 +1290,13 @@ img.token{object-fit:contain}
 .zone-task-daily{font-size:10px;line-height:1.1;text-align:center;color:var(--sun-deep);font-family:var(--font-display)}
 
 /* Решатель */
-.zone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
-.zone-top .turn-chip{justify-self:center}
+.zone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
+.zone-top .turn-chip{justify-self:center;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zone-top .fs-inline{display:inline-flex}
 .zone-top .pill{white-space:nowrap}
 #zone-exit{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%}
 #zone-exit .icon{width:24px;height:24px}
-.screen.zone .board-frame{width:min(100%,calc(100dvh - 240px),calc(100dvw - 360px),800px);max-width:none;justify-self:center}
+.screen.zone .board-frame{width:min(100%,calc(100dvh - 12px));max-width:none;justify-self:center}
 #zone-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;min-width:0;width:100%;
   border-radius:6px;overflow:hidden}
 #zone-board[data-theme="confetti"]{--sq-light:#ffe9b0;--sq-dark:#3f9c8f}
@@ -1257,17 +1325,20 @@ img.token{object-fit:contain}
 .zone-tag.is-capped{border-style:dashed}
 #zone-message:empty{display:none}
 
-/* Широкий экран: решатель в две колонки — большая доска слева, подписи и результат справа */
+/* Решатель: доска занимает максимум экрана, управление — справа или под доской */
 .zone-side{display:grid;gap:12px;min-width:0;padding:14px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
-@media(min-width:900px){
-  .zone-solver{grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:start;gap:16px}
-  .zone-top{grid-column:1/-1}
-  .zone-solver .board-frame{grid-column:1;grid-row:2;justify-self:center}
+.app:has(.screen.zone.is-active #zone-solver:not([hidden])){max-width:none;min-height:0;height:100dvh;grid-template-rows:minmax(0,1fr)}
+.app:has(.screen.zone.is-active #zone-solver:not([hidden])) .topbar{display:none}
+.app:has(.screen.zone.is-active #zone-solver:not([hidden])) .screens{padding:6px;min-width:0;min-height:0;overflow:auto}
+@media(min-width:700px) and (min-aspect-ratio:1/1){
+  .zone-solver{grid-template-columns:minmax(0,1fr) minmax(240px,320px);grid-template-rows:auto 1fr;align-items:start;gap:12px 16px}
+  .zone-solver .board-frame{grid-column:1;grid-row:1/3;width:min(100%,calc(100dvh - 12px));max-width:none;justify-self:center}
+  .zone-solver .zone-top{grid-column:2;grid-row:1}
   .zone-solver .zone-side{grid-column:2;grid-row:2;align-content:start}
 }
 
 @media(max-width:560px){
-  .screen.zone .board-frame{padding:3px;width:calc(100% + 16px);max-width:none;margin-inline:-8px}
+  .screen.zone .board-frame{padding:3px;width:min(100%,calc(100dvh - 12px));max-width:none;margin-inline:0}
   .zone-side{padding:12px;gap:10px}
   .zone-cards{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
   .zone-card{min-height:92px;padding:10px}
@@ -1283,6 +1354,8 @@ img.token{object-fit:contain}
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
     <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 6.5a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3"/><path d="M12 7.5 3.5 16.5a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L12 7.5Z"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 9h14l-1.2 10.5H6.2L5 9Z"/><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h3M12 12h8M4 17h11M20 17h0"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="12" r="2.3"/><circle cx="17.5" cy="17" r="2.3"/></symbol>
@@ -1358,6 +1431,7 @@ img.token{object-fit:contain}
     <h1 class="title" id="screen-title" tabindex="-1">Дом друзей</h1>
     <div class="topbar-right">
       <div class="wallet" id="wallet" data-wallet aria-live="polite" aria-label="Монетки"><svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg><output data-wallet-count>0</output></div>
+      <button class="btn round fs-btn" id="fs-toggle" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       <button class="btn round" id="nav-settings" type="button" aria-label="Настройки"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
   </header>
@@ -1486,6 +1560,7 @@ img.token{object-fit:contain}
           <button class="btn round" id="zone-exit" type="button" aria-label="Назад к разделам"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
           <span class="turn-chip" id="zone-task-title"></span>
           <span class="pill" id="zone-attempts">Попытка 1</span>
+          <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         </div>
         <div class="board-frame"><div id="zone-board" class="board" role="group" aria-label="Доска задачи"></div></div>
         <div class="zone-side">
@@ -1573,6 +1648,7 @@ img.token{object-fit:contain}
         <p class="faceoff-opening-note" id="faceoff-opening-note"></p>
         <div class="result-stars" id="faceoff-stars" role="img" aria-label="Звёзды: 0 из 3"></div>
       </div>
+      <div class="faceoff-demo" id="faceoff-demo" hidden></div>
       <div class="faceoff-brief" id="faceoff-brief" role="status" aria-live="polite" hidden>
         <b class="faceoff-brief-speaker" id="faceoff-brief-speaker"></b>
         <span class="faceoff-brief-text" id="faceoff-brief-text"></span>
@@ -1591,6 +1667,7 @@ img.token{object-fit:contain}
       <div class="game-side">
         <div class="arena-bar">
           <button class="btn round small" id="game-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="btn round small fs-btn" id="game-fs" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
           <div class="bar-mid">
             <span class="turn-chip" id="turn">Готов к бою?</span>
             <!-- Работа 4F-2 (4G): именная арена яруса — текст из корпуса host_arena_N -->
@@ -1715,6 +1792,7 @@ img.token{object-fit:contain}
       <div class="atlas-head">
         <h2 tabindex="-1" data-focus>Атлас начал</h2>
         <span class="pill" id="atlas-count" role="img" aria-label="Дебютов"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="atlas-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <div class="atlas-cards" id="atlas-cards" role="group" aria-label="Карточки дебютов"></div>
@@ -1767,6 +1845,7 @@ img.token{object-fit:contain}
       <div class="replay-head">
         <h2 tabindex="-1" data-focus id="replay-title">Промотка</h2>
         <span class="pill" id="replay-plies" role="img" aria-label="Полуход"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="replay-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note replay-denied" id="replay-denied" role="status" aria-live="polite" hidden>Удерживай замок</p>
@@ -1797,6 +1876,7 @@ img.token{object-fit:contain}
       <div class="analysis-head" id="analysis-head">
         <h2 tabindex="-1" data-focus id="analysis-title">Разбор партии</h2>
         <span class="pill" id="analysis-count" role="img" aria-label="Ходов"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="analysis-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note" id="analysis-status" role="status" aria-live="polite"></p>
@@ -13206,7 +13286,7 @@ img.token{object-fit:contain}
         phase: 'playing', result: null, busy: false, stuck: false, viewPly: 0, hint: null,
         engineSource: '', lastMove: null, keepText: null,
         favoritePlies: 0, inBook: true, deviated: false, adviceSource: '', deviationAnnounced: false,
-        exchangeAnnounced: false, exchangePending: null
+        bookExited: false, exchangeAnnounced: false, exchangePending: null
       };
       this.refresh();
       this.events.emit('faceoff', { boss, tier });
@@ -13402,7 +13482,10 @@ img.token{object-fit:contain}
           if (move) s.engineSource = 'book';
         }
         if (!move) {
-          this.events.emit('outOfBook', { ply: s.san.length });
+          if (!s.bookExited) {
+            s.bookExited = true;
+            this.events.emit('outOfBook', { ply: s.san.length });
+          }
           const result = await this.engine.go(s.chess.fen(), { tier: s.tier, seed: s.seed + s.san.length, missMultiplier: this.Openings.confusion(s).missMultiplier, legalMoves: s.chess.moves().map(move => move.uci) });
           if (generation !== this.generation) return;
           move = s.chess.move(result.move); s.engineSource = result.source;
@@ -23323,6 +23406,28 @@ img.token{object-fit:contain}
   const HOLD_MS_DEFAULT = 6000;   // мс, сколько держим субтитр перед автоскрытием
   const FADE_MS = 400;            // мс «затухания» (для CSS-перехода; модуль лишь ставит класс)
 
+  // Известные русские голоса: у браузера нет поля «пол», поэтому выбираем по имени.
+  const FEMALE_VOICE = /irina|svetlana|milena|elena|alena|tatiana|tatyana|anna|daria|dariya|oksana|marina|natalia|natalya|katerina|viktoria|victoria|yulia|julia|ekaterina|olga|masha|female|женск/i;
+  const MALE_VOICE = /dmitry|dmitri|pavel|yuri|yuriy|ivan|alexey|aleksey|maxim|sergey|andrey|vladimir|nikolai|oleg|artem|anton|igor|denis|roman|male|мужск/i;
+
+  function russianVoices(synth) {
+    if (!synth || typeof synth.getVoices !== 'function') return null;
+    let list = null;
+    try { list = synth.getVoices(); } catch (error) { return []; }
+    if (!Array.isArray(list)) return [];
+    return list.filter(function(voice) {
+      if (!voice) return false;
+      const lang = String(voice.lang || '').toLowerCase();
+      const name = String(voice.name || '');
+      return /^ru(\b|-|_)/.test(lang) || /russian|русск/i.test(name);
+    });
+  }
+
+  function assignVoice(speech, voice) {
+    if (!speech || !voice) return false;
+    try { speech.voice = voice; return true; } catch (error) { return false; }
+  }
+
   // Причины ничьей (TZ §9.2, §12 A-5): у Молотуши есть ровно по одной реплике на причину.
   const DRAW_REASONS = Object.freeze(['stalemate', 'material', 'repetition', 'seventyfive', 'agreement']);
 
@@ -23504,6 +23609,7 @@ img.token{object-fit:contain}
       this.layerEl = opts.layer || null;
       this.textEl = opts.el || null;
       this.hideTimer = null;
+      this.currentAudio = null;      // проигрываемая запись voice.js
       this.spokenOnce = new Set();   // ключи kind+\0+session для ONCE_KINDS
       this.muted = opts.muted === true;
       this._ownsLayer = false;
@@ -23830,17 +23936,69 @@ img.token{object-fit:contain}
 
     // --- озвучка ---
 
-    speakLine(line) {
+    // Подбор голоса: Молотуша должна звучать женским голосом. Если в системе есть русский
+    // женский голос — берём его; если только мужской/безымянный — поднимаем высоту тона.
+    tuneSpeech(speech, voiceKey, rate, pitch) {
+      if (!speech) return speech;
+      const baseRate = clampNum(rate, 0.1, 10, 1);
+      const basePitch = clampNum(pitch, 0, 2, 1);
+      const voices = russianVoices(this.synth);
+      if (voices === null) {
+        speech.rate = baseRate;
+        speech.pitch = basePitch;
+        return speech;
+      }
+      if (voiceKey === 'host') {
+        const female = voices.find(function(voice) {
+          const name = String(voice.name || '');
+          return FEMALE_VOICE.test(name) && !MALE_VOICE.test(name);
+        });
+        if (female) {
+          assignVoice(speech, female);
+          speech.rate = baseRate;
+          speech.pitch = basePitch;
+          return speech;
+        }
+        const nonMale = voices.find(function(voice) { return !MALE_VOICE.test(String(voice.name || '')); });
+        if (nonMale) assignVoice(speech, nonMale);
+        speech.rate = baseRate;
+        speech.pitch = clampNum(basePitch * 1.32, 0, 2, 1.3);
+        return speech;
+      }
+      speech.rate = baseRate;
+      speech.pitch = basePitch;
+      return speech;
+    }
+
+    speakLine(line, options) {
       if (!isPlain(line)) return null;
+      const opts = isPlain(options) ? options : {};
+      const onEnd = typeof options === 'function' ? options : (typeof opts.onEnd === 'function' ? opts.onEnd : null);
+      let finished = false;
+      const finish = function() {
+        if (finished) return;
+        finished = true;
+        if (onEnd) { try { onEnd(); } catch (error) { /* обработчик не ломает голос */ } }
+      };
       const Lines = this.lines();
       try {
         const Voice = this.voiceStore();
         const uri = Voice && Voice.data ? Voice.data[line.id] : null;
         if (uri && this.AudioCtor) {
+          const self = this;
           const audio = new this.AudioCtor(uri);
-          if (audio && typeof audio.play === 'function') {
-            const result = audio.play();
-            if (result && typeof result.catch === 'function') result.catch(function() { /* автоплей заблокирован */ });
+          if (audio) {
+            this.stopAudio();
+            this.currentAudio = audio;
+            const done = function() {
+              if (self.currentAudio === audio) self.currentAudio = null;
+              finish();
+            };
+            try { audio.onended = done; audio.onerror = done; } catch (error) { /* без событий */ }
+            if (typeof audio.play === 'function') {
+              const result = audio.play();
+              if (result && typeof result.catch === 'function') result.catch(function() { /* автоплей заблокирован */ });
+            }
           }
           return 'voice';
         }
@@ -23848,13 +24006,11 @@ img.token{object-fit:contain}
         if (this.synth && this.Utterance && utter) {
           const speech = new this.Utterance(utter);
           speech.lang = 'ru-RU';
-          const voice = Lines && typeof Lines.voiceFor === 'function' ? Lines.voiceFor(line.voice) : null;
-          if (voice) {
-            speech.rate = clampNum(voice.rate, 0.1, 10, 1);
-            speech.pitch = clampNum(voice.pitch, 0, 2, 1);
-          } else {
-            speech.rate = 1;
-            speech.pitch = 1;
+          const voiceKey = line.voice || (line.role === 'host' ? 'host' : '');
+          const voice = Lines && typeof Lines.voiceFor === 'function' ? Lines.voiceFor(voiceKey) : null;
+          this.tuneSpeech(speech, voiceKey, voice ? voice.rate : 1, voice ? voice.pitch : 1);
+          if (onEnd) {
+            try { speech.onend = finish; speech.onerror = finish; } catch (error) { /* без событий */ }
           }
           this.synth.speak(speech);
           return 'synth';
@@ -23866,7 +24022,18 @@ img.token{object-fit:contain}
       return null;
     }
 
+    stopAudio() {
+      const audio = this.currentAudio;
+      this.currentAudio = null;
+      if (!audio) return;
+      try {
+        if (typeof audio.pause === 'function') audio.pause();
+        audio.currentTime = 0;
+      } catch (error) { /* запись уже остановлена */ }
+    }
+
     cancelSpeech() {
+      this.stopAudio();
       try {
         if (this.synth && typeof this.synth.cancel === 'function') this.synth.cancel();
       } catch (error) { /* синтезатор может быть недоступен */ }
@@ -23877,16 +24044,20 @@ img.token{object-fit:contain}
 
     // say(kind, ctx): показать субтитр и произнести. Возвращает выбранную реплику или null.
     // settings.sound === false → полная тишина: ни голоса, ни субтитра (фиксированное поведение).
-    say(kind, ctx) {
+    say(kind, ctx, options) {
       if (this.muted) return null;
       const settings = (typeof this.getSettings === 'function' ? (this.getSettings() || {}) : {});
       if (settings.sound === false) return null;
       const context = isPlain(ctx) ? Object.assign({}, ctx) : {};
+      const opts = isPlain(options) ? options : {};
       if (ONCE_KINDS.indexOf(kind) !== -1 && this.hasSpoken(kind, context)) return null;
       const line = this.pick(kind, context);
       if (!line) return null;
       this.show(line);
-      if (settings.voice) { this.cancelSpeech(); this.speakLine(line); }
+      if (settings.voice) {
+        this.cancelSpeech();
+        this.speakLine(line, typeof opts.onEnd === 'function' ? { onEnd: opts.onEnd } : undefined);
+      }
       if (ONCE_KINDS.indexOf(kind) !== -1) this.markSpoken(kind, context);
       if (this.events && typeof this.events.emit === 'function') {
         try { this.events.emit('dialogue', { kind: kind, id: line.id, text: line.text, short: line.short, role: line.role }); }
@@ -25053,6 +25224,113 @@ img.token{object-fit:contain}
   // Работа 4F-2 (E): реплики корпуса ТЗ §9. Голос — speechSynthesis; voice.js появится с записью.
   const dialogue = C.Dialogue ? new C.Dialogue({ events, getSettings: () => loadProfile().settings }) : null;
 
+  // --- голосовые записи: отдельный файл voice.js с GitHub, кэш на устройстве ---
+  const VOICE_VER = '2026-12-19a';
+  const VOICE_GH_URL = 'https://xitromu.github.io/chess-kombat-3/voice.js';
+  let voicePackPromise = null;
+  let voicePackState = 'none';
+
+  function voiceSources() {
+    const list = [];
+    try {
+      if (root.location && /^https?:$/.test(root.location.protocol)) {
+        list.push(new URL('voice.js', root.location.href).href);
+      }
+    } catch (error) { /* останется только GitHub */ }
+    if (list.indexOf(VOICE_GH_URL) === -1) list.push(VOICE_GH_URL);
+    return list;
+  }
+
+  function voiceDb() {
+    return new Promise((resolve, reject) => {
+      const idb = root.indexedDB;
+      if (!idb) { reject(new Error('no-indexeddb')); return; }
+      const request = idb.open('chess-kombat-3-voice', 1);
+      request.onupgradeneeded = () => { try { request.result.createObjectStore('kv'); } catch (error) { /* уже есть */ } };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('idb'));
+    });
+  }
+
+  function voiceCacheGet() {
+    return voiceDb().then(db => new Promise(resolve => {
+      try {
+        const store = db.transaction('kv', 'readonly').objectStore('kv');
+        const query = store.get('voice');
+        query.onsuccess = () => {
+          const value = query.result;
+          resolve(value && value.ver === VOICE_VER && typeof value.text === 'string' ? value.text : null);
+        };
+        query.onerror = () => resolve(null);
+      } catch (error) { resolve(null); }
+    })).catch(() => null);
+  }
+
+  function voiceCacheSet(text) {
+    return voiceDb().then(db => new Promise(resolve => {
+      try {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put({ ver: VOICE_VER, text: text }, 'voice');
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (error) { resolve(false); }
+    })).catch(() => false);
+  }
+
+  function voicePackLoaded() {
+    return !!(C.Voice && C.Voice.data && Object.keys(C.Voice.data).length);
+  }
+
+  function applyVoicePack(text) {
+    if (!text) return false;
+    if (voicePackLoaded()) return true;
+    try { new Function(text)(); } catch (error) { return false; }
+    return voicePackLoaded();
+  }
+
+  function updateVoiceNote() {
+    if (!doc.getElementById('voice-note')) return;
+    if (voicePackState === 'loading') setNote('voice-note', 'Скачиваю голос с GitHub…');
+    else if (voicePackState === 'ready') setNote('voice-note', 'Голос: записи с GitHub.');
+    else if (voicePackState === 'failed') setNote('voice-note', 'Голос: синтезатор (записи не скачались).');
+  }
+
+  function ensureVoicePack(force) {
+    if (voicePackLoaded()) { voicePackState = 'ready'; updateVoiceNote(); return Promise.resolve(true); }
+    if (voicePackPromise) return voicePackPromise;
+    voicePackState = 'loading';
+    updateVoiceNote();
+    voicePackPromise = (async () => {
+      const cached = await voiceCacheGet();
+      if (cached && applyVoicePack(cached)) { voicePackState = 'ready'; updateVoiceNote(); return true; }
+      for (const url of voiceSources()) {
+        try {
+          const response = await root.fetch(url, { cache: force ? 'reload' : 'default' });
+          if (!response || !response.ok) continue;
+          const text = await response.text();
+          if (!applyVoicePack(text)) continue;
+          voicePackState = 'ready';
+          updateVoiceNote();
+          voiceCacheSet(text);
+          return true;
+        } catch (error) { /* пробуем следующий адрес */ }
+      }
+      voicePackState = 'failed';
+      updateVoiceNote();
+      return false;
+    })().then(result => { voicePackPromise = null; return result; },
+      () => { voicePackPromise = null; voicePackState = 'failed'; updateVoiceNote(); return false; });
+    return voicePackPromise;
+  }
+
+  function initVoicePack() {
+    if (!root.fetch) return;
+    voiceCacheGet().then(text => {
+      if (text && applyVoicePack(text)) { voicePackState = 'ready'; updateVoiceNote(); return; }
+      if (loadProfile().settings.voice) ensureVoicePack();
+    }).catch(() => { if (loadProfile().settings.voice) ensureVoicePack(); });
+  }
+
   function dialogCtx(extra) {
     const state = game.state || {};
     const boss = state.boss || null;
@@ -25069,18 +25347,94 @@ img.token{object-fit:contain}
     return ctx;
   }
 
+  // Очередь реплик: несколько событий подряд (старт боя, каприз, мат, ничья) не обрывают
+  // друг друга — каждая фраза договаривается, между ними пауза.
+  const speechQueue = [];
+  let speechQueueBusy = false;
+  let speechQueueToken = 0;
+  let speechQueueTimer = 0;
+  let speechQueueFallback = 0;
+  let lastPhraseKey = '';
+
+  function phraseKeyOf(line) {
+    const source = line && typeof line === 'object' ? (line.clean || line.text) : line;
+    return String(source === undefined || source === null ? '' : source)
+      .replace(/\+/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function rememberPhrase(line) {
+    const key = phraseKeyOf(line);
+    if (!key) return true;
+    if (key === lastPhraseKey) return false;
+    lastPhraseKey = key;
+    return true;
+  }
+
+  function clearSpeechQueue() {
+    speechQueueToken += 1;
+    speechQueue.length = 0;
+    speechQueueBusy = false;
+    if (speechQueueTimer) { clearTimeout(speechQueueTimer); speechQueueTimer = 0; }
+    if (speechQueueFallback) { clearTimeout(speechQueueFallback); speechQueueFallback = 0; }
+  }
+
   function say(kind, extra) {
     if (!dialogue) return null;
     try {
-      const line = dialogue.say(kind, dialogCtx(extra));
-      if (line) {
-        lastSayAt = Date.now();
-        if (game.state && (kind === 'faceoff' || !finishedShown)) {
-          session.recordDialogue(line);
-        }
+      const ctx = dialogCtx(extra);
+      const line = dialogue.pick(kind, ctx);
+      if (!line) return null;
+      if (!rememberPhrase(line)) return null;
+      speechQueue.push({
+        kind: kind, ctx: ctx, line: line,
+        record: !!game.state && (kind === 'faceoff' || !finishedShown)
+      });
+      if (!speechQueueBusy) {
+        speechQueueBusy = true;
+        const token = speechQueueToken;
+        speechQueueTimer = setTimeout(() => {
+          speechQueueTimer = 0;
+          if (token === speechQueueToken) playSpeechQueue(token);
+        }, 20);
       }
       return line;
     } catch (error) { return null; }
+  }
+
+  function playSpeechQueue(token) {
+    if (token !== speechQueueToken) return;
+    if (!speechQueue.length) { speechQueueBusy = false; return; }
+    const item = speechQueue.shift();
+    let line = null;
+    let advanced = false;
+    let fallback = null;
+    const advance = function() {
+      if (advanced || token !== speechQueueToken) return;
+      advanced = true;
+      if (fallback) { clearTimeout(fallback); fallback = null; }
+      if (speechQueueFallback) { clearTimeout(speechQueueFallback); speechQueueFallback = 0; }
+      speechQueueTimer = setTimeout(() => {
+        speechQueueTimer = 0;
+        if (token === speechQueueToken) playSpeechQueue(token);
+      }, 650);
+    };
+    try {
+      line = dialogue.say(item.kind, item.ctx, { onEnd: advance });
+    } catch (error) { line = null; }
+    if (!line) { advance(); return; }
+    lastSayAt = Date.now();
+    try { if (item.record) session.recordDialogue(line); } catch (error) { /* запись необязательна */ }
+    const settings = loadProfile().settings || {};
+    const estimate = estimateSpeechMs(line);
+    if (settings.voice && settings.sound !== false) {
+      if (!advanced) {
+        fallback = setTimeout(advance, estimate + 1900);
+        speechQueueFallback = fallback;
+      }
+    } else if (!advanced) {
+      fallback = setTimeout(advance, estimate + 500);
+      speechQueueFallback = fallback;
+    }
   }
 
   // Слой монеток 2B: экземпляр живёт от первого высыпания до ухода с экрана итога,
@@ -25123,6 +25477,7 @@ img.token{object-fit:contain}
   // Работа 4F-1 (B-4): распознавание названий дебютов в бою.
   let lastName = null;            // последнее показанное название партии (объект { name, depth })
   let nameShownThisGame = false;  // плашка/реплика — не чаще одного раза за партию
+  let outOfBookSaid = false;      // «Босс ушёл из книги!» — один раз за партию
   let nameBadgeTimer = 0;
   let walletShown = null;
   let blockedClick = false;     // клик по заблокированной кнопке: звук отказа даёт событие blocked
@@ -25496,10 +25851,16 @@ img.token{object-fit:contain}
     $('faceoff-stars').setAttribute('aria-label', 'Звёзды: ' + stars + ' из 3');
   }
 
-  // Знакомство перед боем: возглас, выход врага, имя и характер, любимый дебют.
-  const BRIEF_STEP_MS = 1500;
+  // Знакомство перед боем: возглас, выход врага, имя и характер, разбор любимого дебюта.
+  const BRIEF_PAUSE_MS = 850;
+  const BRIEF_FALLBACK_MS = 1900;
   let briefTimers = [];
   let briefToken = 0;
+
+  function escHtml(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   function setHiddenNode(node, hidden) {
     if (!node) return;
@@ -25511,6 +25872,7 @@ img.token{object-fit:contain}
     briefToken += 1;
     for (const timer of briefTimers) clearTimeout(timer);
     briefTimers = [];
+    clearSpeechQueue();
     if (dialogue) { try { dialogue.cancelSpeech(); } catch (error) { /* голос не ломает экран */ } }
   }
 
@@ -25529,12 +25891,15 @@ img.token{object-fit:contain}
     if (!boss || !screen) return;
     screen.dataset.brief = stage;
     const ready = stage === 'ready';
+    const openingStage = stage === 'opening';
     const info = screen.querySelector ? screen.querySelector('.foe-info') : null;
-    setHiddenNode($('faceoff-boss'), stage === 'cheer');
-    setHiddenNode(screen.querySelector ? screen.querySelector('.versus') : null, stage === 'cheer');
-    setHiddenNode(info, stage === 'cheer' || stage === 'enemy');
+    setHiddenNode($('faceoff-hero'), openingStage);
+    setHiddenNode($('faceoff-boss'), stage === 'cheer' || openingStage);
+    setHiddenNode(screen.querySelector ? screen.querySelector('.versus') : null, stage === 'cheer' || openingStage);
+    setHiddenNode(info, stage === 'cheer' || stage === 'enemy' || openingStage);
     setHiddenNode($('faceoff-opening'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
     setHiddenNode($('faceoff-opening-note'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
+    setHiddenNode($('faceoff-demo'), !openingStage);
     setHiddenNode($('faceoff-brief'), ready);
     setHiddenNode($('faceoff-skip'), ready);
     setHiddenNode($('faceoff-banner'), !ready);
@@ -25543,21 +25908,25 @@ img.token{object-fit:contain}
     if (fight) fight.disabled = !ready;
   }
 
-  function showFaceoffLine(line) {
-    if (!line) return;
+  // Показ реплики в карточке брифа; onEnd зовётся по реальному окончанию речи, если браузер его сообщает.
+  function showFaceoffLine(line, onEnd) {
+    if (!line) return null;
+    if (!rememberPhrase(line)) return null;
     const speaker = line.speaker || ({ host: 'Молотуша', foe: 'Босс', friend: 'Друг', hero: 'Герой' })[line.role] || '';
     const caption = line.clean || String(line.text || '').replace(/\+/g, '');
     if ($('faceoff-brief-speaker')) $('faceoff-brief-speaker').textContent = speaker;
     if ($('faceoff-brief-text')) $('faceoff-brief-text').textContent = caption;
     if ($('faceoff-brief')) $('faceoff-brief').setAttribute('aria-label', [speaker, caption].filter(Boolean).join('. '));
     const settings = loadProfile().settings || {};
-    if (settings.sound === false || !settings.voice) return;
+    if (settings.sound === false || !settings.voice) return null;
     if (dialogue) {
       try {
         dialogue.cancelSpeech();
-        dialogue.speakLine(line);
-      } catch (error) { /* голос не ломает бриф */ }
-    } else speak(caption);
+        return dialogue.speakLine(line, { onEnd: onEnd });
+      } catch (error) { /* голос не ломает бриф */ return null; }
+    }
+    speak(caption, true);
+    return 'speak';
   }
 
   function faceoffBriefLine(kind, ctx) {
@@ -25569,6 +25938,175 @@ img.token{object-fit:contain}
     return { id: id, kind: 'brief', role: 'host', speaker: speaker, voice: voice, text: text, clean: text };
   }
 
+  function estimateSpeechMs(line) {
+    const text = String((line && (line.clean || line.text)) || '').replace(/\+/g, '').replace(/\s+/g, ' ').trim();
+    if (!text) return 1200;
+    const key = line && line.voice;
+    const voice = C.Lines && typeof C.Lines.voiceFor === 'function' ? C.Lines.voiceFor(key) : null;
+    const rate = voice && Number(voice.rate) > 0 ? Number(voice.rate) : 1;
+    const pauses = (text.match(/[.,!?;:—–]/g) || []).length * 220;
+    return Math.max(1500, Math.round((text.length * 78 + pauses) / Math.max(0.6, rate)));
+  }
+
+  function openingMainBranch(opening) {
+    if (!opening) return { name: '', moves: [] };
+    if (C.AtlasData && typeof C.AtlasData.mainBranch === 'function') {
+      try {
+        const main = C.AtlasData.mainBranch(opening);
+        if (main && Array.isArray(main.moves)) return { name: main.name || '', moves: main.moves.slice(0, 12) };
+      } catch (error) { /* фолбэк ниже */ }
+    }
+    const branches = Array.isArray(opening.branches) ? opening.branches : [];
+    let best = null;
+    for (const branch of branches) {
+      if (!branch) continue;
+      if (!best || (Number(branch.weight) || 0) > (Number(best.weight) || 0)) best = branch;
+    }
+    return {
+      name: best && best.name ? best.name : '',
+      moves: best && Array.isArray(best.moves) ? best.moves.slice(0, 12) : []
+    };
+  }
+
+  function hintWord(count) {
+    const n = Math.max(0, Math.trunc(Number(count) || 0));
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'подсказку';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'подсказки';
+    return 'подсказок';
+  }
+
+  function plannedAdviceLimit() {
+    const profile = loadProfile() || {};
+    const heroId = Number(profile.heroId) || 1;
+    const base = C.LIMITS && Number.isFinite(Number(C.LIMITS.advices)) ? Number(C.LIMITS.advices) : 5;
+    const slots = Math.max(0, Math.trunc(Number(profile.adviceSlots) || 0));
+    const day = session && typeof session.today === 'function' ? session.today() : '';
+    const fed = profile.fed && day && profile.fed[heroId] === day ? 1 : 0;
+    let bonus = 0;
+    if (tutorial && typeof tutorial.fightOptions === 'function') {
+      const opts = tutorial.fightOptions();
+      const value = opts && Number(opts.adviceBonus);
+      if (Number.isFinite(value) && value > 0) bonus = Math.trunc(value);
+    }
+    return Math.max(0, base + slots + fed + bonus);
+  }
+
+  function openingIdea(opening) {
+    if (!opening) return null;
+    const map = C.AtlasData && C.AtlasData.IDEA ? C.AtlasData.IDEA : null;
+    const idea = map ? map[opening.id] : null;
+    return idea && typeof idea === 'object' ? idea : null;
+  }
+
+  function openingBriefLine(opening, idea, ctx) {
+    const corpus = opening ? faceoffBriefLine('opening', ctx) : null;
+    const base = corpus ? (corpus.clean || String(corpus.text || '').replace(/\+/g, '')) : '';
+    const fallback = opening
+      ? 'Любимый дебют: ' + opening.name + (opening.nickname ? ' — ' + opening.nickname : '') + '.'
+      : 'Любимый дебют пока неизвестен.';
+    const ideaText = idea && idea.full ? ' ' + idea.full : '';
+    const demoId = opening ? 'host_opening_demo_' + opening.id : 'host_opening_demo_0';
+    return briefCustomLine(demoId, 'Молотуша', 'host', (base || fallback) + ideaText);
+  }
+
+  function demoLineText(san, ply) {
+    const moves = Array.isArray(san) ? san.slice(0, Math.max(0, Math.min(san.length, Number(ply) || 0))) : [];
+    let out = '';
+    for (let i = 0; i < moves.length; i += 1) {
+      if (i % 2 === 0) out += (out ? ' ' : '') + (i / 2 + 1) + '. ' + moves[i];
+      else out += ' ' + moves[i];
+    }
+    return out;
+  }
+
+  function startOpeningDemo(boss, opening, main) {
+    const box = $('faceoff-demo');
+    if (!box || !opening) return;
+    const san = Array.isArray(main && main.moves) ? main.moves.slice(0, 12) : [];
+    const idea = openingIdea(opening);
+    box.innerHTML =
+      '<div class="faceoff-demo-board" id="faceoff-demo-board"></div>' +
+      '<div class="faceoff-demo-info">' +
+        '<h3 class="faceoff-demo-title">Любимый дебют: ' + escHtml(opening.name) + '</h3>' +
+        (main && main.name ? '<p class="faceoff-demo-branch">' + escHtml(main.name) + '</p>' : '') +
+        '<p class="faceoff-demo-moves" id="faceoff-demo-moves"></p>' +
+        (idea && idea.full ? '<p class="faceoff-demo-idea"><b>Идея</b>' + escHtml(idea.full) + '</p>' : '') +
+      '</div>';
+    const Board = C.ReplayBoard;
+    if (!Board || !san.length) return;
+    const built = Board.positions(C.Chess, san);
+    let ply = 0;
+    const paint = () => {
+      const boardBox = $('faceoff-demo-board');
+      const movesBox = $('faceoff-demo-moves');
+      const index = Math.max(0, Math.min(ply, built.list.length - 1));
+      const position = built.list[index] || built.list[0];
+      if (boardBox && position) {
+        const last = index > 0 && built.list[index]
+          ? { from: built.list[index].from, to: built.list[index].to } : null;
+        const moveText = demoLineText(san, index);
+        const label = opening.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
+        boardBox.innerHTML = Board.html({
+          board: position.board, orientation: boss.color, last: last, label: label, size: 'md', coords: true
+        });
+      }
+      if (movesBox) movesBox.textContent = demoLineText(san, ply) || 'Начало партии';
+    };
+    paint();
+    const tick = () => {
+      if (ply >= san.length) return;
+      ply += 1;
+      paint();
+      if (ply < san.length) briefLater(700, tick);
+    };
+    briefLater(700, tick);
+  }
+
+  function briefStep(step) {
+    const token = briefToken;
+    const started = Date.now();
+    showFaceoffStage(step.stage);
+    if (typeof step.prepare === 'function') step.prepare();
+    const estimate = estimateSpeechMs(step.line);
+    const minMs = Number(step.minMs) || 1400;
+    let done = false;
+    let fallbackId = null;
+    const goNext = () => {
+      if (typeof step.after === 'function') step.after();
+      if (step.next) step.next();
+    };
+    const finishSpeech = () => {
+      if (done || token !== briefToken) return;
+      done = true;
+      if (fallbackId) {
+        clearTimeout(fallbackId);
+        briefTimers = briefTimers.filter(item => item !== fallbackId);
+        fallbackId = null;
+      }
+      const elapsed = Date.now() - started;
+      const wait = Math.max(0, minMs - elapsed) + BRIEF_PAUSE_MS;
+      briefLater(wait, () => { if (token === briefToken) goNext(); });
+    };
+    const mode = showFaceoffLine(step.line, finishSpeech);
+    const spoken = mode === 'synth' || mode === 'voice' || mode === 'speak';
+    if (spoken) {
+      fallbackId = setTimeout(() => {
+        if (done || token !== briefToken) return;
+        done = true;
+        briefTimers = briefTimers.filter(item => item !== fallbackId);
+        fallbackId = null;
+        const elapsed = Date.now() - started;
+        const wait = Math.max(0, Math.max(minMs, estimate + BRIEF_FALLBACK_MS) - elapsed) + BRIEF_PAUSE_MS;
+        briefLater(wait, () => { if (token === briefToken) goNext(); });
+      }, estimate + BRIEF_FALLBACK_MS);
+      briefTimers.push(fallbackId);
+    } else {
+      briefLater(estimate + BRIEF_PAUSE_MS, () => { if (token === briefToken) goNext(); });
+    }
+  }
+
   function startFaceoffBrief() {
     const boss = selectedSlot;
     const screen = $('faceoff');
@@ -25577,37 +26115,43 @@ img.token{object-fit:contain}
     const token = briefToken;
     const hero = currentHero();
     const opening = C.Openings.lines.find(line => line.id === boss.openingId) || null;
+    const main = openingMainBranch(opening);
+    const idea = openingIdea(opening);
     const ctx = Object.assign(dialogCtx({}), {
       bossId: boss.speciesId, pair: boss.pair, heroId: hero.id, friendId: hero.id,
       temper: boss.temper, vsTemper: boss.temper, openingId: boss.openingId,
       tier: boss.tier, seed: 'brief-' + boss.id, session: 'brief-' + boss.id, ply: 0
     });
     if (dialogue) { try { dialogue.hide(); } catch (error) { /* старый субтитр не мешает */ } }
-    showFaceoffStage('cheer');
     let cheer = faceoffBriefLine('cheer', ctx);
     if (!cheer || cheer.id === 'host_mk_power') {
-      cheer = briefCustomLine('brief_cheer', 'Молотуша', 'host', 'Вперёд, ' + hero.name + '! Ты справишься!');
+      cheer = briefCustomLine('brief_cheer_hero_' + hero.id, 'Молотуша', 'host', 'Вперёд, ' + hero.name + '! Ты справишься!');
     }
-    showFaceoffLine(cheer);
-    briefLater(BRIEF_STEP_MS, () => {
-      showFaceoffStage('enemy');
-      const line = faceoffBriefLine('faceoff', ctx) || briefCustomLine('brief_enemy', boss.name, 'foe-' + boss.speciesId, boss.name + ' выходит на бой!');
-      showFaceoffLine(line);
-    });
-    briefLater(BRIEF_STEP_MS * 2, () => {
-      showFaceoffStage('brief');
-      showFaceoffLine(briefCustomLine('brief_about', 'Молотуша', 'host',
-        'Знакомься: ' + boss.name + '. Характер — ' + boss.temper + '.'));
-    });
-    briefLater(BRIEF_STEP_MS * 3, () => {
-      showFaceoffStage('opening');
-      const fallback = opening
-        ? 'Любимый дебют: ' + opening.name + (opening.nickname ? ' — ' + opening.nickname + '.' : '.')
-        : 'Любимый дебют пока неизвестен.';
-      const line = (opening ? faceoffBriefLine('opening', ctx) : null) || briefCustomLine('brief_opening', 'Молотуша', 'host', fallback);
-      showFaceoffLine(line);
-    });
-    briefLater(BRIEF_STEP_MS * 4, () => { if (token === briefToken) showFaceoffStage('ready'); });
+    const enemy = faceoffBriefLine('faceoff', ctx) || briefCustomLine('brief_enemy_' + boss.id, boss.name, 'foe-' + boss.speciesId, boss.name + ' выходит на бой!');
+    const about = briefCustomLine('brief_about_' + boss.id, 'Молотуша', 'host',
+      'Знакомься: ' + boss.name + '. Характер — ' + boss.temper + '.');
+    const hintCount = plannedAdviceLimit();
+    const hints = briefCustomLine('brief_hints_' + hintCount, 'Молотуша', 'host',
+      'Друзья дадут тебе ' + hintCount + ' ' + hintWord(hintCount) + '.');
+    const openingLine = openingBriefLine(opening, idea, ctx);
+    const steps = [
+      { stage: 'cheer', line: cheer, minMs: 1700 },
+      { stage: 'enemy', line: enemy, minMs: 2100 },
+      { stage: 'brief', line: about, minMs: 2400 },
+      { stage: 'brief', line: hints, minMs: 1600 },
+      {
+        stage: 'opening', line: openingLine, minMs: Math.max(3600, main.moves.length * 700 + 900),
+        prepare: () => startOpeningDemo(boss, opening, main)
+      }
+    ];
+    const run = index => {
+      if (token !== briefToken) return;
+      if (index >= steps.length) { showFaceoffStage('ready'); return; }
+      const step = Object.assign({}, steps[index]);
+      step.next = () => run(index + 1);
+      briefStep(step);
+    };
+    run(0);
   }
 
   function finishFaceoffBrief() {
@@ -25794,6 +26338,7 @@ img.token{object-fit:contain}
   events.on('screenChanged', info => {
     if (!info) return;
     if (info.from === 'result') session.leaveResult();
+    if (info.name !== 'game' && info.name !== 'result') clearSpeechQueue();
     if (info.name === 'base') session.openDailyChest();
     if (info.name === 'base' || info.name === 'game') applyBackdrop(info.name);
     if (dialogue) {
@@ -25882,8 +26427,10 @@ img.token{object-fit:contain}
     p.settings.voice = !p.settings.voice;
     saveProfile(p);
     setNote('voice-note', '');
-    if (p.settings.voice) speak('Привет! Я Молотуша.');
-    else synth.cancel();
+    if (p.settings.voice) {
+      speak('Привет! Я Молотуша.');
+      ensureVoicePack();
+    } else synth.cancel();
   });
 
   $('set-sound').addEventListener('click', () => {
@@ -26006,13 +26553,15 @@ img.token{object-fit:contain}
   }
   wireAudio(events, audio);
 
-  function speak(text) {
+  function speak(text, force) {
     if (!synth || !Utterance || !text || !loadProfile().settings.voice) return;
+    if (!force && !rememberPhrase(text)) return;
     try {
       synth.cancel();
       const speech = new Utterance(text);
       speech.lang = 'ru-RU';
-      speech.rate = 1;
+      if (dialogue && typeof dialogue.tuneSpeech === 'function') dialogue.tuneSpeech(speech, 'host', 1, 1);
+      else { speech.rate = 1; speech.pitch = 1; }
       synth.speak(speech);
     } catch (error) { /* голос не должен ломать игру */ }
   }
@@ -26060,6 +26609,8 @@ img.token{object-fit:contain}
     moveSignal = false;
     lastName = null;
     nameShownThisGame = false;
+    outOfBookSaid = false;
+    lastPhraseKey = '';
     hideNameBadge();
     pendingCapture = null;
     clearCaptureFlash();
@@ -26096,7 +26647,11 @@ img.token{object-fit:contain}
   // Работа 4F-2 (E): реплики корпуса на события боя (маппинг kind → id — в e-report.md).
   events.on('faceoff', () => { say('faceoff'); });
   events.on('confused', () => { say('confused'); say('caprice'); });
-  events.on('outOfBook', () => { say('outOfBook'); });
+  events.on('outOfBook', () => {
+    if (outOfBookSaid) return;
+    outOfBookSaid = true;
+    say('outOfBook');
+  });
   events.on('undoUsed', () => { say('undoUsed'); });
   events.on('adviceUsed', info => { say('adviceUsed', { source: info && info.source ? String(info.source) : 'friend' }); });
   events.on('equalExchange', () => { say('equalExchange'); });
@@ -26156,17 +26711,37 @@ img.token{object-fit:contain}
     badge.textContent = '';
   }
 
+  function announceOpeningName(name) {
+    if (!dialogue || !name) return;
+    const settings = loadProfile().settings || {};
+    if (settings.sound === false) return;
+    const text = 'Новое имя в книге: ' + name + '!';
+    const line = {
+      id: 'dynamic_name_opening', kind: 'name_opening', role: 'host',
+      speaker: 'Молотуша', voice: 'host', text: text, clean: text
+    };
+    if (!rememberPhrase(line)) return;
+    try { dialogue.show(line); } catch (error) { /* субтитр не ломает бой */ }
+    if (settings.voice) {
+      try { dialogue.cancelSpeech(); dialogue.speakLine(line); } catch (error) { /* голос не ломает бой */ }
+    }
+    lastSayAt = Date.now();
+    try { session.recordDialogue(line); } catch (error) { /* запись реплики необязательна */ }
+  }
+
   function showNameBadge(hit) {
     const badge = $('name-badge');
+    const name = hit && typeof hit.name === 'string' ? hit.name : '';
     if (!badge) return;
-    badge.textContent = 'Новое имя!';
-    badge.setAttribute('aria-label', 'Новое название: ' + hit.name);
-    badge.title = hit.name;
+    badge.textContent = name || 'Новое имя!';
+    badge.setAttribute('aria-label', 'Новое название: ' + name);
+    badge.title = name;
     badge.hidden = false;
     if (nameBadgeTimer) root.clearTimeout(nameBadgeTimer);
-    nameBadgeTimer = root.setTimeout(() => { nameBadgeTimer = 0; if (badge && !badge.hidden) hideNameBadge(); }, 2600);
-    // Работа 4F-2 (E): Молотуша комментирует новое имя — модуль сам ограничивает частоту (раз за партию).
-    say('name_opening');
+    nameBadgeTimer = root.setTimeout(() => { nameBadgeTimer = 0; if (badge && !badge.hidden) hideNameBadge(); }, 4200);
+    // Молотуша называет вслух именно тот дебют, который получился у игрока (раз за партию).
+    if (name) announceOpeningName(name);
+    else say('name_opening');
   }
 
   function recognizeName(state) {
@@ -26187,6 +26762,81 @@ img.token{object-fit:contain}
   events.on('mate', collectGameNames);
   events.on('draw', collectGameNames);
 
+  // --- полный экран (планшет/телефон) ---
+  const fsButtons = Array.from(doc.querySelectorAll('[data-fs-toggle]'));
+  let pseudoFs = false;
+
+  function fsElement() { return doc.documentElement; }
+
+  function fsNative() {
+    return doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement || null;
+  }
+
+  function fsSupported() {
+    const el = fsElement();
+    return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || el.mozRequestFullScreen));
+  }
+
+  function enterFullscreen() {
+    const el = fsElement();
+    const fn = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || el.mozRequestFullScreen);
+    if (!fn) return false;
+    try {
+      const result = fn.call(el);
+      if (result && typeof result.catch === 'function') result.catch(function() { /* браузер не разрешил */ });
+    } catch (error) { /* полный экран не обязателен */ }
+    return true;
+  }
+
+  function exitFullscreen() {
+    const fn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen || doc.mozCancelFullScreen;
+    if (!fn) return false;
+    try {
+      const result = fn.call(doc);
+      if (result && typeof result.catch === 'function') result.catch(function() {});
+    } catch (error) { /* уже вышли */ }
+    return true;
+  }
+
+  function syncFullscreenButtons() {
+    const on = !!fsNative() || pseudoFs;
+    const label = on ? 'Свернуть с полного экрана' : 'Развернуть на весь экран';
+    for (const button of fsButtons) {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const use = button.querySelector ? button.querySelector('use') : null;
+      if (use) use.setAttribute('href', on ? '#i-collapse' : '#i-expand');
+      button.hidden = false;
+    }
+  }
+
+  function toggleFullscreen() {
+    if (fsNative()) { exitFullscreen(); return; }
+    if (pseudoFs) {
+      pseudoFs = false;
+      const app = doc.querySelector ? doc.querySelector('.app') : null;
+      if (app && app.classList) app.classList.remove('pseudo-fs');
+      syncFullscreenButtons();
+      return;
+    }
+    if (fsSupported() && enterFullscreen()) return;
+    // Запасной режим для браузеров без Fullscreen API (например, iPhone): игра на весь экран страницы.
+    pseudoFs = true;
+    const app = doc.querySelector ? doc.querySelector('.app') : null;
+    if (app && app.classList) app.classList.add('pseudo-fs');
+    syncFullscreenButtons();
+  }
+
+  if (fsButtons.length) {
+    for (const button of fsButtons) {
+      button.addEventListener('click', toggleFullscreen);
+    }
+    doc.addEventListener('fullscreenchange', syncFullscreenButtons);
+    doc.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+    syncFullscreenButtons();
+  }
+
   // --- запуск ---
 
   const startSettings = loadProfile().settings || {};
@@ -26194,6 +26844,7 @@ img.token{object-fit:contain}
   audio.setVolume(startSettings.volume === undefined ? 1 : startSettings.volume);
   renderProfile();
   applyBackdrop('base');
+  initVoicePack();
   events.emit('walletChanged', { coins: loadProfile().coins });
   session.openDailyChest();
   tutorial.start();

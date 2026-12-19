@@ -15,6 +15,28 @@
   const HOLD_MS_DEFAULT = 6000;   // мс, сколько держим субтитр перед автоскрытием
   const FADE_MS = 400;            // мс «затухания» (для CSS-перехода; модуль лишь ставит класс)
 
+  // Известные русские голоса: у браузера нет поля «пол», поэтому выбираем по имени.
+  const FEMALE_VOICE = /irina|svetlana|milena|elena|alena|tatiana|tatyana|anna|daria|dariya|oksana|marina|natalia|natalya|katerina|viktoria|victoria|yulia|julia|ekaterina|olga|masha|female|женск/i;
+  const MALE_VOICE = /dmitry|dmitri|pavel|yuri|yuriy|ivan|alexey|aleksey|maxim|sergey|andrey|vladimir|nikolai|oleg|artem|anton|igor|denis|roman|male|мужск/i;
+
+  function russianVoices(synth) {
+    if (!synth || typeof synth.getVoices !== 'function') return null;
+    let list = null;
+    try { list = synth.getVoices(); } catch (error) { return []; }
+    if (!Array.isArray(list)) return [];
+    return list.filter(function(voice) {
+      if (!voice) return false;
+      const lang = String(voice.lang || '').toLowerCase();
+      const name = String(voice.name || '');
+      return /^ru(\b|-|_)/.test(lang) || /russian|русск/i.test(name);
+    });
+  }
+
+  function assignVoice(speech, voice) {
+    if (!speech || !voice) return false;
+    try { speech.voice = voice; return true; } catch (error) { return false; }
+  }
+
   // Причины ничьей (TZ §9.2, §12 A-5): у Молотуши есть ровно по одной реплике на причину.
   const DRAW_REASONS = Object.freeze(['stalemate', 'material', 'repetition', 'seventyfive', 'agreement']);
 
@@ -196,6 +218,7 @@
       this.layerEl = opts.layer || null;
       this.textEl = opts.el || null;
       this.hideTimer = null;
+      this.currentAudio = null;      // проигрываемая запись voice.js
       this.spokenOnce = new Set();   // ключи kind+\0+session для ONCE_KINDS
       this.muted = opts.muted === true;
       this._ownsLayer = false;
@@ -522,17 +545,69 @@
 
     // --- озвучка ---
 
-    speakLine(line) {
+    // Подбор голоса: Молотуша должна звучать женским голосом. Если в системе есть русский
+    // женский голос — берём его; если только мужской/безымянный — поднимаем высоту тона.
+    tuneSpeech(speech, voiceKey, rate, pitch) {
+      if (!speech) return speech;
+      const baseRate = clampNum(rate, 0.1, 10, 1);
+      const basePitch = clampNum(pitch, 0, 2, 1);
+      const voices = russianVoices(this.synth);
+      if (voices === null) {
+        speech.rate = baseRate;
+        speech.pitch = basePitch;
+        return speech;
+      }
+      if (voiceKey === 'host') {
+        const female = voices.find(function(voice) {
+          const name = String(voice.name || '');
+          return FEMALE_VOICE.test(name) && !MALE_VOICE.test(name);
+        });
+        if (female) {
+          assignVoice(speech, female);
+          speech.rate = baseRate;
+          speech.pitch = basePitch;
+          return speech;
+        }
+        const nonMale = voices.find(function(voice) { return !MALE_VOICE.test(String(voice.name || '')); });
+        if (nonMale) assignVoice(speech, nonMale);
+        speech.rate = baseRate;
+        speech.pitch = clampNum(basePitch * 1.32, 0, 2, 1.3);
+        return speech;
+      }
+      speech.rate = baseRate;
+      speech.pitch = basePitch;
+      return speech;
+    }
+
+    speakLine(line, options) {
       if (!isPlain(line)) return null;
+      const opts = isPlain(options) ? options : {};
+      const onEnd = typeof options === 'function' ? options : (typeof opts.onEnd === 'function' ? opts.onEnd : null);
+      let finished = false;
+      const finish = function() {
+        if (finished) return;
+        finished = true;
+        if (onEnd) { try { onEnd(); } catch (error) { /* обработчик не ломает голос */ } }
+      };
       const Lines = this.lines();
       try {
         const Voice = this.voiceStore();
         const uri = Voice && Voice.data ? Voice.data[line.id] : null;
         if (uri && this.AudioCtor) {
+          const self = this;
           const audio = new this.AudioCtor(uri);
-          if (audio && typeof audio.play === 'function') {
-            const result = audio.play();
-            if (result && typeof result.catch === 'function') result.catch(function() { /* автоплей заблокирован */ });
+          if (audio) {
+            this.stopAudio();
+            this.currentAudio = audio;
+            const done = function() {
+              if (self.currentAudio === audio) self.currentAudio = null;
+              finish();
+            };
+            try { audio.onended = done; audio.onerror = done; } catch (error) { /* без событий */ }
+            if (typeof audio.play === 'function') {
+              const result = audio.play();
+              if (result && typeof result.catch === 'function') result.catch(function() { /* автоплей заблокирован */ });
+            }
           }
           return 'voice';
         }
@@ -540,13 +615,11 @@
         if (this.synth && this.Utterance && utter) {
           const speech = new this.Utterance(utter);
           speech.lang = 'ru-RU';
-          const voice = Lines && typeof Lines.voiceFor === 'function' ? Lines.voiceFor(line.voice) : null;
-          if (voice) {
-            speech.rate = clampNum(voice.rate, 0.1, 10, 1);
-            speech.pitch = clampNum(voice.pitch, 0, 2, 1);
-          } else {
-            speech.rate = 1;
-            speech.pitch = 1;
+          const voiceKey = line.voice || (line.role === 'host' ? 'host' : '');
+          const voice = Lines && typeof Lines.voiceFor === 'function' ? Lines.voiceFor(voiceKey) : null;
+          this.tuneSpeech(speech, voiceKey, voice ? voice.rate : 1, voice ? voice.pitch : 1);
+          if (onEnd) {
+            try { speech.onend = finish; speech.onerror = finish; } catch (error) { /* без событий */ }
           }
           this.synth.speak(speech);
           return 'synth';
@@ -558,7 +631,18 @@
       return null;
     }
 
+    stopAudio() {
+      const audio = this.currentAudio;
+      this.currentAudio = null;
+      if (!audio) return;
+      try {
+        if (typeof audio.pause === 'function') audio.pause();
+        audio.currentTime = 0;
+      } catch (error) { /* запись уже остановлена */ }
+    }
+
     cancelSpeech() {
+      this.stopAudio();
       try {
         if (this.synth && typeof this.synth.cancel === 'function') this.synth.cancel();
       } catch (error) { /* синтезатор может быть недоступен */ }
@@ -569,16 +653,20 @@
 
     // say(kind, ctx): показать субтитр и произнести. Возвращает выбранную реплику или null.
     // settings.sound === false → полная тишина: ни голоса, ни субтитра (фиксированное поведение).
-    say(kind, ctx) {
+    say(kind, ctx, options) {
       if (this.muted) return null;
       const settings = (typeof this.getSettings === 'function' ? (this.getSettings() || {}) : {});
       if (settings.sound === false) return null;
       const context = isPlain(ctx) ? Object.assign({}, ctx) : {};
+      const opts = isPlain(options) ? options : {};
       if (ONCE_KINDS.indexOf(kind) !== -1 && this.hasSpoken(kind, context)) return null;
       const line = this.pick(kind, context);
       if (!line) return null;
       this.show(line);
-      if (settings.voice) { this.cancelSpeech(); this.speakLine(line); }
+      if (settings.voice) {
+        this.cancelSpeech();
+        this.speakLine(line, typeof opts.onEnd === 'function' ? { onEnd: opts.onEnd } : undefined);
+      }
       if (ONCE_KINDS.indexOf(kind) !== -1) this.markSpoken(kind, context);
       if (this.events && typeof this.events.emit === 'function') {
         try { this.events.emit('dialogue', { kind: kind, id: line.id, text: line.text, short: line.short, role: line.role }); }

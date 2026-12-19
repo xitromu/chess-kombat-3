@@ -89,6 +89,113 @@
   // Работа 4F-2 (E): реплики корпуса ТЗ §9. Голос — speechSynthesis; voice.js появится с записью.
   const dialogue = C.Dialogue ? new C.Dialogue({ events, getSettings: () => loadProfile().settings }) : null;
 
+  // --- голосовые записи: отдельный файл voice.js с GitHub, кэш на устройстве ---
+  const VOICE_VER = '2026-12-19a';
+  const VOICE_GH_URL = 'https://xitromu.github.io/chess-kombat-3/voice.js';
+  let voicePackPromise = null;
+  let voicePackState = 'none';
+
+  function voiceSources() {
+    const list = [];
+    try {
+      if (root.location && /^https?:$/.test(root.location.protocol)) {
+        list.push(new URL('voice.js', root.location.href).href);
+      }
+    } catch (error) { /* останется только GitHub */ }
+    if (list.indexOf(VOICE_GH_URL) === -1) list.push(VOICE_GH_URL);
+    return list;
+  }
+
+  function voiceDb() {
+    return new Promise((resolve, reject) => {
+      const idb = root.indexedDB;
+      if (!idb) { reject(new Error('no-indexeddb')); return; }
+      const request = idb.open('chess-kombat-3-voice', 1);
+      request.onupgradeneeded = () => { try { request.result.createObjectStore('kv'); } catch (error) { /* уже есть */ } };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('idb'));
+    });
+  }
+
+  function voiceCacheGet() {
+    return voiceDb().then(db => new Promise(resolve => {
+      try {
+        const store = db.transaction('kv', 'readonly').objectStore('kv');
+        const query = store.get('voice');
+        query.onsuccess = () => {
+          const value = query.result;
+          resolve(value && value.ver === VOICE_VER && typeof value.text === 'string' ? value.text : null);
+        };
+        query.onerror = () => resolve(null);
+      } catch (error) { resolve(null); }
+    })).catch(() => null);
+  }
+
+  function voiceCacheSet(text) {
+    return voiceDb().then(db => new Promise(resolve => {
+      try {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put({ ver: VOICE_VER, text: text }, 'voice');
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (error) { resolve(false); }
+    })).catch(() => false);
+  }
+
+  function voicePackLoaded() {
+    return !!(C.Voice && C.Voice.data && Object.keys(C.Voice.data).length);
+  }
+
+  function applyVoicePack(text) {
+    if (!text) return false;
+    if (voicePackLoaded()) return true;
+    try { new Function(text)(); } catch (error) { return false; }
+    return voicePackLoaded();
+  }
+
+  function updateVoiceNote() {
+    if (!doc.getElementById('voice-note')) return;
+    if (voicePackState === 'loading') setNote('voice-note', 'Скачиваю голос с GitHub…');
+    else if (voicePackState === 'ready') setNote('voice-note', 'Голос: записи с GitHub.');
+    else if (voicePackState === 'failed') setNote('voice-note', 'Голос: синтезатор (записи не скачались).');
+  }
+
+  function ensureVoicePack(force) {
+    if (voicePackLoaded()) { voicePackState = 'ready'; updateVoiceNote(); return Promise.resolve(true); }
+    if (voicePackPromise) return voicePackPromise;
+    voicePackState = 'loading';
+    updateVoiceNote();
+    voicePackPromise = (async () => {
+      const cached = await voiceCacheGet();
+      if (cached && applyVoicePack(cached)) { voicePackState = 'ready'; updateVoiceNote(); return true; }
+      for (const url of voiceSources()) {
+        try {
+          const response = await root.fetch(url, { cache: force ? 'reload' : 'default' });
+          if (!response || !response.ok) continue;
+          const text = await response.text();
+          if (!applyVoicePack(text)) continue;
+          voicePackState = 'ready';
+          updateVoiceNote();
+          voiceCacheSet(text);
+          return true;
+        } catch (error) { /* пробуем следующий адрес */ }
+      }
+      voicePackState = 'failed';
+      updateVoiceNote();
+      return false;
+    })().then(result => { voicePackPromise = null; return result; },
+      () => { voicePackPromise = null; voicePackState = 'failed'; updateVoiceNote(); return false; });
+    return voicePackPromise;
+  }
+
+  function initVoicePack() {
+    if (!root.fetch) return;
+    voiceCacheGet().then(text => {
+      if (text && applyVoicePack(text)) { voicePackState = 'ready'; updateVoiceNote(); return; }
+      if (loadProfile().settings.voice) ensureVoicePack();
+    }).catch(() => { if (loadProfile().settings.voice) ensureVoicePack(); });
+  }
+
   function dialogCtx(extra) {
     const state = game.state || {};
     const boss = state.boss || null;
@@ -105,18 +212,94 @@
     return ctx;
   }
 
+  // Очередь реплик: несколько событий подряд (старт боя, каприз, мат, ничья) не обрывают
+  // друг друга — каждая фраза договаривается, между ними пауза.
+  const speechQueue = [];
+  let speechQueueBusy = false;
+  let speechQueueToken = 0;
+  let speechQueueTimer = 0;
+  let speechQueueFallback = 0;
+  let lastPhraseKey = '';
+
+  function phraseKeyOf(line) {
+    const source = line && typeof line === 'object' ? (line.clean || line.text) : line;
+    return String(source === undefined || source === null ? '' : source)
+      .replace(/\+/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function rememberPhrase(line) {
+    const key = phraseKeyOf(line);
+    if (!key) return true;
+    if (key === lastPhraseKey) return false;
+    lastPhraseKey = key;
+    return true;
+  }
+
+  function clearSpeechQueue() {
+    speechQueueToken += 1;
+    speechQueue.length = 0;
+    speechQueueBusy = false;
+    if (speechQueueTimer) { clearTimeout(speechQueueTimer); speechQueueTimer = 0; }
+    if (speechQueueFallback) { clearTimeout(speechQueueFallback); speechQueueFallback = 0; }
+  }
+
   function say(kind, extra) {
     if (!dialogue) return null;
     try {
-      const line = dialogue.say(kind, dialogCtx(extra));
-      if (line) {
-        lastSayAt = Date.now();
-        if (game.state && (kind === 'faceoff' || !finishedShown)) {
-          session.recordDialogue(line);
-        }
+      const ctx = dialogCtx(extra);
+      const line = dialogue.pick(kind, ctx);
+      if (!line) return null;
+      if (!rememberPhrase(line)) return null;
+      speechQueue.push({
+        kind: kind, ctx: ctx, line: line,
+        record: !!game.state && (kind === 'faceoff' || !finishedShown)
+      });
+      if (!speechQueueBusy) {
+        speechQueueBusy = true;
+        const token = speechQueueToken;
+        speechQueueTimer = setTimeout(() => {
+          speechQueueTimer = 0;
+          if (token === speechQueueToken) playSpeechQueue(token);
+        }, 20);
       }
       return line;
     } catch (error) { return null; }
+  }
+
+  function playSpeechQueue(token) {
+    if (token !== speechQueueToken) return;
+    if (!speechQueue.length) { speechQueueBusy = false; return; }
+    const item = speechQueue.shift();
+    let line = null;
+    let advanced = false;
+    let fallback = null;
+    const advance = function() {
+      if (advanced || token !== speechQueueToken) return;
+      advanced = true;
+      if (fallback) { clearTimeout(fallback); fallback = null; }
+      if (speechQueueFallback) { clearTimeout(speechQueueFallback); speechQueueFallback = 0; }
+      speechQueueTimer = setTimeout(() => {
+        speechQueueTimer = 0;
+        if (token === speechQueueToken) playSpeechQueue(token);
+      }, 650);
+    };
+    try {
+      line = dialogue.say(item.kind, item.ctx, { onEnd: advance });
+    } catch (error) { line = null; }
+    if (!line) { advance(); return; }
+    lastSayAt = Date.now();
+    try { if (item.record) session.recordDialogue(line); } catch (error) { /* запись необязательна */ }
+    const settings = loadProfile().settings || {};
+    const estimate = estimateSpeechMs(line);
+    if (settings.voice && settings.sound !== false) {
+      if (!advanced) {
+        fallback = setTimeout(advance, estimate + 1900);
+        speechQueueFallback = fallback;
+      }
+    } else if (!advanced) {
+      fallback = setTimeout(advance, estimate + 500);
+      speechQueueFallback = fallback;
+    }
   }
 
   // Слой монеток 2B: экземпляр живёт от первого высыпания до ухода с экрана итога,
@@ -159,6 +342,7 @@
   // Работа 4F-1 (B-4): распознавание названий дебютов в бою.
   let lastName = null;            // последнее показанное название партии (объект { name, depth })
   let nameShownThisGame = false;  // плашка/реплика — не чаще одного раза за партию
+  let outOfBookSaid = false;      // «Босс ушёл из книги!» — один раз за партию
   let nameBadgeTimer = 0;
   let walletShown = null;
   let blockedClick = false;     // клик по заблокированной кнопке: звук отказа даёт событие blocked
@@ -532,10 +716,16 @@
     $('faceoff-stars').setAttribute('aria-label', 'Звёзды: ' + stars + ' из 3');
   }
 
-  // Знакомство перед боем: возглас, выход врага, имя и характер, любимый дебют.
-  const BRIEF_STEP_MS = 1500;
+  // Знакомство перед боем: возглас, выход врага, имя и характер, разбор любимого дебюта.
+  const BRIEF_PAUSE_MS = 850;
+  const BRIEF_FALLBACK_MS = 1900;
   let briefTimers = [];
   let briefToken = 0;
+
+  function escHtml(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
   function setHiddenNode(node, hidden) {
     if (!node) return;
@@ -547,6 +737,7 @@
     briefToken += 1;
     for (const timer of briefTimers) clearTimeout(timer);
     briefTimers = [];
+    clearSpeechQueue();
     if (dialogue) { try { dialogue.cancelSpeech(); } catch (error) { /* голос не ломает экран */ } }
   }
 
@@ -565,12 +756,15 @@
     if (!boss || !screen) return;
     screen.dataset.brief = stage;
     const ready = stage === 'ready';
+    const openingStage = stage === 'opening';
     const info = screen.querySelector ? screen.querySelector('.foe-info') : null;
-    setHiddenNode($('faceoff-boss'), stage === 'cheer');
-    setHiddenNode(screen.querySelector ? screen.querySelector('.versus') : null, stage === 'cheer');
-    setHiddenNode(info, stage === 'cheer' || stage === 'enemy');
+    setHiddenNode($('faceoff-hero'), openingStage);
+    setHiddenNode($('faceoff-boss'), stage === 'cheer' || openingStage);
+    setHiddenNode(screen.querySelector ? screen.querySelector('.versus') : null, stage === 'cheer' || openingStage);
+    setHiddenNode(info, stage === 'cheer' || stage === 'enemy' || openingStage);
     setHiddenNode($('faceoff-opening'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
     setHiddenNode($('faceoff-opening-note'), stage === 'cheer' || stage === 'enemy' || stage === 'brief');
+    setHiddenNode($('faceoff-demo'), !openingStage);
     setHiddenNode($('faceoff-brief'), ready);
     setHiddenNode($('faceoff-skip'), ready);
     setHiddenNode($('faceoff-banner'), !ready);
@@ -579,21 +773,25 @@
     if (fight) fight.disabled = !ready;
   }
 
-  function showFaceoffLine(line) {
-    if (!line) return;
+  // Показ реплики в карточке брифа; onEnd зовётся по реальному окончанию речи, если браузер его сообщает.
+  function showFaceoffLine(line, onEnd) {
+    if (!line) return null;
+    if (!rememberPhrase(line)) return null;
     const speaker = line.speaker || ({ host: 'Молотуша', foe: 'Босс', friend: 'Друг', hero: 'Герой' })[line.role] || '';
     const caption = line.clean || String(line.text || '').replace(/\+/g, '');
     if ($('faceoff-brief-speaker')) $('faceoff-brief-speaker').textContent = speaker;
     if ($('faceoff-brief-text')) $('faceoff-brief-text').textContent = caption;
     if ($('faceoff-brief')) $('faceoff-brief').setAttribute('aria-label', [speaker, caption].filter(Boolean).join('. '));
     const settings = loadProfile().settings || {};
-    if (settings.sound === false || !settings.voice) return;
+    if (settings.sound === false || !settings.voice) return null;
     if (dialogue) {
       try {
         dialogue.cancelSpeech();
-        dialogue.speakLine(line);
-      } catch (error) { /* голос не ломает бриф */ }
-    } else speak(caption);
+        return dialogue.speakLine(line, { onEnd: onEnd });
+      } catch (error) { /* голос не ломает бриф */ return null; }
+    }
+    speak(caption, true);
+    return 'speak';
   }
 
   function faceoffBriefLine(kind, ctx) {
@@ -605,6 +803,175 @@
     return { id: id, kind: 'brief', role: 'host', speaker: speaker, voice: voice, text: text, clean: text };
   }
 
+  function estimateSpeechMs(line) {
+    const text = String((line && (line.clean || line.text)) || '').replace(/\+/g, '').replace(/\s+/g, ' ').trim();
+    if (!text) return 1200;
+    const key = line && line.voice;
+    const voice = C.Lines && typeof C.Lines.voiceFor === 'function' ? C.Lines.voiceFor(key) : null;
+    const rate = voice && Number(voice.rate) > 0 ? Number(voice.rate) : 1;
+    const pauses = (text.match(/[.,!?;:—–]/g) || []).length * 220;
+    return Math.max(1500, Math.round((text.length * 78 + pauses) / Math.max(0.6, rate)));
+  }
+
+  function openingMainBranch(opening) {
+    if (!opening) return { name: '', moves: [] };
+    if (C.AtlasData && typeof C.AtlasData.mainBranch === 'function') {
+      try {
+        const main = C.AtlasData.mainBranch(opening);
+        if (main && Array.isArray(main.moves)) return { name: main.name || '', moves: main.moves.slice(0, 12) };
+      } catch (error) { /* фолбэк ниже */ }
+    }
+    const branches = Array.isArray(opening.branches) ? opening.branches : [];
+    let best = null;
+    for (const branch of branches) {
+      if (!branch) continue;
+      if (!best || (Number(branch.weight) || 0) > (Number(best.weight) || 0)) best = branch;
+    }
+    return {
+      name: best && best.name ? best.name : '',
+      moves: best && Array.isArray(best.moves) ? best.moves.slice(0, 12) : []
+    };
+  }
+
+  function hintWord(count) {
+    const n = Math.max(0, Math.trunc(Number(count) || 0));
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'подсказку';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'подсказки';
+    return 'подсказок';
+  }
+
+  function plannedAdviceLimit() {
+    const profile = loadProfile() || {};
+    const heroId = Number(profile.heroId) || 1;
+    const base = C.LIMITS && Number.isFinite(Number(C.LIMITS.advices)) ? Number(C.LIMITS.advices) : 5;
+    const slots = Math.max(0, Math.trunc(Number(profile.adviceSlots) || 0));
+    const day = session && typeof session.today === 'function' ? session.today() : '';
+    const fed = profile.fed && day && profile.fed[heroId] === day ? 1 : 0;
+    let bonus = 0;
+    if (tutorial && typeof tutorial.fightOptions === 'function') {
+      const opts = tutorial.fightOptions();
+      const value = opts && Number(opts.adviceBonus);
+      if (Number.isFinite(value) && value > 0) bonus = Math.trunc(value);
+    }
+    return Math.max(0, base + slots + fed + bonus);
+  }
+
+  function openingIdea(opening) {
+    if (!opening) return null;
+    const map = C.AtlasData && C.AtlasData.IDEA ? C.AtlasData.IDEA : null;
+    const idea = map ? map[opening.id] : null;
+    return idea && typeof idea === 'object' ? idea : null;
+  }
+
+  function openingBriefLine(opening, idea, ctx) {
+    const corpus = opening ? faceoffBriefLine('opening', ctx) : null;
+    const base = corpus ? (corpus.clean || String(corpus.text || '').replace(/\+/g, '')) : '';
+    const fallback = opening
+      ? 'Любимый дебют: ' + opening.name + (opening.nickname ? ' — ' + opening.nickname : '') + '.'
+      : 'Любимый дебют пока неизвестен.';
+    const ideaText = idea && idea.full ? ' ' + idea.full : '';
+    const demoId = opening ? 'host_opening_demo_' + opening.id : 'host_opening_demo_0';
+    return briefCustomLine(demoId, 'Молотуша', 'host', (base || fallback) + ideaText);
+  }
+
+  function demoLineText(san, ply) {
+    const moves = Array.isArray(san) ? san.slice(0, Math.max(0, Math.min(san.length, Number(ply) || 0))) : [];
+    let out = '';
+    for (let i = 0; i < moves.length; i += 1) {
+      if (i % 2 === 0) out += (out ? ' ' : '') + (i / 2 + 1) + '. ' + moves[i];
+      else out += ' ' + moves[i];
+    }
+    return out;
+  }
+
+  function startOpeningDemo(boss, opening, main) {
+    const box = $('faceoff-demo');
+    if (!box || !opening) return;
+    const san = Array.isArray(main && main.moves) ? main.moves.slice(0, 12) : [];
+    const idea = openingIdea(opening);
+    box.innerHTML =
+      '<div class="faceoff-demo-board" id="faceoff-demo-board"></div>' +
+      '<div class="faceoff-demo-info">' +
+        '<h3 class="faceoff-demo-title">Любимый дебют: ' + escHtml(opening.name) + '</h3>' +
+        (main && main.name ? '<p class="faceoff-demo-branch">' + escHtml(main.name) + '</p>' : '') +
+        '<p class="faceoff-demo-moves" id="faceoff-demo-moves"></p>' +
+        (idea && idea.full ? '<p class="faceoff-demo-idea"><b>Идея</b>' + escHtml(idea.full) + '</p>' : '') +
+      '</div>';
+    const Board = C.ReplayBoard;
+    if (!Board || !san.length) return;
+    const built = Board.positions(C.Chess, san);
+    let ply = 0;
+    const paint = () => {
+      const boardBox = $('faceoff-demo-board');
+      const movesBox = $('faceoff-demo-moves');
+      const index = Math.max(0, Math.min(ply, built.list.length - 1));
+      const position = built.list[index] || built.list[0];
+      if (boardBox && position) {
+        const last = index > 0 && built.list[index]
+          ? { from: built.list[index].from, to: built.list[index].to } : null;
+        const moveText = demoLineText(san, index);
+        const label = opening.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
+        boardBox.innerHTML = Board.html({
+          board: position.board, orientation: boss.color, last: last, label: label, size: 'md', coords: true
+        });
+      }
+      if (movesBox) movesBox.textContent = demoLineText(san, ply) || 'Начало партии';
+    };
+    paint();
+    const tick = () => {
+      if (ply >= san.length) return;
+      ply += 1;
+      paint();
+      if (ply < san.length) briefLater(700, tick);
+    };
+    briefLater(700, tick);
+  }
+
+  function briefStep(step) {
+    const token = briefToken;
+    const started = Date.now();
+    showFaceoffStage(step.stage);
+    if (typeof step.prepare === 'function') step.prepare();
+    const estimate = estimateSpeechMs(step.line);
+    const minMs = Number(step.minMs) || 1400;
+    let done = false;
+    let fallbackId = null;
+    const goNext = () => {
+      if (typeof step.after === 'function') step.after();
+      if (step.next) step.next();
+    };
+    const finishSpeech = () => {
+      if (done || token !== briefToken) return;
+      done = true;
+      if (fallbackId) {
+        clearTimeout(fallbackId);
+        briefTimers = briefTimers.filter(item => item !== fallbackId);
+        fallbackId = null;
+      }
+      const elapsed = Date.now() - started;
+      const wait = Math.max(0, minMs - elapsed) + BRIEF_PAUSE_MS;
+      briefLater(wait, () => { if (token === briefToken) goNext(); });
+    };
+    const mode = showFaceoffLine(step.line, finishSpeech);
+    const spoken = mode === 'synth' || mode === 'voice' || mode === 'speak';
+    if (spoken) {
+      fallbackId = setTimeout(() => {
+        if (done || token !== briefToken) return;
+        done = true;
+        briefTimers = briefTimers.filter(item => item !== fallbackId);
+        fallbackId = null;
+        const elapsed = Date.now() - started;
+        const wait = Math.max(0, Math.max(minMs, estimate + BRIEF_FALLBACK_MS) - elapsed) + BRIEF_PAUSE_MS;
+        briefLater(wait, () => { if (token === briefToken) goNext(); });
+      }, estimate + BRIEF_FALLBACK_MS);
+      briefTimers.push(fallbackId);
+    } else {
+      briefLater(estimate + BRIEF_PAUSE_MS, () => { if (token === briefToken) goNext(); });
+    }
+  }
+
   function startFaceoffBrief() {
     const boss = selectedSlot;
     const screen = $('faceoff');
@@ -613,37 +980,43 @@
     const token = briefToken;
     const hero = currentHero();
     const opening = C.Openings.lines.find(line => line.id === boss.openingId) || null;
+    const main = openingMainBranch(opening);
+    const idea = openingIdea(opening);
     const ctx = Object.assign(dialogCtx({}), {
       bossId: boss.speciesId, pair: boss.pair, heroId: hero.id, friendId: hero.id,
       temper: boss.temper, vsTemper: boss.temper, openingId: boss.openingId,
       tier: boss.tier, seed: 'brief-' + boss.id, session: 'brief-' + boss.id, ply: 0
     });
     if (dialogue) { try { dialogue.hide(); } catch (error) { /* старый субтитр не мешает */ } }
-    showFaceoffStage('cheer');
     let cheer = faceoffBriefLine('cheer', ctx);
     if (!cheer || cheer.id === 'host_mk_power') {
-      cheer = briefCustomLine('brief_cheer', 'Молотуша', 'host', 'Вперёд, ' + hero.name + '! Ты справишься!');
+      cheer = briefCustomLine('brief_cheer_hero_' + hero.id, 'Молотуша', 'host', 'Вперёд, ' + hero.name + '! Ты справишься!');
     }
-    showFaceoffLine(cheer);
-    briefLater(BRIEF_STEP_MS, () => {
-      showFaceoffStage('enemy');
-      const line = faceoffBriefLine('faceoff', ctx) || briefCustomLine('brief_enemy', boss.name, 'foe-' + boss.speciesId, boss.name + ' выходит на бой!');
-      showFaceoffLine(line);
-    });
-    briefLater(BRIEF_STEP_MS * 2, () => {
-      showFaceoffStage('brief');
-      showFaceoffLine(briefCustomLine('brief_about', 'Молотуша', 'host',
-        'Знакомься: ' + boss.name + '. Характер — ' + boss.temper + '.'));
-    });
-    briefLater(BRIEF_STEP_MS * 3, () => {
-      showFaceoffStage('opening');
-      const fallback = opening
-        ? 'Любимый дебют: ' + opening.name + (opening.nickname ? ' — ' + opening.nickname + '.' : '.')
-        : 'Любимый дебют пока неизвестен.';
-      const line = (opening ? faceoffBriefLine('opening', ctx) : null) || briefCustomLine('brief_opening', 'Молотуша', 'host', fallback);
-      showFaceoffLine(line);
-    });
-    briefLater(BRIEF_STEP_MS * 4, () => { if (token === briefToken) showFaceoffStage('ready'); });
+    const enemy = faceoffBriefLine('faceoff', ctx) || briefCustomLine('brief_enemy_' + boss.id, boss.name, 'foe-' + boss.speciesId, boss.name + ' выходит на бой!');
+    const about = briefCustomLine('brief_about_' + boss.id, 'Молотуша', 'host',
+      'Знакомься: ' + boss.name + '. Характер — ' + boss.temper + '.');
+    const hintCount = plannedAdviceLimit();
+    const hints = briefCustomLine('brief_hints_' + hintCount, 'Молотуша', 'host',
+      'Друзья дадут тебе ' + hintCount + ' ' + hintWord(hintCount) + '.');
+    const openingLine = openingBriefLine(opening, idea, ctx);
+    const steps = [
+      { stage: 'cheer', line: cheer, minMs: 1700 },
+      { stage: 'enemy', line: enemy, minMs: 2100 },
+      { stage: 'brief', line: about, minMs: 2400 },
+      { stage: 'brief', line: hints, minMs: 1600 },
+      {
+        stage: 'opening', line: openingLine, minMs: Math.max(3600, main.moves.length * 700 + 900),
+        prepare: () => startOpeningDemo(boss, opening, main)
+      }
+    ];
+    const run = index => {
+      if (token !== briefToken) return;
+      if (index >= steps.length) { showFaceoffStage('ready'); return; }
+      const step = Object.assign({}, steps[index]);
+      step.next = () => run(index + 1);
+      briefStep(step);
+    };
+    run(0);
   }
 
   function finishFaceoffBrief() {
@@ -830,6 +1203,7 @@
   events.on('screenChanged', info => {
     if (!info) return;
     if (info.from === 'result') session.leaveResult();
+    if (info.name !== 'game' && info.name !== 'result') clearSpeechQueue();
     if (info.name === 'base') session.openDailyChest();
     if (info.name === 'base' || info.name === 'game') applyBackdrop(info.name);
     if (dialogue) {
@@ -918,8 +1292,10 @@
     p.settings.voice = !p.settings.voice;
     saveProfile(p);
     setNote('voice-note', '');
-    if (p.settings.voice) speak('Привет! Я Молотуша.');
-    else synth.cancel();
+    if (p.settings.voice) {
+      speak('Привет! Я Молотуша.');
+      ensureVoicePack();
+    } else synth.cancel();
   });
 
   $('set-sound').addEventListener('click', () => {
@@ -1042,13 +1418,15 @@
   }
   wireAudio(events, audio);
 
-  function speak(text) {
+  function speak(text, force) {
     if (!synth || !Utterance || !text || !loadProfile().settings.voice) return;
+    if (!force && !rememberPhrase(text)) return;
     try {
       synth.cancel();
       const speech = new Utterance(text);
       speech.lang = 'ru-RU';
-      speech.rate = 1;
+      if (dialogue && typeof dialogue.tuneSpeech === 'function') dialogue.tuneSpeech(speech, 'host', 1, 1);
+      else { speech.rate = 1; speech.pitch = 1; }
       synth.speak(speech);
     } catch (error) { /* голос не должен ломать игру */ }
   }
@@ -1096,6 +1474,8 @@
     moveSignal = false;
     lastName = null;
     nameShownThisGame = false;
+    outOfBookSaid = false;
+    lastPhraseKey = '';
     hideNameBadge();
     pendingCapture = null;
     clearCaptureFlash();
@@ -1132,7 +1512,11 @@
   // Работа 4F-2 (E): реплики корпуса на события боя (маппинг kind → id — в e-report.md).
   events.on('faceoff', () => { say('faceoff'); });
   events.on('confused', () => { say('confused'); say('caprice'); });
-  events.on('outOfBook', () => { say('outOfBook'); });
+  events.on('outOfBook', () => {
+    if (outOfBookSaid) return;
+    outOfBookSaid = true;
+    say('outOfBook');
+  });
   events.on('undoUsed', () => { say('undoUsed'); });
   events.on('adviceUsed', info => { say('adviceUsed', { source: info && info.source ? String(info.source) : 'friend' }); });
   events.on('equalExchange', () => { say('equalExchange'); });
@@ -1192,17 +1576,37 @@
     badge.textContent = '';
   }
 
+  function announceOpeningName(name) {
+    if (!dialogue || !name) return;
+    const settings = loadProfile().settings || {};
+    if (settings.sound === false) return;
+    const text = 'Новое имя в книге: ' + name + '!';
+    const line = {
+      id: 'dynamic_name_opening', kind: 'name_opening', role: 'host',
+      speaker: 'Молотуша', voice: 'host', text: text, clean: text
+    };
+    if (!rememberPhrase(line)) return;
+    try { dialogue.show(line); } catch (error) { /* субтитр не ломает бой */ }
+    if (settings.voice) {
+      try { dialogue.cancelSpeech(); dialogue.speakLine(line); } catch (error) { /* голос не ломает бой */ }
+    }
+    lastSayAt = Date.now();
+    try { session.recordDialogue(line); } catch (error) { /* запись реплики необязательна */ }
+  }
+
   function showNameBadge(hit) {
     const badge = $('name-badge');
+    const name = hit && typeof hit.name === 'string' ? hit.name : '';
     if (!badge) return;
-    badge.textContent = 'Новое имя!';
-    badge.setAttribute('aria-label', 'Новое название: ' + hit.name);
-    badge.title = hit.name;
+    badge.textContent = name || 'Новое имя!';
+    badge.setAttribute('aria-label', 'Новое название: ' + name);
+    badge.title = name;
     badge.hidden = false;
     if (nameBadgeTimer) root.clearTimeout(nameBadgeTimer);
-    nameBadgeTimer = root.setTimeout(() => { nameBadgeTimer = 0; if (badge && !badge.hidden) hideNameBadge(); }, 2600);
-    // Работа 4F-2 (E): Молотуша комментирует новое имя — модуль сам ограничивает частоту (раз за партию).
-    say('name_opening');
+    nameBadgeTimer = root.setTimeout(() => { nameBadgeTimer = 0; if (badge && !badge.hidden) hideNameBadge(); }, 4200);
+    // Молотуша называет вслух именно тот дебют, который получился у игрока (раз за партию).
+    if (name) announceOpeningName(name);
+    else say('name_opening');
   }
 
   function recognizeName(state) {
@@ -1223,6 +1627,81 @@
   events.on('mate', collectGameNames);
   events.on('draw', collectGameNames);
 
+  // --- полный экран (планшет/телефон) ---
+  const fsButtons = Array.from(doc.querySelectorAll('[data-fs-toggle]'));
+  let pseudoFs = false;
+
+  function fsElement() { return doc.documentElement; }
+
+  function fsNative() {
+    return doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement || null;
+  }
+
+  function fsSupported() {
+    const el = fsElement();
+    return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || el.mozRequestFullScreen));
+  }
+
+  function enterFullscreen() {
+    const el = fsElement();
+    const fn = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || el.mozRequestFullScreen);
+    if (!fn) return false;
+    try {
+      const result = fn.call(el);
+      if (result && typeof result.catch === 'function') result.catch(function() { /* браузер не разрешил */ });
+    } catch (error) { /* полный экран не обязателен */ }
+    return true;
+  }
+
+  function exitFullscreen() {
+    const fn = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen || doc.mozCancelFullScreen;
+    if (!fn) return false;
+    try {
+      const result = fn.call(doc);
+      if (result && typeof result.catch === 'function') result.catch(function() {});
+    } catch (error) { /* уже вышли */ }
+    return true;
+  }
+
+  function syncFullscreenButtons() {
+    const on = !!fsNative() || pseudoFs;
+    const label = on ? 'Свернуть с полного экрана' : 'Развернуть на весь экран';
+    for (const button of fsButtons) {
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const use = button.querySelector ? button.querySelector('use') : null;
+      if (use) use.setAttribute('href', on ? '#i-collapse' : '#i-expand');
+      button.hidden = false;
+    }
+  }
+
+  function toggleFullscreen() {
+    if (fsNative()) { exitFullscreen(); return; }
+    if (pseudoFs) {
+      pseudoFs = false;
+      const app = doc.querySelector ? doc.querySelector('.app') : null;
+      if (app && app.classList) app.classList.remove('pseudo-fs');
+      syncFullscreenButtons();
+      return;
+    }
+    if (fsSupported() && enterFullscreen()) return;
+    // Запасной режим для браузеров без Fullscreen API (например, iPhone): игра на весь экран страницы.
+    pseudoFs = true;
+    const app = doc.querySelector ? doc.querySelector('.app') : null;
+    if (app && app.classList) app.classList.add('pseudo-fs');
+    syncFullscreenButtons();
+  }
+
+  if (fsButtons.length) {
+    for (const button of fsButtons) {
+      button.addEventListener('click', toggleFullscreen);
+    }
+    doc.addEventListener('fullscreenchange', syncFullscreenButtons);
+    doc.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+    syncFullscreenButtons();
+  }
+
   // --- запуск ---
 
   const startSettings = loadProfile().settings || {};
@@ -1230,6 +1709,7 @@
   audio.setVolume(startSettings.volume === undefined ? 1 : startSettings.volume);
   renderProfile();
   applyBackdrop('base');
+  initVoicePack();
   events.emit('walletChanged', { coins: loadProfile().coins });
   session.openDailyChest();
   tutorial.start();

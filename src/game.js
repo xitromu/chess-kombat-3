@@ -120,7 +120,7 @@
         phase: 'playing', result: null, busy: false, stuck: false, viewPly: 0, hint: null,
         engineSource: '', lastMove: null, keepText: null,
         favoritePlies: 0, inBook: true, deviated: false, adviceSource: '', deviationAnnounced: false,
-        exchangeAnnounced: false, exchangePending: null
+        bookExited: false, exchangeAnnounced: false, exchangePending: null
       };
       this.refresh();
       this.events.emit('faceoff', { boss, tier });
@@ -316,7 +316,10 @@
           if (move) s.engineSource = 'book';
         }
         if (!move) {
-          this.events.emit('outOfBook', { ply: s.san.length });
+          if (!s.bookExited) {
+            s.bookExited = true;
+            this.events.emit('outOfBook', { ply: s.san.length });
+          }
           const result = await this.engine.go(s.chess.fen(), { tier: s.tier, seed: s.seed + s.san.length, missMultiplier: this.Openings.confusion(s).missMultiplier, legalMoves: s.chess.moves().map(move => move.uci) });
           if (generation !== this.generation) return;
           move = s.chess.move(result.move); s.engineSource = result.source;

@@ -12,6 +12,8 @@
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
     <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 6.5a2 2 0 1 1 2-2c0 1.2-2 1.6-2 3"/><path d="M12 7.5 3.5 16.5a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8L12 7.5Z"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 9h14l-1.2 10.5H6.2L5 9Z"/><path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h3M12 12h8M4 17h11M20 17h0"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="9.5" cy="12" r="2.3"/><circle cx="17.5" cy="17" r="2.3"/></symbol>
@@ -87,6 +89,7 @@
     <h1 class="title" id="screen-title" tabindex="-1">Дом друзей</h1>
     <div class="topbar-right">
       <div class="wallet" id="wallet" data-wallet aria-live="polite" aria-label="Монетки"><svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg><output data-wallet-count>0</output></div>
+      <button class="btn round fs-btn" id="fs-toggle" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       <button class="btn round" id="nav-settings" type="button" aria-label="Настройки"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
   </header>
@@ -215,6 +218,7 @@
           <button class="btn round" id="zone-exit" type="button" aria-label="Назад к разделам"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
           <span class="turn-chip" id="zone-task-title"></span>
           <span class="pill" id="zone-attempts">Попытка 1</span>
+          <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         </div>
         <div class="board-frame"><div id="zone-board" class="board" role="group" aria-label="Доска задачи"></div></div>
         <div class="zone-side">
@@ -302,6 +306,7 @@
         <p class="faceoff-opening-note" id="faceoff-opening-note"></p>
         <div class="result-stars" id="faceoff-stars" role="img" aria-label="Звёзды: 0 из 3"></div>
       </div>
+      <div class="faceoff-demo" id="faceoff-demo" hidden></div>
       <div class="faceoff-brief" id="faceoff-brief" role="status" aria-live="polite" hidden>
         <b class="faceoff-brief-speaker" id="faceoff-brief-speaker"></b>
         <span class="faceoff-brief-text" id="faceoff-brief-text"></span>
@@ -320,6 +325,7 @@
       <div class="game-side">
         <div class="arena-bar">
           <button class="btn round small" id="game-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="btn round small fs-btn" id="game-fs" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
           <div class="bar-mid">
             <span class="turn-chip" id="turn">Готов к бою?</span>
             <!-- Работа 4F-2 (4G): именная арена яруса — текст из корпуса host_arena_N -->
@@ -444,6 +450,7 @@
       <div class="atlas-head">
         <h2 tabindex="-1" data-focus>Атлас начал</h2>
         <span class="pill" id="atlas-count" role="img" aria-label="Дебютов"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="atlas-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <div class="atlas-cards" id="atlas-cards" role="group" aria-label="Карточки дебютов"></div>
@@ -496,6 +503,7 @@
       <div class="replay-head">
         <h2 tabindex="-1" data-focus id="replay-title">Промотка</h2>
         <span class="pill" id="replay-plies" role="img" aria-label="Полуход"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="replay-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note replay-denied" id="replay-denied" role="status" aria-live="polite" hidden>Удерживай замок</p>
@@ -526,6 +534,7 @@
       <div class="analysis-head" id="analysis-head">
         <h2 tabindex="-1" data-focus id="analysis-title">Разбор партии</h2>
         <span class="pill" id="analysis-count" role="img" aria-label="Ходов"></span>
+        <button class="btn tiny fs-btn fs-inline" data-fs-toggle type="button" aria-label="Развернуть на весь экран" hidden><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
         <button class="btn round" id="analysis-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note" id="analysis-status" role="status" aria-live="polite"></p>
