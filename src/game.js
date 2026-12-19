@@ -301,6 +301,45 @@
       if (!this.finishIfOver()) this.reply();
       return true;
     }
+    // Случайный промах босса не должен просто так отдавать фигуру: из легальных ходов
+    // оставляем те, после которых соперник не забирает материал даром (без размена).
+    safeMissMoves(chess, legal) {
+      if (!chess || !Array.isArray(legal) || legal.length < 2) return legal;
+      const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+      const fen = chess.fen();
+      const safe = [];
+      for (const uci of legal) {
+        let probe = null;
+        try {
+          probe = new this.Chess(fen);
+          if (!probe.move(uci)) continue;
+        } catch (error) { continue; }
+        let worstLoss = 0;
+        let replies = [];
+        try { replies = probe.moves(); } catch (error) { replies = []; }
+        for (const reply of replies) {
+          const hit = probe.move(reply.uci);
+          if (!hit) continue;
+          if (hit.captured) {
+            const gain = VALUES[hit.captured] || 0;
+            let recapture = 0;
+            let answers = [];
+            try { answers = probe.moves(); } catch (error) { answers = []; }
+            for (const answer of answers) {
+              const back = probe.move(answer.uci);
+              if (back && back.captured) recapture = Math.max(recapture, VALUES[back.captured] || 0);
+              if (back) probe.undo();
+            }
+            const loss = gain - recapture;
+            if (loss > worstLoss) worstLoss = loss;
+          }
+          probe.undo();
+        }
+        if (worstLoss <= 1) safe.push(uci);
+      }
+      return safe.length ? safe : legal;
+    }
+
     async reply() {
       const s = this.state;
       const generation = this.generation;
@@ -320,7 +359,13 @@
             s.bookExited = true;
             this.events.emit('outOfBook', { ply: s.san.length });
           }
-          const result = await this.engine.go(s.chess.fen(), { tier: s.tier, seed: s.seed + s.san.length, missMultiplier: this.Openings.confusion(s).missMultiplier, legalMoves: s.chess.moves().map(move => move.uci) });
+          const legalMoves = s.chess.moves().map(move => move.uci);
+          const result = await this.engine.go(s.chess.fen(), {
+            tier: s.tier, seed: s.seed + s.san.length,
+            missMultiplier: this.Openings.confusion(s).missMultiplier,
+            legalMoves: legalMoves,
+            missPicker: legal => this.safeMissMoves(s.chess, legal)
+          });
           if (generation !== this.generation) return;
           move = s.chess.move(result.move); s.engineSource = result.source;
           if (!move) throw new Error('Нет хода босса.');

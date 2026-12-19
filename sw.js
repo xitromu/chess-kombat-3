@@ -1,6 +1,6 @@
 /* Волшебные шахматы 3 — офлайн (работа 5A). Версия кэша привязана к сборке. */
 'use strict';
-const CACHE = 'ck3-app-ebcdd877cd5c';
+const CACHE = 'ck3-app-5ae604be5654';
 const APP = new URL('index.html', self.location).href;
 const OFFLINE_HTML = '<!doctype html><meta charset="utf-8"><title>Волшебные шахматы</title>'
   + '<p style="font:16px/1.5 sans-serif;padding:24px">Нужен интернет для первой загрузки — дальше игра работает офлайн.</p>';

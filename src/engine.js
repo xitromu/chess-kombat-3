@@ -2,11 +2,11 @@
   'use strict';
   const LEVELS = Object.freeze([
     null,
-    Object.freeze({ skill: 3, depth: 4, miss: 0.45 }),
-    Object.freeze({ skill: 8, depth: 6, miss: 0.25 }),
-    Object.freeze({ skill: 12, depth: 8, miss: 0.12 }),
-    Object.freeze({ skill: 16, depth: 11, miss: 0.05 }),
-    Object.freeze({ skill: 20, depth: 14, miss: 0 })
+    Object.freeze({ skill: 5, depth: 6, miss: 0.10 }),
+    Object.freeze({ skill: 10, depth: 8, miss: 0.06 }),
+    Object.freeze({ skill: 14, depth: 10, miss: 0.03 }),
+    Object.freeze({ skill: 18, depth: 13, miss: 0.01 }),
+    Object.freeze({ skill: 20, depth: 15, miss: 0 })
   ]);
   const STOP_AT = 4500;
   const HARD_AT = 4600;
@@ -191,8 +191,18 @@
       // до движка, поэтому промах его не ломает — он только для ходов вне книги.
       if (job.params.miss && legal.length) {
         const seed = (Number(job.opts.seed) || 0) * 7919 + legal.length + (Number(job.opts.missMultiplier) || 1) * 104729;
-        const index = Math.floor(random(seed) * legal.length) % legal.length;
-        finish({ move: legal[index], depth: 0, cp: null, mate: null, source: 'miss' });
+        let pool = legal;
+        if (typeof job.opts.missPicker === 'function') {
+          try {
+            const picked = job.opts.missPicker(legal);
+            if (Array.isArray(picked)) {
+              const safe = picked.filter(move => legal.includes(move));
+              if (safe.length) pool = safe;
+            }
+          } catch (error) { /* запасной пул — все легальные ходы */ }
+        }
+        const index = Math.floor(random(seed) * pool.length) % pool.length;
+        finish({ move: pool[index], depth: 0, cp: null, mate: null, source: 'miss' });
         return;
       }
       if (!analysis && age >= stopAt) { finish(null); return; }

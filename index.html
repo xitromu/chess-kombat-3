@@ -11296,11 +11296,11 @@ img.token{object-fit:contain}
   'use strict';
   const LEVELS = Object.freeze([
     null,
-    Object.freeze({ skill: 3, depth: 4, miss: 0.45 }),
-    Object.freeze({ skill: 8, depth: 6, miss: 0.25 }),
-    Object.freeze({ skill: 12, depth: 8, miss: 0.12 }),
-    Object.freeze({ skill: 16, depth: 11, miss: 0.05 }),
-    Object.freeze({ skill: 20, depth: 14, miss: 0 })
+    Object.freeze({ skill: 5, depth: 6, miss: 0.10 }),
+    Object.freeze({ skill: 10, depth: 8, miss: 0.06 }),
+    Object.freeze({ skill: 14, depth: 10, miss: 0.03 }),
+    Object.freeze({ skill: 18, depth: 13, miss: 0.01 }),
+    Object.freeze({ skill: 20, depth: 15, miss: 0 })
   ]);
   const STOP_AT = 4500;
   const HARD_AT = 4600;
@@ -11485,8 +11485,18 @@ img.token{object-fit:contain}
       // до движка, поэтому промах его не ломает — он только для ходов вне книги.
       if (job.params.miss && legal.length) {
         const seed = (Number(job.opts.seed) || 0) * 7919 + legal.length + (Number(job.opts.missMultiplier) || 1) * 104729;
-        const index = Math.floor(random(seed) * legal.length) % legal.length;
-        finish({ move: legal[index], depth: 0, cp: null, mate: null, source: 'miss' });
+        let pool = legal;
+        if (typeof job.opts.missPicker === 'function') {
+          try {
+            const picked = job.opts.missPicker(legal);
+            if (Array.isArray(picked)) {
+              const safe = picked.filter(move => legal.includes(move));
+              if (safe.length) pool = safe;
+            }
+          } catch (error) { /* запасной пул — все легальные ходы */ }
+        }
+        const index = Math.floor(random(seed) * pool.length) % pool.length;
+        finish({ move: pool[index], depth: 0, cp: null, mate: null, source: 'miss' });
         return;
       }
       if (!analysis && age >= stopAt) { finish(null); return; }
@@ -13467,6 +13477,45 @@ img.token{object-fit:contain}
       if (!this.finishIfOver()) this.reply();
       return true;
     }
+    // Случайный промах босса не должен просто так отдавать фигуру: из легальных ходов
+    // оставляем те, после которых соперник не забирает материал даром (без размена).
+    safeMissMoves(chess, legal) {
+      if (!chess || !Array.isArray(legal) || legal.length < 2) return legal;
+      const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+      const fen = chess.fen();
+      const safe = [];
+      for (const uci of legal) {
+        let probe = null;
+        try {
+          probe = new this.Chess(fen);
+          if (!probe.move(uci)) continue;
+        } catch (error) { continue; }
+        let worstLoss = 0;
+        let replies = [];
+        try { replies = probe.moves(); } catch (error) { replies = []; }
+        for (const reply of replies) {
+          const hit = probe.move(reply.uci);
+          if (!hit) continue;
+          if (hit.captured) {
+            const gain = VALUES[hit.captured] || 0;
+            let recapture = 0;
+            let answers = [];
+            try { answers = probe.moves(); } catch (error) { answers = []; }
+            for (const answer of answers) {
+              const back = probe.move(answer.uci);
+              if (back && back.captured) recapture = Math.max(recapture, VALUES[back.captured] || 0);
+              if (back) probe.undo();
+            }
+            const loss = gain - recapture;
+            if (loss > worstLoss) worstLoss = loss;
+          }
+          probe.undo();
+        }
+        if (worstLoss <= 1) safe.push(uci);
+      }
+      return safe.length ? safe : legal;
+    }
+
     async reply() {
       const s = this.state;
       const generation = this.generation;
@@ -13486,7 +13535,13 @@ img.token{object-fit:contain}
             s.bookExited = true;
             this.events.emit('outOfBook', { ply: s.san.length });
           }
-          const result = await this.engine.go(s.chess.fen(), { tier: s.tier, seed: s.seed + s.san.length, missMultiplier: this.Openings.confusion(s).missMultiplier, legalMoves: s.chess.moves().map(move => move.uci) });
+          const legalMoves = s.chess.moves().map(move => move.uci);
+          const result = await this.engine.go(s.chess.fen(), {
+            tier: s.tier, seed: s.seed + s.san.length,
+            missMultiplier: this.Openings.confusion(s).missMultiplier,
+            legalMoves: legalMoves,
+            missPicker: legal => this.safeMissMoves(s.chess, legal)
+          });
           if (generation !== this.generation) return;
           move = s.chess.move(result.move); s.engineSource = result.source;
           if (!move) throw new Error('Нет хода босса.');
