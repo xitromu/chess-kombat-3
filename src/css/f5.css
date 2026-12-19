@@ -54,6 +54,32 @@
   background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
 .analysis-soft-hint{font-size:14px;text-align:center;color:var(--ink-soft)}
 .analysis-soft-hint:empty{display:none}
+/* Хронология партии: график по ходам и понятная история «что когда случилось». */
+.analysis-timeline-slot:empty{display:none}
+.analysis-timeline{display:grid;gap:10px;padding:12px 14px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+.analysis-timeline-title{font-family:var(--font-display);font-size:18px;text-align:center}
+.analysis-timeline-chart{display:grid;gap:4px;min-width:0}
+.analysis-timeline-track{display:flex;align-items:flex-end;gap:3px;min-height:72px;overflow-x:auto;padding:4px 2px 0;border-bottom:2px solid #1d2b3a33}
+.analysis-timeline-col{flex:1 0 12px;max-width:22px;height:68px;display:flex;align-items:flex-end;justify-content:center}
+.analysis-timeline-dot{width:100%;min-height:8px;padding:0;border:2px solid var(--ink);border-radius:6px 6px 2px 2px;cursor:pointer;background:var(--sun);transition:transform .08s,background-color .12s}
+.analysis-timeline-dot:hover{transform:scaleY(1.05)}
+.analysis-timeline-dot:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.analysis-timeline-dot.tone-good{background:var(--leaf)}
+.analysis-timeline-dot.tone-bad{background:var(--coral)}
+.analysis-timeline-dot.tone-even{background:var(--sun)}
+.analysis-timeline-axis{display:flex;justify-content:space-between;padding:0 2px;font-size:12px;color:var(--ink-soft)}
+.analysis-timeline-list{display:grid;gap:6px;margin:0;padding:0;list-style:none;max-height:150px;overflow:auto}
+.analysis-timeline-step{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;font:inherit;font-size:14px;color:var(--ink);text-align:left;background:var(--paper);border:2px solid var(--ink);border-radius:14px;cursor:pointer}
+.analysis-timeline-step:hover{background:#fff3d0}
+.analysis-timeline-step:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.analysis-timeline-step.tone-good{border-left:8px solid var(--leaf)}
+.analysis-timeline-step.tone-bad{border-left:8px solid var(--coral)}
+.analysis-timeline-step.tone-even{border-left:8px solid var(--sun)}
+.analysis-timeline-move{font-family:var(--font-display);font-size:15px;white-space:nowrap}
+.analysis-timeline-state{flex:1 1 auto;min-width:0;overflow-wrap:break-word}
+.analysis-timeline-trend{flex:none;padding:2px 8px;border-radius:10px;background:var(--card);border:2px solid var(--ink);font-family:var(--font-display);font-size:12px;white-space:nowrap}
+.analysis-timeline-step.trend-up .analysis-timeline-trend{color:var(--leaf-deep)}
+.analysis-timeline-step.trend-down .analysis-timeline-trend{color:var(--coral-deep)}
 /* Сундук-секрет. */
 .analysis-secret{display:grid;gap:8px;padding:12px 14px;background:#fff3c4;border:var(--outline) solid var(--ink);
   border-radius:18px;box-shadow:0 5px 0 var(--ink)}
@@ -104,6 +130,10 @@
 @media(max-width:560px){
   .analysis-head h2{font-size:20px}
   .analysis-kid-title{font-size:16px}
+  .analysis-timeline{padding:10px 12px}
+  .analysis-timeline-title{font-size:16px}
+  .analysis-timeline-step{gap:6px;font-size:13px}
+  .analysis-timeline-list{max-height:140px}
   .analysis-cards{grid-template-columns:minmax(0,1fr);gap:8px}
   .analysis-card{min-height:58px;padding:8px 10px}
   .analysis-card .icon{width:26px;height:26px}

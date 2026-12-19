@@ -203,12 +203,13 @@
     itemHtml(item) {
       const aria = item.name + (item.eco ? ' (' + item.eco + ')' : '') +
         (item.owned ? ', ' + TEXT.open : ', ' + TEXT.locked);
+      const hint = item.owned ? item.name : 'Откроется в бою';
       return '<button class="sticker' + (item.owned ? ' is-owned' : ' is-locked') + '" type="button"' +
         ' data-sticker="' + this.escape(item.name) + '" data-owned="' + (item.owned ? '1' : '0') + '"' +
-        ' aria-label="' + this.escape(aria) + '">' +
+        ' title="' + this.escape(hint) + '" aria-label="' + this.escape(aria) + '">' +
         '<span class="sticker-face">' + (item.owned ? this.artHtml(item) : '<b class="sticker-mark" aria-hidden="true">?</b>') +
         '</span>' +
-        '<span class="sticker-name">' + (item.owned ? this.escape(item.name) : TEXT.locked) + '</span>' +
+        '<span class="sticker-name">' + this.escape(item.owned ? item.name : (item.eco || '?')) + '</span>' +
         '</button>';
     }
 
@@ -232,7 +233,18 @@
         this.el.mine.setAttribute('aria-pressed', this.onlyOwned ? 'true' : 'false');
         this.el.mine.classList.toggle('is-on', this.onlyOwned);
       }
-      this.el.grid.innerHTML = shown.map(item => this.itemHtml(item)).join('');
+      const groups = new Map();
+      for (const item of shown) {
+        const letter = String(item.eco || '?').charAt(0) || '?';
+        if (!groups.has(letter)) groups.set(letter, []);
+        groups.get(letter).push(item);
+      }
+      let html = '';
+      for (const letter of Array.from(groups.keys()).sort()) {
+        html += '<h3 class="album-group">Группа ' + this.escape(letter) + '</h3>';
+        for (const item of groups.get(letter)) html += this.itemHtml(item);
+      }
+      this.el.grid.innerHTML = html;
       this.note(shown.length ? '' : TEXT.empty);
       return this.el.grid.innerHTML;
     }

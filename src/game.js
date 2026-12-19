@@ -50,7 +50,20 @@
   const MINI_IDS = Object.freeze(['capture2', 'castle', 'check', 'promote']);
   const MINI_TOTAL = 3;
   const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  const PIECE_WORDS = { p: 'Пешка', n: 'Конь', b: 'Слон', r: 'Ладья', q: 'Ферзь', k: 'Король' };
   const HEROES = 5;
+  function squareText(index) { return 'abcdefgh'[index % 8] + (Math.floor(index / 8) + 1); }
+  function plainMove(move) {
+    if (!move) return '';
+    const san = String(move.san || '');
+    if (/^O-O-O/.test(san)) return 'Длинная рокировка';
+    if (/^O-O/.test(san)) return 'Короткая рокировка';
+    const piece = PIECE_WORDS[String(move.piece || '').toLowerCase()] || 'Фигура';
+    let text = piece + ' ' + squareText(move.from) + ' → ' + squareText(move.to);
+    if (move.promotion) text += ' → ' + (PIECE_WORDS[String(move.promotion).toLowerCase()] || 'ферзь');
+    if (move.captured) text += ', берёт фигуру';
+    return text;
+  }
   const errorText = error => (error && error.message) || 'Движок не ответил.';
   const aborted = error => !!error && error.name === 'AbortError';
   function analysisModule() {
@@ -212,7 +225,7 @@
       try { san = this.HeroBook.next(s.san, s.heroId, s.playerColor, isLegal); } catch (error) { san = null; }
       if (!san) return null;
       const move = new this.Chess(fen).move(san);
-      return move ? { san: move.san, uci: move.uci } : null;
+      return move ? { san: move.san, uci: move.uci, plain: plainMove(move) } : null;
     }
     finishIfOver() {
       const s = this.state;
@@ -434,7 +447,7 @@
       if (book) {
         s.hint = book.uci; s.adviceSource = 'book';
         this.events.emit('adviceUsed', { source: 'book', move: book.uci });
-        this.message(BOOK_ADVICE_PREFIX + book.san);
+        this.message(BOOK_ADVICE_PREFIX + book.san + (book.plain ? ' — ' + book.plain : ''));
         this.update();
         return;
       }

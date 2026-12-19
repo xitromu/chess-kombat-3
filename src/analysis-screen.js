@@ -57,6 +57,12 @@
     lossAria: 'потеря',
     secretAria: 'Сундук с секретом',
     barAria: 'Шансы',
+    timelineTitle: 'Как шла игра',
+    timelineBetter: 'Стало лучше',
+    timelineWorse: 'Стало хуже',
+    timelineGood: 'Ты впереди',
+    timelineBad: 'Враг впереди',
+    timelineEven: 'Ровная игра',
     dash: '—'
   });
 
@@ -275,6 +281,42 @@
     return out;
   }
 
+  // Хронология партии: по точкам шансов после ходов игрока — когда было лучше, когда хуже.
+  function timelineRows(analysis, san) {
+    const source = normalize(analysis);
+    if (!source) return [];
+    const moves = Array.isArray(san) ? san : [];
+    const chances = source.chances.slice().sort((a, b) => plyOf(a.ply) - plyOf(b.ply));
+    const bestPlies = new Set(source.best.map(entry => plyOf(entry.ply)).filter(Boolean));
+    const worstPlies = new Set(source.worst.map(entry => plyOf(entry.ply)).filter(Boolean));
+    const secretPly = source.secret ? plyOf(source.secret.ply) : 0;
+    const out = [];
+    let previous = 0.5;
+    for (const entry of chances) {
+      const ply = plyOf(entry.ply);
+      if (!ply) continue;
+      const value = Number(entry.p);
+      const p = Number.isFinite(value) ? clamp(value, 0, 1) : 0.5;
+      const delta = p - previous;
+      previous = p;
+      const move = toText(moves[ply - 1], 12) || ('ход ' + ply);
+      const number = Math.floor((ply - 1) / 2) + 1;
+      const label = number + (ply % 2 ? '.' : '…') + move;
+      const tone = p >= 0.65 ? 'good' : p <= 0.35 ? 'bad' : 'even';
+      const trend = delta >= 0.08 ? 'up' : delta <= -0.08 ? 'down' : 'flat';
+      const stateText = tone === 'good' ? TEXT.timelineGood : tone === 'bad' ? TEXT.timelineBad : TEXT.timelineEven;
+      const trendText = trend === 'up' ? TEXT.timelineBetter : trend === 'down' ? TEXT.timelineWorse : '';
+      const flags = [];
+      if (bestPlies.has(ply)) flags.push('best');
+      if (worstPlies.has(ply)) flags.push('worst');
+      if (secretPly === ply) flags.push('secret');
+      const aria = 'Ход ' + label + ': ' + stateText + (trendText ? ', ' + trendText.toLowerCase() : '');
+      out.push({ ply: ply, move: move, label: label, p: p, delta: delta, tone: tone, trend: trend,
+        stateText: stateText, trendText: trendText, flags: flags, aria: aria });
+    }
+    return out;
+  }
+
   // Двухцветная шкала шансов: доля белых = p, доля чёрных = 1 − p. Чисел на экране нет (ТЗ §7 п.3).
   function barSegments(chances, options) {
     const opts = options || {};
@@ -367,6 +409,10 @@
       const tap = event => this.onCardTap(event);
       if (this.el.kid && typeof this.el.kid.addEventListener === 'function') {
         this.el.kid.addEventListener('click', tap);
+      }
+      const timelineNode = this.doc && typeof this.doc.getElementById === 'function' ? this.doc.getElementById('analysis-timeline') : null;
+      if (timelineNode && typeof timelineNode.addEventListener === 'function') {
+        timelineNode.addEventListener('click', tap);
       }
       if (this.el.secret && typeof this.el.secret.addEventListener === 'function') {
         this.el.secret.addEventListener('click', tap);
@@ -824,6 +870,33 @@
       return this.san.length ? TEXT.moves + ' ' + this.san.length : '';
     }
 
+    timelineHtml() {
+      if (this.state !== STATE.ready) return '';
+      const rows = timelineRows(this.analysis, this.san);
+      if (!rows.length) return '';
+      const chartRows = sampleList(rows, 48);
+      const chart = chartRows.map(row => {
+        const height = Math.max(10, Math.min(100, Math.round(row.p * 100)));
+        const tip = row.label + ' — ' + row.stateText + (row.trendText ? ', ' + row.trendText.toLowerCase() : '');
+        return '<span class="analysis-timeline-col"><button class="analysis-timeline-dot tone-' + row.tone + ' trend-' + row.trend +
+          '" type="button" data-ply="' + row.ply + '" style="height:' + height + '%" title="' + escape(tip) +
+          '" aria-label="' + escape(row.aria) + '"></button></span>';
+      }).join('');
+      const list = rows.map(row =>
+        '<li><button class="analysis-timeline-step tone-' + row.tone + ' trend-' + row.trend +
+        '" type="button" data-ply="' + row.ply + '" aria-label="' + escape(row.aria) + '">' +
+        '<span class="analysis-timeline-move">' + escape(row.label) + '</span>' +
+        '<span class="analysis-timeline-state">' + escape(row.stateText) + '</span>' +
+        (row.trendText ? '<span class="analysis-timeline-trend">' + escape(row.trendText) + '</span>' : '') +
+        '</button></li>').join('');
+      return '<section class="analysis-timeline" aria-label="' + escape(TEXT.timelineTitle) + '">' +
+        '<h3 class="analysis-timeline-title">' + escape(TEXT.timelineTitle) + '</h3>' +
+        '<div class="analysis-timeline-chart" role="group" aria-label="График игры по ходам">' +
+        '<div class="analysis-timeline-track">' + chart + '</div>' +
+        '<div class="analysis-timeline-axis"><span>Начало</span><span>Конец</span></div></div>' +
+        '<ol class="analysis-timeline-list">' + list + '</ol></section>';
+    }
+
     kidHtml(cards) {
       if (this.state !== STATE.ready) return '';
       if (!cards.length) {
@@ -895,6 +968,8 @@
       const rows = shown ? worstRows(this.analysis) : [];
       const segments = shown ? barSegments(this.analysis ? this.analysis.chances : [], { limit: this.barLimit }) : [];
       if (this.el.kid) this.el.kid.innerHTML = this.kidHtml(cards);
+      const timelineNode = this.doc && typeof this.doc.getElementById === 'function' ? this.doc.getElementById('analysis-timeline') : null;
+      if (timelineNode) timelineNode.innerHTML = this.timelineHtml();
       if (this.el.secret) this.el.secret.innerHTML = this.secretHtml(secret);
       if (this.el.denied) {
         this.el.denied.hidden = allowed;
@@ -926,7 +1001,8 @@
     // --- тексты для аудита ---
 
     childHtml() {
-      return [TEXT.title, this.countText(), this.statusText()].concat([
+      const timelineNode = this.doc && typeof this.doc.getElementById === 'function' ? this.doc.getElementById('analysis-timeline') : null;
+      return [TEXT.title, this.countText(), this.statusText(), timelineNode ? timelineNode.innerHTML : this.timelineHtml()].concat([
         this.el.kid ? this.el.kid.innerHTML : this.kidHtml(kidCards(this.analysis)),
         this.el.secret ? this.el.secret.innerHTML : this.secretHtml(secretCard(this.analysis)),
         this.el.stage ? this.el.stage.innerHTML : ''

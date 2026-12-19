@@ -186,7 +186,7 @@
         cell.classList.add('filled');
         cell.dataset.bossId = String(boss.id);
         cell.setAttribute('aria-label', 'Трофей: ' + boss.name);
-        cell.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.artSrc('boss-species-' + boss.speciesId)) + '">';
+        cell.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.bossArtSrc ? Model.bossArtSrc(boss) : Model.artSrc('boss-species-' + boss.speciesId)) + '">';
       } else {
         cell.setAttribute('aria-label', 'Пустое место');
       }
@@ -317,7 +317,7 @@
       const ghost = this.doc.createElement('div');
       ghost.className = 'base-drag-ghost';
       ghost.setAttribute('aria-hidden', 'true');
-      ghost.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.artSrc('boss-species-' + drag.boss.speciesId)) + '">';
+      ghost.innerHTML = '<img class="token" alt="" src="' + Model.escapeHtml(Model.bossArtSrc ? Model.bossArtSrc(drag.boss) : Model.artSrc('boss-species-' + drag.boss.speciesId)) + '">';
       (this.doc.body || this.section).append(ghost);
       drag.ghost = ghost;
       drag.lastY = null;

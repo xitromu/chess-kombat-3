@@ -69,6 +69,19 @@
     return TEXT.ply + ' ' + toInt(ply, 0, PLY_MAX, 0) + ' ' + TEXT.of + ' ' + toInt(total, 0, PLY_MAX, 0);
   }
 
+  // Человеческий заголовок вместо внутреннего id партии: «Промотка: Босс — победа».
+  function titleOf(record, C) {
+    if (!isPlain(record)) return TEXT.title;
+    if (typeof record.title === 'string' && record.title.trim()) return record.title.trim();
+    const parts = [];
+    const Bosses = C && C.Bosses;
+    const boss = record.bossId && Bosses && typeof Bosses.byId === 'function' ? Bosses.byId(Number(record.bossId)) : null;
+    if (boss && typeof boss.name === 'string' && boss.name) parts.push(boss.name);
+    const words = { win: 'победа', draw: 'ничья', loss: 'поражение' };
+    if (record.result && words[record.result]) parts.push(words[record.result]);
+    return parts.length ? TEXT.title + ': ' + parts.join(' — ') : TEXT.title;
+  }
+
   class Replay {
     constructor(options) {
       const opts = options || {};
@@ -94,7 +107,7 @@
       const find = id => (this.doc && typeof this.doc.getElementById === 'function' ? this.doc.getElementById(id) : null);
       this.el = {
         board: find('replay-board'), moves: find('replay-moves'), plies: find('replay-plies'),
-        lines: find('replay-lines'), note: find('replay-note'), title: find('replay-title'),
+        lines: find('replay-lines'), note: find('replay-note'), title: find('replay-title'), plain: find('replay-plain'),
         prev: find('replay-prev'), next: find('replay-next'), auto: find('replay-auto'),
         first: find('replay-first'), last: find('replay-last'), back: find('replay-back'),
         denied: find('replay-denied')
@@ -252,7 +265,8 @@
       const last = this.ply > 0 && this.built.list[this.ply]
         ? { from: this.built.list[this.ply].from, to: this.built.list[this.ply].to } : null;
       const moveText = Board.lineText(this.san, this.ply);
-      const label = (moveText || 'начало партии') + ', ' + Board.describe(position, { move: moveText });
+      const plain = this.ply > 0 && typeof Board.plainMove === 'function' ? Board.plainMove(this.san[this.ply - 1]) : '';
+      const label = (moveText || 'начало партии') + (plain ? ' (' + plain + ')' : '') + ', ' + Board.describe(position, { move: moveText });
       return Board.html({
         board: position.board, orientation: this.playerColor(), last: last, label: label, size: 'md', coords: true
       });
@@ -278,8 +292,10 @@
           if (!entry.san) return '<td></td>';
           // Подсвечен ход, которым сейчас закончена промотка.
           const on = entry.ply + 1 === this.ply;
+          const plain = typeof Board.plainMove === 'function' ? Board.plainMove(entry.san) : '';
           return '<td><button class="replay-move' + (on ? ' is-on' : '') + '" type="button" data-ply="' +
-            (entry.ply + 1) + '" aria-label="' + this.escape(Board.moveLabel(entry.san, entry.ply)) + '">' +
+            (entry.ply + 1) + '" aria-label="' + this.escape(Board.moveLabel(entry.san, entry.ply)) + '"' +
+            (plain ? ' title="' + this.escape(plain) + '"' : '') + '>' +
             this.escape(entry.san) + '</button></td>';
         };
         return '<tr><th scope="row">' + pair.num + '</th>' + cell(pair.white) + cell(pair.black) + '</tr>';
@@ -291,8 +307,7 @@
       if (!this.el.board && !this.el.moves) return '';
       if (!this.allowed()) return '';
       if (this.el.title && this.record) {
-        const label = this.record.title || (TEXT.title + ' ' + (this.record.id || ''));
-        this.el.title.textContent = label;
+        this.el.title.textContent = titleOf(this.record, this.C);
       }
       const markup = this.boardHtml();
       if (this.el.board) this.el.board.innerHTML = markup;
@@ -303,6 +318,11 @@
         this.el.plies.setAttribute('aria-label', text);
       }
       if (this.el.lines) this.el.lines.innerHTML = this.linesHtml();
+      if (this.el.plain) {
+        const Board = boardModule(this);
+        const plain = this.ply > 0 && Board && typeof Board.plainMove === 'function' ? Board.plainMove(this.san[this.ply - 1]) : '';
+        this.el.plain.textContent = plain ? 'Ход словами: ' + plain : '';
+      }
       const disabled = (node, on) => { if (node) node.disabled = !!on; };
       disabled(this.el.prev, this.ply <= 0);
       disabled(this.el.first, this.ply <= 0);

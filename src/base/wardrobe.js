@@ -197,13 +197,20 @@
       return buy;
     }
 
+    swatchLabel(text) {
+      const label = this.doc.createElement('span');
+      label.className = 'swatch-name';
+      label.textContent = text;
+      return label;
+    }
+
     renderSwatches(profile, hero, outfit) {
       if (!this.swatches) return;
       const fragment = this.doc.createDocumentFragment();
 
       const own = this.doc.createElement('div');
       own.className = 'swatch-box';
-      own.append(this.swatch('base', hero, null, true, !outfit.color, false, 'Свой цвет'));
+      own.append(this.swatch('base', hero, null, true, !outfit.color, false, 'Свой цвет'), this.swatchLabel('Свой'));
       fragment.append(own);
 
       for (const item of Model.heroColors(this.shop.items, hero.id)) {
@@ -212,7 +219,7 @@
         const box = this.doc.createElement('div');
         box.className = 'swatch-box';
         box.append(this.swatch(item.id, hero, item, owned, outfit.color === item.id, trying,
-          item.name + (owned ? ', куплено' : ', цена ' + item.price)));
+          item.name + (owned ? ', куплено' : ', цена ' + item.price)), this.swatchLabel(item.name));
         // Чужой цвет — примерка; кнопка «Купить · N» рядом с ним.
         if (!owned && trying) box.append(this.buyButton(item));
         fragment.append(box);

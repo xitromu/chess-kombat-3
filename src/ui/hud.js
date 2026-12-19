@@ -1,8 +1,9 @@
 (function(root) {
   'use strict';
   class HUD {
-    constructor(events, canUndo, reasonTexts, limits) {
+    constructor(events, canUndo, reasonTexts, limits, undoCost) {
       this.events = events; this.canUndo = canUndo; this.reasonTexts = reasonTexts; this.limits = limits;
+      this.undoCost = typeof undoCost === 'function' ? undoCost : null;
       this.el = id => document.getElementById(id);
       for (const [id, name] of [['advice', 'adviceRequested'], ['undo', 'undoRequested'], ['resign', 'resignRequested'], ['draw', 'drawRequested']]) this.el(id).addEventListener('click', () => events.emit(name));
       for (const [id, ply] of [['first', () => 0], ['prev', () => this.state.viewPly - 1], ['next', () => this.state.viewPly + 1], ['last', () => this.state.san.length]]) this.el(id).addEventListener('click', () => { if (this.state) events.emit('viewRequested', ply()); });
@@ -14,6 +15,8 @@
       root.addEventListener('resize', () => this.renderMoves());
       this.el('advice-count').textContent = limits.advices;
       this.el('undo-count').textContent = limits.undos;
+      const price = this.el('undo-cost');
+      if (price) price.textContent = '';
     }
     render(state) {
       this.state = state;
@@ -28,7 +31,17 @@
       // 2D: лимит советов на партию приходит из state (слоты, накормленный герой, бонус вызова).
       const adviceLimit = Number.isFinite(Number(s.adviceLimit)) ? Number(s.adviceLimit) : this.limits.advices;
       this.el('advice-count').textContent = Math.max(0, adviceLimit - s.usedAdvices);
-      this.el('undo-count').textContent = this.limits.undos - s.usedUndos;
+      const undoLeft = Math.max(0, this.limits.undos - s.usedUndos);
+      this.el('undo-count').textContent = undoLeft;
+      const undoPrice = undoLeft > 0 && this.undoCost ? Math.max(0, Math.trunc(Number(this.undoCost(s.tier, s.usedUndos)) || 0)) : 0;
+      const costNode = this.el('undo-cost');
+      if (costNode) costNode.textContent = undoPrice > 0 ? undoPrice + ' мон.' : '';
+      const undoButton = this.el('undo');
+      if (undoButton) {
+        const label = undoPrice > 0 ? 'Вернуть ход за ' + undoPrice + ' монеток, осталось ' + undoLeft : 'Возвраты закончились';
+        undoButton.setAttribute('aria-label', label);
+        undoButton.title = label;
+      }
       this.el('advice').classList.toggle('blocked', !playing || s.busy || !myTurn || reviewing || s.usedAdvices >= adviceLimit);
       this.el('undo').classList.toggle('blocked', !this.canUndo());
       this.el('draw').classList.toggle('blocked', !playing || s.busy || !myTurn || reviewing);
@@ -41,7 +54,40 @@
         this.el('result-title').textContent = { win: 'Ты победил!', loss: 'Ещё один бой?', draw: 'Ничья!' }[s.result.result];
         this.el('result-reason').textContent = this.reasonTexts[s.result.reason] || (s.result.result === 'win' ? 'Мат! Ты победил!' : 'Мат. Ещё раз?');
       }
+      this.renderMaterial(s);
       this.renderMoves();
+    }
+    renderMaterial(state) {
+      const balance = this.el('material-balance');
+      const diffEl = this.el('material-diff');
+      if (!balance || !diffEl) return;
+      const facts = Array.isArray(state.facts) ? state.facts : [];
+      const ply = Number(state.viewPly) || 0;
+      let material = state.material0 || { w: 0, b: 0 };
+      if (ply > 0) {
+        const fact = facts[Math.min(ply, facts.length) - 1];
+        if (fact && fact.material) material = fact.material;
+      }
+      const w = Math.max(0, Number(material.w) || 0);
+      const b = Math.max(0, Number(material.b) || 0);
+      const player = state.playerColor === 'b' ? 'b' : 'w';
+      const mine = player === 'w' ? w : b;
+      const foe = player === 'w' ? b : w;
+      const diff = mine - foe;
+      const total = Math.max(1, mine + foe);
+      const share = Math.max(0, Math.min(100, Math.round(mine / total * 100)));
+      const mineValue = this.el('material-mine-value');
+      const foeValue = this.el('material-foe-value');
+      const mineBar = this.el('material-mine-bar');
+      if (mineValue) mineValue.textContent = String(mine);
+      if (foeValue) foeValue.textContent = String(foe);
+      if (mineBar) mineBar.style.width = share + '%';
+      diffEl.textContent = diff === 0 ? 'Ровно' : (diff > 0 ? '+' + diff : '−' + Math.abs(diff));
+      diffEl.className = 'position-diff ' + (diff > 0 ? 'is-ahead' : diff < 0 ? 'is-behind' : 'is-even');
+      const label = 'Баланс фигур: у тебя ' + mine + ', у босса ' + foe +
+        (diff > 0 ? ', ты впереди на ' + diff : diff < 0 ? ', босс впереди на ' + Math.abs(diff) : ', поровну');
+      balance.setAttribute('aria-label', label);
+      balance.title = label;
     }
     renderMoves() {
       const s = this.state;

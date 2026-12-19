@@ -146,6 +146,32 @@
     return ply % 2 === 0 ? (Math.floor(ply / 2) + 1) + '.' + text : (Math.floor(ply / 2) + 1) + '…' + text;
   }
 
+  // Ход словами для ребёнка: «Конь на f3», «Пешка берёт d5», «Короткая рокировка».
+  function plainMove(san) {
+    const text = String(san || '').replace(/[+#!?]+$/g, '');
+    if (!text) return '';
+    if (/^O-O-O$/.test(text)) return 'Длинная рокировка';
+    if (/^O-O$/.test(text)) return 'Короткая рокировка';
+    const captured = text.indexOf('x') !== -1;
+    let piece = 'Пешка';
+    let rest = text;
+    const first = text[0];
+    if ('NBRQK'.indexOf(first) !== -1) {
+      piece = PIECE_NAMES[{ N: 'n', B: 'b', R: 'r', Q: 'q', K: 'k' }[first]];
+      rest = text.slice(1);
+    }
+    const squares = rest.match(/[a-h][1-8]/g) || [];
+    const to = squares.length ? squares[squares.length - 1] : '';
+    if (!to) return '';
+    let out = piece + (captured ? ' берёт ' : ' на ') + to;
+    const promotion = /=([QRBN])/.exec(text);
+    if (promotion) {
+      const words = { Q: 'ферзя', R: 'ладью', B: 'слона', N: 'коня' };
+      out += ', превращается в ' + (words[promotion[1]] || 'ферзя');
+    }
+    return out;
+  }
+
   // Строка линии до нужного полухода: «1.e4 e5 2.Nf3».
   function lineText(sanList, ply) {
     const moves = Array.isArray(sanList) ? sanList : [];
@@ -202,6 +228,7 @@
     html: html,
     render: render,
     moveLabel: moveLabel,
+    plainMove: plainMove,
     lineText: lineText,
     movePairs: movePairs,
     describe: describe

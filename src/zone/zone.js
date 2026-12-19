@@ -292,16 +292,18 @@
       const total = this.count();
       const prog = model ? model.progress(profile) : { stars: 0, solved: 0 };
       if (this.el.stars) {
-        this.el.stars.innerHTML = this.icon('i-star') + '<b>' + prog.solved + '/' + total + '</b>';
+        this.el.stars.innerHTML = this.icon('i-star') + '<span class="zone-label">Выучка</span><b>' + prog.solved + '/' + total + '</b>';
         this.el.stars.setAttribute('aria-label', 'Выучка: решено ' + prog.solved + ' из ' + total);
+        this.el.stars.setAttribute('title', 'Выучка — сколько задач ты уже решил');
       }
       if (this.el.jar) {
         const filled = model ? model.candies(profile, this.today()) : 0;
         const cap = model ? model.dailyCap() : 10;
         const slots = [];
         for (let i = 0; i < cap; i += 1) slots.push('<i class="jar-slot' + (i < filled ? ' is-full' : '') + '"></i>');
-        this.el.jar.innerHTML = this.icon('i-jar') + '<span class="jar-slots">' + slots.join('') + '</span>';
-        this.el.jar.setAttribute('aria-label', 'Банка: ' + filled + ' из ' + cap);
+        this.el.jar.innerHTML = this.icon('i-jar') + '<span class="zone-label">Банка дня</span><span class="jar-slots">' + slots.join('') + '</span>';
+        this.el.jar.setAttribute('aria-label', 'Банка дня: ' + filled + ' из ' + cap);
+        this.el.jar.setAttribute('title', 'Банка дня — сладости за решённые сегодня задачи, до 10 штук');
         this.el.jar.classList.toggle('is-full', filled >= cap);
       }
       const weak = model ? model.weak(profile) : null;
@@ -309,7 +311,10 @@
         this.el.weakNote.hidden = !weak;
         this.el.weakNote.innerHTML = weak ? this.icon('i-weak') + '<span>' + TEXT.weak + '</span><b>' +
           this.escape(this.sectionName(weak)) + '</b>' : '';
-        if (weak) this.el.weakNote.setAttribute('aria-label', TEXT.weak + ': ' + this.sectionName(weak));
+        if (weak) {
+          this.el.weakNote.setAttribute('aria-label', TEXT.weak + ': ' + this.sectionName(weak));
+          this.el.weakNote.setAttribute('title', 'Слабое место — раздел, где чаще всего не получается. Начни с него!');
+        }
       }
       if (this.el.daily) {
         const daily = this.dailyPuzzle();

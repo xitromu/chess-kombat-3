@@ -93,6 +93,7 @@
       <button class="btn round" id="nav-settings" type="button" aria-label="Настройки"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
     </div>
   </header>
+  <span class="pill voice-status" id="voice-status" role="status" aria-live="polite" hidden></span>
 
   <main class="screens" id="screens">
 
@@ -288,6 +289,7 @@
     <section class="screen map" data-screen="map" aria-label="Карта зоопарка">
       <div class="map-head"><h2 tabindex="-1" data-focus>Выбери соперника</h2><span class="pill" id="map-progress">Побеждено: 0</span></div>
       <div id="map-rows"></div>
+      <p class="note map-hint" id="map-hint">Ярусы идут от простого к сложному. Прыгающий слот с красной точкой — следующий бой, который советует Молотуша.</p>
     </section>
 
     <!-- СХВАТКА -->
@@ -312,6 +314,7 @@
         <span class="faceoff-brief-text" id="faceoff-brief-text"></span>
       </div>
       <button class="btn tiny faceoff-skip" id="faceoff-skip" type="button" hidden>Пропустить</button>
+      <button class="btn primary faceoff-next" id="faceoff-next" type="button" hidden>Дальше</button>
       <div class="round-banner" id="faceoff-banner">РАУНД 1 — БОЙ!</div>
       <button class="btn primary big" id="faceoff-fight" type="button">В бой!</button>
     </section>
@@ -351,11 +354,24 @@
             <img class="token" id="game-boss" alt="" aria-hidden="true">
           </div>
         </div>
+        <div class="position-info" id="position-info">
+          <div class="material-balance" id="material-balance" role="status" aria-live="polite" aria-label="Баланс фигур">
+            <span class="position-side">Ты <b id="material-mine-value">39</b></span>
+            <div class="position-bar" aria-hidden="true"><i id="material-mine-bar"></i></div>
+            <span class="position-side"><b id="material-foe-value">39</b> Босс</span>
+            <b class="position-diff is-even" id="material-diff">Ровно</b>
+          </div>
+          <div class="eval-line" id="eval-line" role="status" aria-live="polite" aria-label="Сила позиции" hidden>
+            <span class="position-side">Сила</span>
+            <div class="position-bar eval-bar" aria-hidden="true"><i id="eval-fill"></i></div>
+            <b class="position-diff is-even" id="eval-text">—</b>
+          </div>
+        </div>
         <p id="message" class="message" role="status" aria-live="polite">Выбери фигуру.</p>
         <div id="game-dialogue" class="game-dialogue"></div>
         <div class="actions" id="actions">
           <button class="btn" id="advice" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg><span class="label">Совет <span class="count" id="advice-count"></span></span></button>
-          <button class="btn" id="undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span class="label">Вернуть <span class="count" id="undo-count"></span></span></button>
+          <button class="btn" id="undo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span class="label">Вернуть <span class="count" id="undo-count"></span></span><span class="undo-cost" id="undo-cost"></span></button>
           <button class="btn" id="draw" type="button"><svg class="icon" aria-hidden="true"><use href="#i-draw"/></svg><span class="label">Ничья?</span></button>
           <button class="btn" id="resign" type="button"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span class="label">Сдаться</span></button>
           <button class="btn primary" id="restart" type="button"><svg class="icon" aria-hidden="true"><use href="#i-undo"/></svg><span class="label">Начать заново</span></button>
@@ -417,6 +433,7 @@
           <div class="setting volume-setting"><label id="set-volume-label" for="set-volume">Громкость</label><input class="volume" id="set-volume" type="range" min="0" max="100" step="5" value="100" aria-labelledby="set-volume-label"><output class="volume-value" id="set-volume-value" for="set-volume">100%</output></div>
           <div class="setting"><span id="set-ugly-label">Фантастические фигуры</span><button class="switch" id="set-ugly" type="button" role="switch" aria-checked="true" aria-labelledby="set-ugly-label"></button></div>
           <div class="setting"><span id="set-backdrops-label">Разные фоны</span><button class="switch" id="set-backdrops" type="button" role="switch" aria-checked="false" aria-labelledby="set-backdrops-label"></button></div>
+          <div class="setting"><span id="set-eval-label">Сила позиции</span><button class="switch" id="set-eval" type="button" role="switch" aria-checked="true" aria-labelledby="set-eval-label"></button></div>
         </div>
       </div>
       <div class="tile">
@@ -431,7 +448,7 @@
           <p class="note" id="settings-status" role="status" aria-live="polite"></p>
           <!-- Работа 4F-1 §6: вход во взрослый слой долгим удержанием замка (src/lock.js) -->
           <div class="result-actions settings-actions">
-            <button class="btn" id="settings-lock" type="button" aria-label="Взрослый слой"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="label">Держи 3 с</span></button>
+            <button class="btn" id="settings-lock" type="button" aria-label="Взрослый слой: держать 1,5 секунды"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span class="label">Держи 1,5 с</span></button>
           </div>
         </div>
       </div>
@@ -466,9 +483,10 @@
       </div>
       <div class="album-tools">
         <label class="album-search" for="album-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Поиск</span></label>
-        <input class="field album-input" type="search" id="album-search" placeholder="Название или код" aria-label="Поиск названия" autocomplete="off">
+        <input class="field album-input" type="search" id="album-search" placeholder="Название или код ECO" aria-label="Поиск названия или кода ECO" autocomplete="off">
         <button class="btn tiny" id="album-mine" type="button" aria-pressed="false">Только мои</button>
       </div>
+      <p class="note album-hint" id="album-hint">Наклейка открывается сама в бою — следи за плашкой «Новое имя!». Поиск ищет по названию или коду ECO, например C50.</p>
       <div class="album-grid" id="album-grid" role="group" aria-label="Наклейки"></div>
       <p class="note" id="album-note" role="status" aria-live="polite"></p>
     </section>
@@ -521,6 +539,7 @@
         </div>
         <div class="replay-side">
           <h3 class="replay-side-title">Ходы</h3>
+          <p class="replay-plain" id="replay-plain" role="note"></p>
           <div class="replay-moves" id="replay-moves" role="group" aria-label="Список ходов"></div>
         </div>
       </div>
@@ -542,6 +561,7 @@
         <button class="btn tiny" id="analysis-retry" type="button" hidden>Заново</button>
         <button class="btn tiny" id="analysis-skip" type="button">Пропустить</button>
       </div>
+      <div class="analysis-timeline-slot" id="analysis-timeline" role="region" aria-label="Как шла игра"></div>
       <div class="analysis-stage" id="analysis-stage" role="region" aria-label="Позиция и сравнение ходов" hidden></div>
       <div class="analysis-kid" id="analysis-kid" role="group" aria-label="Красивые ходы"></div>
       <div class="analysis-secret" id="analysis-secret" role="group" aria-label="Сундук"></div>

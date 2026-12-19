@@ -24,6 +24,70 @@
     10: { short: 'Слон бьет центр', full: 'Отдаю центр сопернику и бью по нему большим слоном.' }
   };
 
+  // Сильные и слабые стороны каждого начала — коротко для ребёнка.
+  const SIDES = {
+    1: {
+      proShort: 'Быстрое развитие',
+      pro: 'Фигуры дружно выходят к центру, слон смотрит на f7, а рокировка получается рано.',
+      conShort: 'Слон под ударом',
+      con: 'Соперник может напасть на слона c4 ходом d5 — не зевай и вовремя уводи слона.'
+    },
+    2: {
+      proShort: 'Забираем центр',
+      pro: 'Пешка c4 уводит чёрную пешку с d5 и освобождает центр для ферзя и коней.',
+      conShort: 'Пешка c4 одна',
+      con: 'Пешку c4 иногда приходится защищать или отдавать — следи за линиями и развивай фигуры.'
+    },
+    3: {
+      proShort: 'Крепкий домик',
+      pro: 'Пешечная стенка d4-e3-c3 держит центр, а слон f4 уверенно смотрит на поля.',
+      conShort: 'Медленный старт',
+      con: 'Ходы в домике не мешают сопернику быстро развиться — нужен план и терпение.'
+    },
+    4: {
+      proShort: 'Сразу борьба',
+      pro: 'Ход d4 сразу ломает центр, а конь на d4 занимает активную клетку.',
+      conShort: 'Ранний размен',
+      con: 'Пешки в центре быстро меняются, темп игры растёт — считать варианты труднее.'
+    },
+    5: {
+      proShort: 'Давление на коня',
+      pro: 'Слон b5 давит на коня c6, который защищает пешку e5, и строит долгое давление.',
+      conShort: 'Нужно терпение',
+      con: 'Испанская партия развивается небыстро: много тихих ходов, легко потерять план.'
+    },
+    6: {
+      proShort: 'Косой бой',
+      pro: 'Чёрные уходят от симметричного центра и получают атаку на ферзевом фланге.',
+      conShort: 'Опасный король',
+      con: 'Белые часто начинают атаку на королевском фланге — следи за рокировкой и защитой.'
+    },
+    7: {
+      proShort: 'Всё видно',
+      pro: 'Ранний выход ферзя неожиданно даёт чёрным открытые линии и активные фигуры.',
+      conShort: 'Ферзь гуляет',
+      con: 'Ферзя можно гонять конями и слонами, а чёрные теряют темп — береги его.'
+    },
+    8: {
+      proShort: 'Крепкая цепь',
+      pro: 'Пешечная цепь e6-d5 держит центр, а контрудар c5 подтачивает его с другой стороны.',
+      conShort: 'Слон в заточении',
+      con: 'Светлопольный слон часто заперт своими пешками — ищи план и выход для него.'
+    },
+    9: {
+      proShort: 'Плотный щит',
+      pro: 'Пешки c6 и d5 создают крепкий щит, а слон успевает выйти до закрытия позиции.',
+      conShort: 'Медленное развитие',
+      con: 'На выход фигур нужно время, соперник может успеть организовать пешечный штурм.'
+    },
+    10: {
+      proShort: 'Удар по центру',
+      pro: 'Чёрные отдают центр сопернику, зато бьют по нему большим слоном с g7.',
+      conShort: 'Центр не отдан даром',
+      con: 'Если не нанести удар вовремя, белые пешки в центре сами пойдут в атаку.'
+    }
+  };
+
   // Каприз (docs/TZ.md §5.2): все чёрные начала книги требуют 1.e4.
   const CAPRICE = {
     short: 'Не e4',
@@ -45,6 +109,10 @@
     who: 'Кто играет',
     score: 'Твой счёт',
     idea: 'Идея',
+    sidesPro: 'Сильные стороны',
+    sidesCon: 'Слабые стороны',
+    sidesProShort: 'Плюс',
+    sidesConShort: 'Минус',
     caprice: 'Каприз',
     games: 'Игр',
     wins: 'Побед',
@@ -167,6 +235,7 @@
       const white = pairSpecies.find(row => row.color === 'w') || null;
       const black = pairSpecies.find(row => row.color === 'b') || null;
       const idea = IDEA[Number(line.id)] || { short: '', full: '' };
+      const sides = SIDES[Number(line.id)] || { proShort: '', pro: '', conShort: '', con: '' };
       return {
         id: toInt(line.id, 1, CARDS_TOTAL, pair),
         pair: pair,
@@ -178,6 +247,7 @@
         branchName: main.name,
         branches: branchNames(line),
         idea: idea,
+        sides: sides,
         heroId: pair,
         heroName: heroName(pair, source.heroes),
         species: {
@@ -328,11 +398,20 @@
         '<button class="btn tiny' + (this.auto ? ' sun' : '') + '" type="button" data-act="auto" aria-pressed="' +
         (this.auto ? 'true' : 'false') + '">' + (this.auto ? TEXT.autoStop : TEXT.auto) + '</button>' +
         '</div>' +
-        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + card.san.map((san, index) =>
-          '<button class="btn tiny" type="button" data-act="ply" data-ply="' + (index + 1) + '" aria-pressed="' +
-          (ply === index + 1) + '">' + this.escape(Board ? Board.moveLabel(san, index) : san) + '</button>').join('') + '</div>' +
+        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + card.san.map((san, index) => {
+          const plain = Board && typeof Board.plainMove === 'function' ? Board.plainMove(san) : '';
+          return '<button class="btn tiny" type="button" data-act="ply" data-ply="' + (index + 1) + '" aria-pressed="' +
+            (ply === index + 1) + '"' + (plain ? ' title="' + this.escape(plain) + '" aria-label="' + this.escape((Board ? Board.moveLabel(san, index) : san) + ' — ' + plain) + '"' : '') +
+            '>' + this.escape(Board ? Board.moveLabel(san, index) : san) + '</button>';
+        }).join('') + '</div>' +
+        (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(card.san[ply - 1])
+          ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(card.san[ply - 1])) + '</p>' : '') +
         '<p class="atlas-idea" role="note" aria-label="' + this.escape(TEXT.idea + ': ' + card.idea.full) + '">' +
         '<b>' + TEXT.idea + '</b>' + this.escape(card.idea.short) + '</p>' +
+        (card.sides && card.sides.pro ? '<p class="atlas-pro" role="note" aria-label="' + this.escape(TEXT.sidesPro + ': ' + card.sides.pro) + '">' +
+          '<b>' + TEXT.sidesPro + '</b>' + this.escape(card.sides.pro) + '</p>' : '') +
+        (card.sides && card.sides.con ? '<p class="atlas-con" role="note" aria-label="' + this.escape(TEXT.sidesCon + ': ' + card.sides.con) + '">' +
+          '<b>' + TEXT.sidesCon + '</b>' + this.escape(card.sides.con) + '</p>' : '') +
         '<p class="atlas-caprice" role="note" aria-label="' + this.escape(TEXT.caprice + ': ' + card.caprice.full) + '">' +
         '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' +
         (extra ? '<ul class="atlas-branches"><b>' + TEXT.fold + '</b>' + extra + '</ul>' : '') +
@@ -358,6 +437,8 @@
         '<span>' + this.escape(who) + '</span></span>' +
         '<span class="atlas-row"><b>' + TEXT.score + '</b><span>' + this.escape(scoreText) + '</span></span>' +
         '<span class="atlas-row"><b>' + TEXT.idea + '</b><span>' + this.escape(card.idea.short) + '</span></span>' +
+        (card.sides && card.sides.proShort ? '<span class="atlas-row atlas-row-good" title="' + this.escape(card.sides.pro) + '"><b>' + TEXT.sidesProShort + '</b><span>' + this.escape(card.sides.proShort) + '</span></span>' : '') +
+        (card.sides && card.sides.conShort ? '<span class="atlas-row atlas-row-bad" title="' + this.escape(card.sides.con) + '"><b>' + TEXT.sidesConShort + '</b><span>' + this.escape(card.sides.conShort) + '</span></span>' : '') +
         '<span class="atlas-row' + (card.color === 'b' ? ' is-caprice' : '') + '" title="' +
         this.escape(card.caprice.full) + '"><b>' + TEXT.caprice + '</b><span>' + this.escape(card.caprice.short) + '</span></span>' +
         '</div>' +
@@ -495,7 +576,7 @@
   root.ChessKombat = root.ChessKombat || {};
   root.ChessKombat.Atlas = Atlas;
   root.ChessKombat.AtlasData = {
-    TEXT: TEXT, IDEA: IDEA, CAPRICE: CAPRICE, AUTO_MS: AUTO_MS,
+    TEXT: TEXT, IDEA: IDEA, SIDES: SIDES, CAPRICE: CAPRICE, AUTO_MS: AUTO_MS,
     cards: cards, statOf: statOf, mainBranch: mainBranch, heroName: heroName, ownOpening: ownOpening
   };
   if (typeof module !== 'undefined' && module.exports) {

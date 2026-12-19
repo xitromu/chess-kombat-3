@@ -84,6 +84,21 @@
     return typeof value === 'string' ? value : '';
   }
 
+  // Спрайт врага зависит от яруса: 1 — как есть, 2 — пластилин, 3 — плюш, 4 — вязка, 5 — мультфильм.
+  function bossSpriteKey(boss) {
+    const species = Math.max(1, Math.trunc(Number(boss && boss.speciesId) || 1));
+    const tier = Math.min(5, Math.max(1, Math.trunc(Number(boss && boss.tier) || 1)));
+    return tier >= 2 ? 'boss-t' + tier + '-species-' + species : 'boss-species-' + species;
+  }
+
+  function bossArtSrc(boss, artData) {
+    const key = bossSpriteKey(boss);
+    const src = artSrc(key, artData);
+    if (src) return src;
+    const species = Math.max(1, Math.trunc(Number(boss && boss.speciesId) || 1));
+    return artSrc('boss-species-' + species, artData);
+  }
+
   // Единственное место, которое выводит значок позиции (работа 3B-2, docs/briefs/3b2.md):
   // спрайт из ArtData → <img>; иначе цвет — рисованный кружок, эффекты/темы/советы — символы
   // спрайта, прочее — прежний запасной вариант (четыре новых эмодзи — символами, остальное — art).
@@ -679,6 +694,8 @@
     icon: icon,
     escapeHtml: escapeHtml,
     artSrc: artSrc,
+    bossSpriteKey: bossSpriteKey,
+    bossArtSrc: bossArtSrc,
     artHtml: artHtml,
     plural: plural,
     coinsWord: coinsWord,

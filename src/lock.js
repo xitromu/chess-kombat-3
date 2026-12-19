@@ -261,6 +261,7 @@
       if (state && state.setAttribute) state.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.closed);
       if (this.el.button && this.el.button.setAttribute) {
         this.el.button.setAttribute('aria-disabled', this.unlocked ? 'true' : 'false');
+        this.el.button.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.hold);
       }
     }
 

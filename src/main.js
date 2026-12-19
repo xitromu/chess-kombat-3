@@ -33,7 +33,8 @@
     renderBoard(state);
     paintBoard(state);
   };
-  const hud = new C.HUD(events, () => game.canUndo(), C.DrawReasons, C.LIMITS);
+  const hud = new C.HUD(events, () => game.canUndo(), C.DrawReasons, C.LIMITS,
+    C.Economy && typeof C.Economy.undoCost === 'function' ? (tier, used) => C.Economy.undoCost(tier, used) : null);
   const audio = new C.Audio();
   const storage = new C.Storage();
   const screens = new C.Screens(events, { titles: TITLES });
@@ -154,10 +155,33 @@
   }
 
   function updateVoiceNote() {
-    if (!doc.getElementById('voice-note')) return;
-    if (voicePackState === 'loading') setNote('voice-note', 'Скачиваю голос с GitHub…');
-    else if (voicePackState === 'ready') setNote('voice-note', 'Голос: записи с GitHub.');
-    else if (voicePackState === 'failed') setNote('voice-note', 'Голос: синтезатор (записи не скачались).');
+    if (doc.getElementById('voice-note')) {
+      if (voicePackState === 'loading') setNote('voice-note', 'Скачиваю голос с GitHub (18 МБ)…');
+      else if (voicePackState === 'ready') setNote('voice-note', 'Голос: записи с GitHub.');
+      else if (voicePackState === 'failed') setNote('voice-note', 'Голос: синтезатор (записи не скачались).');
+    }
+    updateVoiceStatus();
+  }
+
+  let voiceStatusTimer = 0;
+  function updateVoiceStatus() {
+    const node = doc.getElementById('voice-status');
+    if (!node) return;
+    if (voiceStatusTimer) { root.clearTimeout(voiceStatusTimer); voiceStatusTimer = 0; }
+    if (voicePackState === 'loading') {
+      node.textContent = 'Голос: скачиваю 18 МБ…';
+      node.hidden = false;
+    } else if (voicePackState === 'ready') {
+      node.textContent = 'Голос: записи готовы.';
+      node.hidden = false;
+      voiceStatusTimer = root.setTimeout(() => { voiceStatusTimer = 0; node.hidden = true; }, 3500);
+    } else if (voicePackState === 'failed') {
+      node.textContent = 'Голос: синтезатор.';
+      node.hidden = false;
+      voiceStatusTimer = root.setTimeout(() => { voiceStatusTimer = 0; node.hidden = true; }, 5000);
+    } else {
+      node.hidden = true;
+    }
   }
 
   function ensureVoicePack(force) {
@@ -417,7 +441,7 @@
 
   const coinIcon = () => '<svg class="coin" aria-hidden="true"><use href="#i-coin"/></svg>';
   const heroSrc = heroId => C.BaseModel.artSrc('hero-' + heroId);
-  const bossSrc = boss => C.BaseModel.artSrc('boss-species-' + boss.speciesId);
+  const bossSrc = boss => (C.BaseModel.bossArtSrc ? C.BaseModel.bossArtSrc(boss) : C.BaseModel.artSrc('boss-species-' + boss.speciesId));
 
   function starIcons(count) {
     let out = '';
@@ -470,6 +494,7 @@
       const node = doc.createElement('span');
       node.className = 'mini-goal' + (goal.done ? ' done' : '');
       node.dataset.goal = goal.id;
+      node.title = meta.label;
       node.setAttribute('role', 'img');
       node.setAttribute('aria-label', 'Мини-цель: ' + meta.label + (goal.done ? ' — выполнено' : ' — ещё не выполнено'));
       node.innerHTML = icon(meta.icon);
@@ -546,8 +571,8 @@
       const coins = award.coins;
       if (coins.result > 0) rows.push([summary.result === 'win' ? 'За победу' : summary.result === 'draw' ? 'За ничью' : 'За бой', coins.result]);
       if (coins.premium > 0) rows.push(['Дебютная премия', coins.premium]);
-      if (coins.confused > 0) rows.push(['Каприз', coins.confused]);
-      if (coins.mini > 0) rows.push(['Мини-цели', coins.mini]);
+      if (coins.confused > 0) rows.push(['Каприз: босс растерялся', coins.confused]);
+      if (coins.mini > 0) rows.push(['Задания боя', coins.mini]);
       if (Number(coins.names) > 0) rows.push(['Новые имена', coins.names]);
     }
     if (result.consolation > 0) rows.push(['Утешительный сундук', result.consolation]);
@@ -595,9 +620,19 @@
     const replayBtn = $('result-replay');
     if (replayBtn) replayBtn.hidden = !lock.isUnlocked();
     // Работа 4F-2: «Разобрать» — детский экран доступен всегда, нужна запись партии в журнале.
+    // Совсем короткие партии не предлагаем разбирать: движку нечего оценивать, а точность 0% пугает.
     const analyzeBtn = $('result-analyze');
-    if (analyzeBtn) analyzeBtn.hidden = !resultHasRecord(summary);
+    if (analyzeBtn) analyzeBtn.hidden = !resultHasRecord(summary) || !analysisEnough(summary);
     resultRendered = true;
+  }
+
+  const MIN_ANALYSIS_PLIES = 4;
+  function sanCountOf(value) {
+    if (Array.isArray(value)) return value.filter(san => typeof san === 'string' && san).length;
+    return String(value || '').trim().split(/\s+/).filter(Boolean).length;
+  }
+  function analysisEnough(summary) {
+    return !!summary && sanCountOf(summary.san) >= MIN_ANALYSIS_PLIES;
   }
 
   // Работа 4F-2: запись журнала для этой партии (по summary.id), если она уже применена.
@@ -669,7 +704,7 @@
     const won = new Set(p.trophies);
     const next = C.Bosses.recommended(p.trophies);
     const fragment = doc.createDocumentFragment();
-    for (let tier = 5; tier >= 1; tier--) {
+    for (let tier = 1; tier <= 5; tier++) {
       const row = doc.createElement('div');
       row.className = 'tier';
       const name = doc.createElement('div');
@@ -685,9 +720,11 @@
         button.type = 'button';
         button.className = 'slot' + (beaten ? ' beaten' : '') + (isNext ? ' next' : '');
         button.dataset.slotId = String(boss.id);
+        button.title = boss.name + ' · ярус ' + boss.tier + (beaten ? ' · побеждён' : isNext ? ' · рекомендую' : '');
         button.setAttribute('aria-label', boss.name + (beaten ? ', побеждён' : isNext ? ', рекомендую' : ''));
         button.innerHTML = '<span class="num">' + String(boss.id).padStart(2, '0') + '</span>' +
           '<img class="token" alt="" src="' + bossSrc(boss) + '">' +
+          '<span class="slot-name">' + escHtml(boss.species) + '</span>' +
           '<span class="stars">' + starIcons(p.stars[boss.id] || 0) + '</span>';
         slots.append(button);
       }
@@ -719,8 +756,12 @@
   // Знакомство перед боем: возглас, выход врага, имя и характер, разбор любимого дебюта.
   const BRIEF_PAUSE_MS = 850;
   const BRIEF_FALLBACK_MS = 1900;
+  const DEMO_START_MS = 900;
+  const DEMO_STEP_MS = 1100;
   let briefTimers = [];
   let briefToken = 0;
+  let stopActiveDemo = null;
+  let currentStepHold = null;
 
   function escHtml(value) {
     return String(value === undefined || value === null ? '' : value)
@@ -737,6 +778,9 @@
     briefToken += 1;
     for (const timer of briefTimers) clearTimeout(timer);
     briefTimers = [];
+    if (stopActiveDemo) { stopActiveDemo(); stopActiveDemo = null; }
+    currentStepHold = null;
+    setHiddenNode($('faceoff-next'), true);
     clearSpeechQueue();
     if (dialogue) { try { dialogue.cancelSpeech(); } catch (error) { /* голос не ломает экран */ } }
   }
@@ -756,7 +800,7 @@
     if (!boss || !screen) return;
     screen.dataset.brief = stage;
     const ready = stage === 'ready';
-    const openingStage = stage === 'opening';
+    const openingStage = stage === 'opening' || stage === 'friend-opening';
     const info = screen.querySelector ? screen.querySelector('.foe-info') : null;
     setHiddenNode($('faceoff-hero'), openingStage);
     setHiddenNode($('faceoff-boss'), stage === 'cheer' || openingStage);
@@ -767,6 +811,7 @@
     setHiddenNode($('faceoff-demo'), !openingStage);
     setHiddenNode($('faceoff-brief'), ready);
     setHiddenNode($('faceoff-skip'), ready);
+    setHiddenNode($('faceoff-next'), true);
     setHiddenNode($('faceoff-banner'), !ready);
     const fight = $('faceoff-fight');
     setHiddenNode(fight, !ready);
@@ -799,8 +844,8 @@
     try { return dialogue.pick(kind, ctx); } catch (error) { return null; }
   }
 
-  function briefCustomLine(id, speaker, voice, text) {
-    return { id: id, kind: 'brief', role: 'host', speaker: speaker, voice: voice, text: text, clean: text };
+  function briefCustomLine(id, speaker, voice, text, role) {
+    return { id: id, kind: 'brief', role: role || 'host', speaker: speaker, voice: voice, text: text, clean: text };
   }
 
   function estimateSpeechMs(line) {
@@ -865,6 +910,21 @@
     return idea && typeof idea === 'object' ? idea : null;
   }
 
+  function openingSides(opening) {
+    if (!opening) return null;
+    const map = C.AtlasData && C.AtlasData.SIDES ? C.AtlasData.SIDES : null;
+    const sides = map ? map[opening.id] : null;
+    return sides && typeof sides === 'object' ? sides : null;
+  }
+
+  function sidesSpeech(sides) {
+    if (!sides) return '';
+    const parts = [];
+    if (sides.pro) parts.push('Сильные стороны: ' + sides.pro);
+    if (sides.con) parts.push('Слабые стороны: ' + sides.con);
+    return parts.length ? ' ' + parts.join(' ') : '';
+  }
+
   function openingBriefLine(opening, idea, ctx) {
     const corpus = opening ? faceoffBriefLine('opening', ctx) : null;
     const base = corpus ? (corpus.clean || String(corpus.text || '').replace(/\+/g, '')) : '';
@@ -873,7 +933,7 @@
       : 'Любимый дебют пока неизвестен.';
     const ideaText = idea && idea.full ? ' ' + idea.full : '';
     const demoId = opening ? 'host_opening_demo_' + opening.id : 'host_opening_demo_0';
-    return briefCustomLine(demoId, 'Молотуша', 'host', (base || fallback) + ideaText);
+    return briefCustomLine(demoId, 'Молотуша', 'host', (base || fallback) + ideaText + sidesSpeech(openingSides(opening)));
   }
 
   function demoLineText(san, ply) {
@@ -886,26 +946,55 @@
     return out;
   }
 
-  function startOpeningDemo(boss, opening, main) {
+  function startOpeningDemo(demo) {
     const box = $('faceoff-demo');
+    const config = demo || {};
+    const opening = config.opening;
+    const main = config.main || { name: '', moves: [] };
+    const idea = config.idea || openingIdea(opening);
+    const sides = config.sides || openingSides(opening);
     if (!box || !opening) return;
-    const san = Array.isArray(main && main.moves) ? main.moves.slice(0, 12) : [];
-    const idea = openingIdea(opening);
+    if (stopActiveDemo) { stopActiveDemo(); stopActiveDemo = null; }
+    const san = Array.isArray(main.moves) ? main.moves.slice(0, 12) : [];
+    const orientation = config.orientation || 'w';
+    const title = config.title || ('Любимый дебют: ' + opening.name);
     box.innerHTML =
       '<div class="faceoff-demo-board" id="faceoff-demo-board"></div>' +
       '<div class="faceoff-demo-info">' +
-        '<h3 class="faceoff-demo-title">Любимый дебют: ' + escHtml(opening.name) + '</h3>' +
+        '<h3 class="faceoff-demo-title">' + escHtml(title) + '</h3>' +
         (main && main.name ? '<p class="faceoff-demo-branch">' + escHtml(main.name) + '</p>' : '') +
         '<p class="faceoff-demo-moves" id="faceoff-demo-moves"></p>' +
+        '<div class="faceoff-demo-controls" role="group" aria-label="Промотка дебюта">' +
+          '<button class="btn round tiny" type="button" data-demo="prev" aria-label="Предыдущий ход"><span aria-hidden="true">‹</span></button>' +
+          '<button class="btn tiny" type="button" data-demo="auto" aria-pressed="true">Пауза</button>' +
+          '<button class="btn round tiny" type="button" data-demo="next" aria-label="Следующий ход"><span aria-hidden="true">›</span></button>' +
+          '<button class="btn tiny" type="button" data-demo="repeat">Повторить</button>' +
+          '<span class="pill faceoff-demo-count" id="faceoff-demo-count" role="status"></span>' +
+        '</div>' +
         (idea && idea.full ? '<p class="faceoff-demo-idea"><b>Идея</b>' + escHtml(idea.full) + '</p>' : '') +
+        (sides && sides.pro ? '<p class="faceoff-demo-idea faceoff-demo-pro"><b>Сильные стороны</b>' + escHtml(sides.pro) + '</p>' : '') +
+        (sides && sides.con ? '<p class="faceoff-demo-idea faceoff-demo-con"><b>Слабые стороны</b>' + escHtml(sides.con) + '</p>' : '') +
       '</div>';
     const Board = C.ReplayBoard;
     if (!Board || !san.length) return;
     const built = Board.positions(C.Chess, san);
     let ply = 0;
+    let auto = true;
+    let timer = 0;
+    let stopped = false;
+    const stopTimer = () => { if (timer) { clearTimeout(timer); timer = 0; } };
+    stopActiveDemo = () => {
+      stopped = true;
+      stopTimer();
+      box.onclick = null;
+    };
+    const holdBrief = () => {
+      if (currentStepHold && typeof currentStepHold.hold === 'function') currentStepHold.hold();
+    };
     const paint = () => {
       const boardBox = $('faceoff-demo-board');
       const movesBox = $('faceoff-demo-moves');
+      const countBox = $('faceoff-demo-count');
       const index = Math.max(0, Math.min(ply, built.list.length - 1));
       const position = built.list[index] || built.list[0];
       if (boardBox && position) {
@@ -914,34 +1003,114 @@
         const moveText = demoLineText(san, index);
         const label = opening.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
         boardBox.innerHTML = Board.html({
-          board: position.board, orientation: boss.color, last: last, label: label, size: 'md', coords: true
+          board: position.board, orientation: orientation, last: last, label: label, size: 'md', coords: true
         });
       }
       if (movesBox) movesBox.textContent = demoLineText(san, ply) || 'Начало партии';
+      if (countBox) countBox.textContent = ply + ' / ' + san.length;
+      const prev = box.querySelector ? box.querySelector('[data-demo="prev"]') : null;
+      const next = box.querySelector ? box.querySelector('[data-demo="next"]') : null;
+      const autoBtn = box.querySelector ? box.querySelector('[data-demo="auto"]') : null;
+      if (prev) prev.disabled = ply <= 0;
+      if (next) next.disabled = ply >= san.length;
+      if (autoBtn) {
+        autoBtn.textContent = auto ? 'Пауза' : 'Само';
+        autoBtn.setAttribute('aria-pressed', auto ? 'true' : 'false');
+      }
+    };
+    const schedule = () => {
+      stopTimer();
+      if (stopped || !auto || ply >= san.length) return;
+      const delay = ply === 0 ? DEMO_START_MS : DEMO_STEP_MS;
+      timer = setTimeout(() => {
+        timer = 0;
+        if (stopped) return;
+        if (ply < san.length) ply += 1;
+        if (ply >= san.length) auto = false;
+        paint();
+        schedule();
+      }, delay);
+    };
+    box.onclick = event => {
+      const target = event && event.target && event.target.closest ? event.target.closest('[data-demo]') : null;
+      if (!target || !box.contains(target)) return;
+      const action = target.dataset.demo;
+      holdBrief();
+      if (action === 'prev') {
+        auto = false;
+        stopTimer();
+        ply = Math.max(0, ply - 1);
+        paint();
+      } else if (action === 'next') {
+        auto = false;
+        stopTimer();
+        ply = Math.min(san.length, ply + 1);
+        paint();
+      } else if (action === 'auto') {
+        auto = !auto;
+        if (auto) {
+          if (ply >= san.length) ply = 0;
+          paint();
+          schedule();
+        } else {
+          stopTimer();
+          paint();
+        }
+      } else if (action === 'repeat') {
+        ply = 0;
+        auto = true;
+        paint();
+        schedule();
+      }
     };
     paint();
-    const tick = () => {
-      if (ply >= san.length) return;
-      ply += 1;
-      paint();
-      if (ply < san.length) briefLater(700, tick);
-    };
-    briefLater(700, tick);
+    schedule();
   }
 
   function briefStep(step) {
     const token = briefToken;
     const started = Date.now();
     showFaceoffStage(step.stage);
-    if (typeof step.prepare === 'function') step.prepare();
     const estimate = estimateSpeechMs(step.line);
     const minMs = Number(step.minMs) || 1400;
     let done = false;
+    let held = false;
+    let pendingNext = false;
     let fallbackId = null;
+    const showNext = on => setHiddenNode($('faceoff-next'), !on);
     const goNext = () => {
+      showNext(false);
       if (typeof step.after === 'function') step.after();
       if (step.next) step.next();
     };
+    const scheduleNext = wait => {
+      briefLater(wait, () => {
+        if (token !== briefToken) return;
+        if (held) { pendingNext = true; showNext(true); return; }
+        goNext();
+      });
+    };
+    const settle = wait => {
+      if (held) { pendingNext = true; showNext(true); return; }
+      scheduleNext(wait);
+    };
+    currentStepHold = {
+      token: token,
+      hold() {
+        if (token !== briefToken) return;
+        held = true;
+        if (done) pendingNext = true;
+        showNext(true);
+      },
+      release() {
+        if (token !== briefToken) return;
+        if (!held && !pendingNext) return;
+        held = false;
+        showNext(false);
+        if (pendingNext || done) { pendingNext = false; goNext(); }
+      }
+    };
+    if (typeof step.prepare === 'function') step.prepare();
     const finishSpeech = () => {
       if (done || token !== briefToken) return;
       done = true;
@@ -951,8 +1120,7 @@
         fallbackId = null;
       }
       const elapsed = Date.now() - started;
-      const wait = Math.max(0, minMs - elapsed) + BRIEF_PAUSE_MS;
-      briefLater(wait, () => { if (token === briefToken) goNext(); });
+      settle(Math.max(0, minMs - elapsed) + BRIEF_PAUSE_MS);
     };
     const mode = showFaceoffLine(step.line, finishSpeech);
     const spoken = mode === 'synth' || mode === 'voice' || mode === 'speak';
@@ -963,12 +1131,12 @@
         briefTimers = briefTimers.filter(item => item !== fallbackId);
         fallbackId = null;
         const elapsed = Date.now() - started;
-        const wait = Math.max(0, Math.max(minMs, estimate + BRIEF_FALLBACK_MS) - elapsed) + BRIEF_PAUSE_MS;
-        briefLater(wait, () => { if (token === briefToken) goNext(); });
+        settle(Math.max(0, Math.max(minMs, estimate + BRIEF_FALLBACK_MS) - elapsed) + BRIEF_PAUSE_MS);
       }, estimate + BRIEF_FALLBACK_MS);
       briefTimers.push(fallbackId);
     } else {
-      briefLater(estimate + BRIEF_PAUSE_MS, () => { if (token === briefToken) goNext(); });
+      done = true;
+      settle(estimate + BRIEF_PAUSE_MS);
     }
   }
 
@@ -999,19 +1167,49 @@
     const hints = briefCustomLine('brief_hints_' + hintCount, 'Молотуша', 'host',
       'Друзья дадут тебе ' + hintCount + ' ' + hintWord(hintCount) + '.');
     const openingLine = openingBriefLine(opening, idea, ctx);
+    const playerColor = boss.color === 'w' ? 'b' : 'w';
+    const friendOpeningId = C.HeroBook && typeof C.HeroBook.favoriteLineId === 'function'
+      ? C.HeroBook.favoriteLineId(hero.id, playerColor)
+      : hero.id + (playerColor === 'b' ? 5 : 0);
+    const friendOpening = C.Openings.lines.find(line => line.id === friendOpeningId) || null;
+    const friendMain = openingMainBranch(friendOpening);
+    const friendIdea = openingIdea(friendOpening);
+    const friendSides = openingSides(friendOpening);
+    const friendOpeningLine = friendOpening
+      ? briefCustomLine('brief_friend_opening_' + hero.id + '_' + friendOpening.id, hero.name, 'hero-' + hero.id,
+        'Мой любимый дебют — ' + friendOpening.name + '! ' +
+        (friendOpening.nickname ? friendOpening.nickname + '. ' : '') +
+        (friendIdea && friendIdea.full ? friendIdea.full : '') +
+        sidesSpeech(friendSides), 'friend')
+      : null;
     const steps = [
       { stage: 'cheer', line: cheer, minMs: 1700 },
       { stage: 'enemy', line: enemy, minMs: 2100 },
       { stage: 'brief', line: about, minMs: 2400 },
       { stage: 'brief', line: hints, minMs: 1600 },
       {
-        stage: 'opening', line: openingLine, minMs: Math.max(3600, main.moves.length * 700 + 900),
-        prepare: () => startOpeningDemo(boss, opening, main)
+        stage: 'opening', line: openingLine, minMs: Math.max(4200, main.moves.length * DEMO_STEP_MS + DEMO_START_MS),
+        prepare: () => startOpeningDemo({ opening: opening, main: main, idea: idea, sides: openingSides(opening), orientation: boss.color })
       }
     ];
+    if (friendOpening && friendOpeningLine) {
+      steps.push({
+        stage: 'friend-opening', line: friendOpeningLine,
+        minMs: Math.max(4200, friendMain.moves.length * DEMO_STEP_MS + DEMO_START_MS),
+        prepare: () => startOpeningDemo({
+          opening: friendOpening, main: friendMain, idea: friendIdea, sides: friendSides, orientation: playerColor,
+          title: 'Любимый дебют друга: ' + friendOpening.name
+        })
+      });
+    }
     const run = index => {
       if (token !== briefToken) return;
-      if (index >= steps.length) { showFaceoffStage('ready'); return; }
+      if (index >= steps.length) {
+        if (stopActiveDemo) { stopActiveDemo(); stopActiveDemo = null; }
+        currentStepHold = null;
+        showFaceoffStage('ready');
+        return;
+      }
       const step = Object.assign({}, steps[index]);
       step.next = () => run(index + 1);
       briefStep(step);
@@ -1035,6 +1233,7 @@
     $('set-ugly').setAttribute('aria-checked', p.settings.uglyPieces ? 'true' : 'false');
     $('game-pieces').checked = !!p.settings.uglyPieces;
     $('set-backdrops').setAttribute('aria-checked', p.settings.randomBackdrops ? 'true' : 'false');
+    if ($('set-eval')) $('set-eval').setAttribute('aria-checked', p.settings.showEval !== false ? 'true' : 'false');
   }
 
   // --- фоны экранов (работа 3B-2): арены по ярусу, База, «разные фоны» из шести ---
@@ -1123,8 +1322,7 @@
     });
   }
 
-  $('map-rows').addEventListener('click', event => {
-    const button = event.target.closest ? event.target.closest('[data-slot-id]') : null;
+  $('map-rows').addEventListener('click', event => {    const button = event.target.closest ? event.target.closest('[data-slot-id]') : null;
     if (!button) return;
     const boss = C.Bosses.byId(Number(button.dataset.slotId));
     if (!boss) return;
@@ -1134,6 +1332,9 @@
   });
 
   $('faceoff-skip').addEventListener('click', () => { finishFaceoffBrief(); });
+  $('faceoff-next').addEventListener('click', () => {
+    if (currentStepHold && typeof currentStepHold.release === 'function') currentStepHold.release();
+  });
 
   $('faceoff-fight').addEventListener('click', () => {
     const boss = selectedSlot;
@@ -1191,6 +1392,9 @@
     if (!analysisScreen) return;
     const summary = lastResult && lastResult.summary;
     const record = summary ? recordById(summary.id) : null;
+    const short = record ? sanCountOf(record.san) < MIN_ANALYSIS_PLIES
+      : !analysisEnough({ san: game.state && game.state.san });
+    if (short) return;
     analysisPersisted = false;
     screens.show('analysis');
     if (record) analysisScreen.open(record);
@@ -1203,9 +1407,21 @@
   events.on('screenChanged', info => {
     if (!info) return;
     if (info.from === 'result') session.leaveResult();
-    if (info.name !== 'game' && info.name !== 'result') clearSpeechQueue();
+    if (info.name === 'result') {
+      // Старую реплику боя прячем, но только что поставленные итоговые фразы (мат/ничья) не выбрасываем.
+      if (dialogue) {
+        try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* субтитр не ломает переход */ }
+      }
+    } else if (info.name !== 'game') {
+      clearSpeechQueue();
+      if (dialogue) {
+        try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* субтитр не ломает переход */ }
+      }
+    }
     if (info.name === 'base') session.openDailyChest();
     if (info.name === 'base' || info.name === 'game') applyBackdrop(info.name);
+    if (info.name === 'game') schedulePositionEval();
+    else stopPositionEval();
     if (dialogue) {
       dialogue.ensureText();
       const host = info.name === 'game' ? $('game-dialogue') : doc.body;
@@ -1217,7 +1433,7 @@
     if (info.name === 'faceoff') {
       if (selectedSlot && info.from !== 'game') startFaceoffBrief();
       else if (selectedSlot) { clearFaceoffBrief(); showFaceoffStage('ready'); }
-    } else {
+    } else if (info.name !== 'result') {
       clearFaceoffBrief();
     }
   });
@@ -1332,6 +1548,19 @@
     const p = loadProfile();
     p.settings.randomBackdrops = !p.settings.randomBackdrops;
     saveProfile(p);
+  });
+
+  if ($('set-eval')) $('set-eval').addEventListener('click', () => {
+    const p = loadProfile();
+    p.settings.showEval = p.settings.showEval === false;
+    saveProfile(p);
+    if (p.settings.showEval) {
+      if (screens.current === 'game') schedulePositionEval();
+    } else {
+      stopPositionEval();
+      const line = $('eval-line');
+      if (line) line.hidden = true;
+    }
   });
 
   $('settings-export').addEventListener('click', () => {
@@ -1466,7 +1695,97 @@
   }
   $('promotion').addEventListener('cancel', () => { pendingPromotion = null; promotionOwner = null; });
 
+  // --- сила позиции: быстрая оценка движком после ответа босса, переключается в настройках ---
+  let evalTimer = 0;
+  let evalToken = 0;
+  const EVAL_DEPTH = 10;
+  const EVAL_LIMIT_MS = 150;
+  const EVAL_DEBOUNCE_MS = 110;
+
+  function stopPositionEval() {
+    evalToken += 1;
+    if (evalTimer) { clearTimeout(evalTimer); evalTimer = 0; }
+  }
+
+  function setEvalDisplay(text, share, tone) {
+    const line = $('eval-line');
+    if (!line) return;
+    const enabled = loadProfile().settings.showEval !== false;
+    line.hidden = !enabled;
+    if (!enabled) return;
+    const fill = $('eval-fill');
+    if (fill) fill.style.width = Math.max(2, Math.min(98, Math.round(share))) + '%';
+    const out = $('eval-text');
+    if (out) {
+      out.textContent = text;
+      out.className = 'position-diff' + (tone ? ' is-' + tone : '');
+    }
+    line.setAttribute('aria-label', 'Сила позиции: ' + text);
+  }
+
+  function evalView(cp, mate) {
+    if (Number.isFinite(mate) && mate !== 0) {
+      const ahead = mate > 0;
+      return { text: ahead ? 'Мат у тебя' : 'Мат у босса', share: ahead ? 98 : 2, tone: ahead ? 'ahead' : 'behind' };
+    }
+    if (!Number.isFinite(cp)) return { text: '—', share: 50, tone: 'even' };
+    const pawns = cp / 100;
+    const share = 100 / (1 + Math.exp(-cp / 300));
+    if (cp >= 100) return { text: 'Ты лучше +' + pawns.toFixed(1), share: share, tone: 'ahead' };
+    if (cp <= -100) return { text: 'Босс лучше −' + Math.abs(pawns).toFixed(1), share: share, tone: 'behind' };
+    return { text: 'Ровно', share: share, tone: 'even' };
+  }
+
+  function applyEvalResult(result) {
+    const lines = Array.isArray(result && result.lines) ? result.lines : [];
+    let cp = Number.isFinite(Number(result && result.cp)) ? Number(result.cp) : null;
+    let mate = Number.isFinite(Number(result && result.mate)) && Number(result.mate) !== 0 ? Number(result.mate) : null;
+    if (cp === null && mate === null && lines[0]) {
+      cp = Number.isFinite(Number(lines[0].cp)) ? Number(lines[0].cp) : null;
+      mate = Number.isFinite(Number(lines[0].mate)) && Number(lines[0].mate) !== 0 ? Number(lines[0].mate) : null;
+    }
+    if (cp === null && mate === null) { setEvalDisplay('—', 50, 'even'); return; }
+    const view = evalView(cp, mate);
+    setEvalDisplay(view.text, view.share, view.tone);
+  }
+
+  function schedulePositionEval(state) {
+    stopPositionEval();
+    const line = $('eval-line');
+    if (!line) return;
+    if (loadProfile().settings.showEval === false) { line.hidden = true; return; }
+    line.hidden = false;
+    const s = state || game.state;
+    if (!s || s.phase !== 'playing') { setEvalDisplay('—', 50, 'even'); return; }
+    if (s.busy || s.stuck || s.chess.turn !== s.playerColor || s.viewPly !== s.san.length) {
+      const word = s.chess && s.chess.turn !== s.playerColor ? 'Ход босса' : s.viewPly !== s.san.length ? 'Просмотр' : '—';
+      setEvalDisplay(word, 50, 'even');
+      return;
+    }
+    const token = ++evalToken;
+    const fen = s.chess.fen();
+    const legal = s.chess.moves().map(move => move.uci);
+    const seed = (Number(s.seed) || 0) + s.san.length;
+    setEvalDisplay('Считаю…', 50, 'even');
+    evalTimer = setTimeout(() => {
+      evalTimer = 0;
+      if (token !== evalToken) return;
+      engine.go(fen, { analysis: true, depth: EVAL_DEPTH, limit: EVAL_LIMIT_MS, legalMoves: legal, seed: seed })
+        .then(result => {
+          if (token !== evalToken) return;
+          const current = game.state;
+          if (!current || current.phase !== 'playing' || current.chess.fen() !== fen) return;
+          applyEvalResult(result);
+        })
+        .catch(() => {
+          if (token !== evalToken) return;
+          setEvalDisplay('—', 50, 'even');
+        });
+    }, EVAL_DEBOUNCE_MS);
+  }
+
   events.on('gameStart', state => {
+    stopPositionEval();
     finishedShown = false;
     resultRendered = false;
     lastResult = null;
@@ -1508,6 +1827,12 @@
 
   events.on('miniGoal', info => { if (info && info.id) flashedGoals.add(info.id); });
   events.on('gameResult', result => { lastResult = result; renderResult(result); });
+  function beginResultSpeech() {
+    clearSpeechQueue();
+    if (dialogue) {
+      try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* старая реплика не мешает итогу */ }
+    }
+  }
 
   // Работа 4F-2 (E): реплики корпуса на события боя (маппинг kind → id — в e-report.md).
   events.on('faceoff', () => { say('faceoff'); });
@@ -1524,11 +1849,13 @@
   events.on('trophy', () => { say('trophy'); });
   events.on('mate', res => {
     const won = !!(res && res.result === 'win');
+    beginResultSpeech();
     say('mate', { won: won });
     say('mateHost', { won: won });
     say(won ? 'friendWin' : 'support');
   });
   events.on('draw', res => {
+    beginResultSpeech();
     say('draw', { reason: res && res.reason ? String(res.reason) : 'agreement' });
     say('drawBoss');
   });
@@ -1536,6 +1863,7 @@
   events.on('stateChanged', state => {
     board.render(state);
     renderMiniGoals(state);
+    schedulePositionEval(state);
     $('actions').classList.toggle('is-stuck', !!state.stuck);
     playMoveSound(state);
     recognizeName(state);

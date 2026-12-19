@@ -12,6 +12,7 @@
 .zone-counter{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .zone-counter .icon{width:20px;height:20px}
 .zone-counter b{font-family:var(--font-display);font-size:16px}
+.zone-label{font-size:12px;line-height:1.1;color:var(--ink-soft);font-weight:700}
 .zone-weak{display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);border-style:dashed;white-space:nowrap}
 .zone-weak .icon{width:20px;height:20px;color:var(--coral-deep)}
 .zone-daily{min-height:48px;font-size:16px;padding:8px 18px;background:var(--sun)}
@@ -71,9 +72,12 @@
 .zone-task-daily{font-size:10px;line-height:1.1;text-align:center;color:var(--sun-deep);font-family:var(--font-display)}
 
 /* Решатель */
-.zone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:8px}
-.zone-top .turn-chip{justify-self:center;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.zone-top .fs-inline{display:inline-flex}
+.zone-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"back attempts fs" "title title title";align-items:center;gap:8px;justify-items:start}
+.zone-top #zone-exit{grid-area:back}
+.zone-top #zone-attempts{grid-area:attempts}
+.zone-top .fs-inline{grid-area:fs;display:inline-flex;justify-self:end}
+.zone-top .turn-chip{grid-area:title;justify-self:stretch;min-width:0;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;text-align:left;line-height:1.2;display:inline-flex;align-items:center;gap:6px}
+.zone-top .turn-chip .icon{width:20px;height:20px;flex:none}
 .zone-top .pill{white-space:nowrap}
 #zone-exit{width:48px;height:48px;min-height:48px;padding:0;border-radius:50%}
 #zone-exit .icon{width:24px;height:24px}

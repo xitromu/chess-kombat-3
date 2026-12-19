@@ -8,7 +8,7 @@
 .screen.game{--game-board-size:min(calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),calc(100dvw - 316px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));grid-template-columns:var(--game-board-size) minmax(280px,1fr);gap:12px;align-items:start;height:100%;padding:0;animation:none}
 .screen.game .arena{display:grid;min-width:0;aspect-ratio:1}
 .screen.game.is-active{animation:none;gap:8px}
-.screen.game .game-side{display:grid;grid-template-rows:auto auto auto auto auto minmax(132px,1fr) auto;gap:6px;min-width:0;min-height:0;block-size:100%;padding:0 0 4px;container:game-panel / inline-size}
+.screen.game .game-side{display:grid;grid-template-rows:auto auto auto auto auto auto minmax(132px,1fr) auto;gap:6px;min-width:0;min-height:0;block-size:100%;padding:0 0 4px;container:game-panel / inline-size}
 .game-side .fighters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .game-side .fighter{gap:6px}
 .game-side .fighter.foe{flex-direction:row;text-align:left}
@@ -55,6 +55,20 @@
 .fighter-text{min-width:0;min-height:36px;overflow:hidden}
 .fighter b{display:block;font-family:var(--font-display);font-size:16px;line-height:1.15;overflow-wrap:anywhere}
 .fighter span{display:block;font-size:13px;color:var(--ink-soft)}
+
+/* Баланс фигур и сила позиции: компактные полоски в духе шахматных сайтов. */
+.position-info{display:grid;gap:4px;min-width:0}
+.material-balance,.eval-line{display:grid;align-items:center;gap:6px;min-width:0;padding:3px 8px;background:var(--card);border:2px solid var(--ink);border-radius:12px;font-size:12px;line-height:1.15}
+.material-balance{grid-template-columns:auto minmax(0,1fr) auto auto}
+.eval-line{grid-template-columns:auto minmax(0,1fr) auto}
+.position-side{white-space:nowrap;font-family:var(--font-display);font-size:12px;color:var(--ink-soft)}
+.position-side b{font-size:13px;color:var(--ink)}
+.position-bar{display:flex;min-width:0;height:10px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--coral)}
+.position-bar>i{display:block;height:100%;width:50%;background:var(--leaf);transition:width .18s ease-out}
+.position-diff{font-family:var(--font-display);font-size:13px;white-space:nowrap}
+.position-diff.is-ahead{color:var(--leaf-deep)}
+.position-diff.is-behind{color:var(--coral-deep)}
+.position-diff.is-even{color:var(--ink-soft)}
 
 /* Доска: 8 тем доски и тема по умолчанию «конфетти» (3C). Меняют клетки доски; подсветка ходов остаётся. */
 #board[data-theme="confetti"]{--sq-light:#ffe9b0;--sq-dark:#3f9c8f}
@@ -118,6 +132,8 @@
 .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .actions .btn{flex-direction:column;gap:2px;min-height:76px;padding:8px 4px;font-size:14px}
 .actions .icon{width:30px;height:30px}
+.actions .undo-cost{display:block;font-size:10px;line-height:1;color:var(--ink-soft);font-weight:700}
+.actions .undo-cost:empty{display:none}
 .actions .label{display:flex;align-items:center;gap:6px}
 .screen.game .history{display:grid;grid-template-rows:11px minmax(0,1fr);min-height:0;min-width:0;box-shadow:none}
 .screen.game .history>.body{display:grid;grid-template-rows:auto 44px minmax(46px,1fr);gap:6px;min-height:0;padding:8px}
@@ -157,6 +173,13 @@ dialog p{margin-bottom:16px}
 .promotion-options,.dialog-actions{display:flex;gap:10px;flex-wrap:wrap}
 .promotion-options .btn,.dialog-actions .btn{flex:1 1 120px}
 
+/* Телефон боком: панель боя на полупрозрачной подложке, чтобы имена читались на фоне арены. */
+@media(max-width:1024px) and (orientation:landscape) and (max-height:520px){
+  .screen.game .game-side{padding:8px;background:rgba(255,253,246,.94);border:var(--outline) solid var(--ink);
+    border-radius:16px;box-shadow:0 4px 0 var(--ink);overflow:auto}
+  .screen.game .fighter b{color:var(--ink)}
+  .screen.game .fighter span{color:var(--ink)}
+}
 @media(max-aspect-ratio:1/1),(max-width:700px){
   .app.in-game{height:auto;min-height:100dvh}
   .screen.game{--game-board-size:min(calc(100dvw - 24px),calc(100dvh - 24px));grid-template-columns:minmax(0,1fr);height:auto;min-height:100%}
@@ -179,6 +202,8 @@ dialog p{margin-bottom:16px}
   /* Работа 2H: имя босса на телефоне переносится на две строки, а не обрезается многоточием. */
   .fighter b{font-size:13px;line-height:1.1}
   .fighter span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .material-balance,.eval-line{gap:4px;padding:2px 6px;font-size:11px}
+  .position-side,.position-side b,.position-diff{font-size:11px}
   .turn-chip{font-size:14px;padding:6px 10px}
   .mini-goal{width:28px;height:28px}
   .message{min-height:40px;padding:8px 10px;font-size:14px}
