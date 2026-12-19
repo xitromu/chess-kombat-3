@@ -5,7 +5,7 @@
   // Вход — запись profile.journal (san строкой через пробел или массивом, playerColor, heroId/bossId,
   // result, ts, seed) либо упрощённый { san }. Мусор на входе не роняет экспорт: теги остаются валидными.
 
-  const EVENT = 'Волшебные шахматы 3';        // рабочее название игры — docs/TZ.md (заголовок)
+  const EVENT = 'Chess Kombat';               // название игры
   const SITE = 'chess-kombat.local';          // игра живёт без сети, реального сайта у партий нет
   const PLAYER_NAME = 'Игрок';                // имена по умолчанию, если таблица имён не передана
   const BOSS_NAME = 'Босс';

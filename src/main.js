@@ -91,7 +91,7 @@
   const dialogue = C.Dialogue ? new C.Dialogue({ events, getSettings: () => loadProfile().settings }) : null;
 
   // --- голосовые записи: отдельный файл voice.js с GitHub, кэш на устройстве ---
-  const VOICE_VER = '2026-12-19a';
+  const VOICE_VER = '2026-12-19b';
   const VOICE_GH_URL = 'https://xitromu.github.io/chess-kombat-3/voice.js';
   let voicePackPromise = null;
   let voicePackState = 'none';
@@ -721,6 +721,7 @@
         button.type = 'button';
         button.className = 'slot' + (beaten ? ' beaten' : '') + (isNext ? ' next' : '');
         button.dataset.slotId = String(boss.id);
+        button.dataset.bossTier = String(boss.tier);
         button.title = boss.name + ' · ярус ' + boss.tier + (beaten ? ' · побеждён' : isNext ? ' · рекомендую' : '');
         button.setAttribute('aria-label', boss.name + (beaten ? ', побеждён' : isNext ? ', рекомендую' : ''));
         button.innerHTML = '<span class="num">' + String(boss.id).padStart(2, '0') + '</span>' +
@@ -748,6 +749,7 @@
     $('faceoff-temper').textContent = boss.temper;
     $('faceoff-banner').textContent = 'РАУНД ' + boss.tier + ' — БОЙ!';
     $('faceoff-boss').src = bossSrc(boss);
+    $('faceoff-boss').dataset.bossTier = String(boss.tier);
     $('faceoff-boss').setAttribute('aria-label', boss.name);
     const stars = p.stars[boss.id] || 0;
     $('faceoff-stars').innerHTML = starIcons(stars);
@@ -1803,6 +1805,7 @@
     selectedSlot = state.boss;
     $('player-name').textContent = currentHero().name;
     $('game-boss').src = bossSrc(state.boss);
+    $('game-boss').dataset.bossTier = String(state.boss.tier);
     $('game-boss').setAttribute('aria-label', state.boss.name);
     // Работа 4F-2/4G: именная арена яруса и первая реплика босса при старте.
     renderArenaChip(state);

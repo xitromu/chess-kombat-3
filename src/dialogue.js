@@ -55,6 +55,11 @@
   // Kinds, произносимые не чаще одного раза за партию (счётчик по session внутри модуля).
   const ONCE_KINDS = Object.freeze(['name_opening']);
 
+  // Мягкие формулировки поверх корпуса (сам lines.js не меняем).
+  const TEXT_OVERRIDES = Object.freeze({
+    host_out_of_book: 'Босс не смог сыграть свой любимый дебют!'
+  });
+
   // Полное имя kind → короткое описание источника id (для отчёта/справки/теста).
   const KIND_DOC = Object.freeze({
     faceoff: 'Босс: foe_{slug}_faceoff_1..3 (без босса — host_pair_{pair})',
@@ -421,12 +426,13 @@
       const line = this.byId(id);
       if (!line) return null;
       const raw = typeof line.text === 'string' ? line.text : '';
+      const text = Object.prototype.hasOwnProperty.call(TEXT_OVERRIDES, id) ? TEXT_OVERRIDES[id] : raw;
       return {
         id: id,
         kind: kind,
-        text: raw,
-        clean: forTtsSafe(Lines, raw),
-        short: short(raw),
+        text: text,
+        clean: forTtsSafe(Lines, text),
+        short: short(text),
         variants: list.slice(),
         role: line.role || null,
         voice: line.voice || null,

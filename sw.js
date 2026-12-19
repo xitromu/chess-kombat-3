@@ -1,8 +1,8 @@
-/* Волшебные шахматы 3 — офлайн (работа 5A). Версия кэша привязана к сборке. */
+/* Chess Kombat — офлайн (работа 5A). Версия кэша привязана к сборке. */
 'use strict';
-const CACHE = 'ck3-app-6eda6615919f';
+const CACHE = 'ck3-app-8073f367a8f0';
 const APP = new URL('index.html', self.location).href;
-const OFFLINE_HTML = '<!doctype html><meta charset="utf-8"><title>Волшебные шахматы</title>'
+const OFFLINE_HTML = '<!doctype html><meta charset="utf-8"><title>Chess Kombat</title>'
   + '<p style="font:16px/1.5 sans-serif;padding:24px">Нужен интернет для первой загрузки — дальше игра работает офлайн.</p>';
 
 function storeFresh() {

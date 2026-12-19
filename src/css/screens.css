@@ -181,6 +181,13 @@ img.token{object-fit:contain}
 .slot.next::after{content:'';position:absolute;top:-12px;right:-12px;width:26px;height:26px;background:var(--coral);border:var(--outline) solid var(--ink);border-radius:50%}
 @keyframes bounce{9%{transform:translateY(-5px)}19%{transform:none}}
 
+/* Размер врага растёт от яруса к ярусу: 1 — меньше, 5 — крупнее и грознее. */
+.token[data-boss-tier="1"],.slot[data-boss-tier="1"] .token{transform:scale(.88);transform-origin:50% 100%}
+.token[data-boss-tier="2"],.slot[data-boss-tier="2"] .token{transform:scale(.94);transform-origin:50% 100%}
+.token[data-boss-tier="3"],.slot[data-boss-tier="3"] .token{transform:scale(1);transform-origin:50% 100%}
+.token[data-boss-tier="4"],.slot[data-boss-tier="4"] .token{transform:scale(1.06);transform-origin:50% 100%}
+.token[data-boss-tier="5"],.slot[data-boss-tier="5"] .token{transform:scale(1.12);transform-origin:50% 100%}
+
 /* === Схватка === */
 .faceoff{grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;text-align:center}
 .faceoff .token{width:min(34vw,210px);height:auto;margin:auto}
