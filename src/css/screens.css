@@ -2,16 +2,17 @@
    Источник: docs/design/screens.css (эскиз), перенесён без правок самого эскиза. */
 
 :root{
-  color-scheme:light;
-  --ink:#1d2b3a;--ink-soft:#51606f;
-  --paper:#fff3d6;--paper-2:#fbe6bb;--card:#fffdf6;
-  --coral:#ff5a47;--coral-deep:#d63c2b;
-  --sun:#ffc23c;--sun-deep:#e39a12;
-  --leaf:#27b376;--leaf-deep:#15855a;
-  --sky:#2f8ff0;--sky-deep:#1a6dc2;
-  --pink:#ff7eb0;--pink-deep:#d9558a;
+  color-scheme:dark;
+  --ink:#f5ecd8;--ink-soft:#c1bba9;
+  --paper:#111819;--paper-2:#293133;--card:#20292b;
+  --coral:#fa9881;--coral-deep:#ffb8a4;
+  --sun:#ebc777;--sun-deep:#c9a052;
+  --leaf:#94dbc0;--leaf-deep:#94dbc0;
+  --sky:#94d3eb;--sky-deep:#94d3eb;
+  --pink:#edafcb;--pink-deep:#edafcb;
   --sq-light:#ffe9b0;--sq-dark:#3f9c8f;
-  --outline:3px;--radius:22px;
+  --metal:#948369;--shadow:#060a0bb3;
+  --outline:2px;--radius:12px;
   --font-display:'Comfortaa','Nunito','Trebuchet MS',Verdana,sans-serif;
   --font-body:'Nunito','Trebuchet MS',Verdana,sans-serif;
 }
@@ -21,8 +22,9 @@
 html,body{min-height:100%}
 body{margin:0;font-family:var(--font-body);font-weight:700;font-size:17px;line-height:1.35;color:var(--ink);-webkit-tap-highlight-color:transparent;overflow-wrap:break-word;
   background-color:var(--paper);
-  background-image:radial-gradient(90rem 40rem at 50% -12rem,#fffaf0 0,transparent 70%),repeating-conic-gradient(var(--paper-2) 0 25%,transparent 0 50%);
-  background-size:auto,96px 96px}
+  background-image:radial-gradient(ellipse at 12% 0,#47636544,transparent 55%),radial-gradient(ellipse at 92% 28%,#ae81452b,transparent 48%),repeating-linear-gradient(125deg,transparent 0 66px,#f5ecd804 66px 67px);
+  background-size:auto;
+  background-attachment:fixed}
 h1,h2,h3,p{margin:0}
 svg{display:block}
 .icon{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
@@ -66,8 +68,8 @@ svg{display:block}
 /* Кнопки */
 .btn{font:inherit;font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--ink);min-height:56px;padding:10px 20px;
   display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center;
-  background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;
-  transition:transform .08s,box-shadow .08s,background-color .12s;touch-action:manipulation;user-select:none}
+  background:linear-gradient(150deg,#303a3b,#1b2426);border:var(--outline) solid var(--metal);border-radius:6px;box-shadow:0 3px 0 var(--shadow),inset 0 1px 0 #ffffff12;cursor:pointer;
+  transition:transform .12s;touch-action:manipulation;user-select:none}
 .btn:hover{background:#fff3d0}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .btn:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
@@ -145,8 +147,8 @@ img.token{object-fit:contain}
 .swatch[aria-pressed=true]{outline:4px solid var(--sky);outline-offset:3px}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .item{padding:10px;display:grid;gap:6px;justify-items:center;text-align:center;font-size:15px}
-.item .art{width:72px;height:72px;border-radius:16px;border:var(--outline) solid var(--ink);background:var(--paper);display:grid;place-items:center;font-size:40px;line-height:1}
-.item .art .icon{width:36px;height:36px}
+.item .art{width:108px;height:108px;border-radius:24px;border:var(--outline) solid var(--ink);background:var(--paper);display:grid;place-items:center;font-size:60px;line-height:1}
+.item .art .icon{width:54px;height:54px}
 .item.trying{opacity:.6}
 .item.is-owned{background:#f4fbe9}
 .item .tag{padding:3px 10px;border-radius:12px;background:var(--leaf);color:#fff;font-size:13px}
@@ -352,3 +354,93 @@ img.token{object-fit:contain}
   .tutorial-gift{width:52px;height:52px}
   .tutorial-gift svg{width:36px;height:36px}
 }
+
+button,input,textarea,select{color:inherit}
+.topbar{padding-top:30px;background:linear-gradient(180deg,#1b2424e6,#11181966)}
+.topbar::before{content:'CHESS KOMBAT';position:absolute;top:8px;left:50%;transform:translateX(-50%);color:var(--sun);font:800 11px/1 var(--font-display);letter-spacing:3px;white-space:nowrap}
+.topbar::after{height:3px;border:0;background:linear-gradient(90deg,transparent,var(--sun),transparent)}
+.title{color:var(--ink);letter-spacing:.3px}
+.tile{border-color:var(--metal);background:linear-gradient(145deg,#293335,#1b2426);box-shadow:0 8px 24px var(--shadow),inset 0 1px 0 #ffffff0a}
+.tile>.trim{height:5px;border:0;background:linear-gradient(90deg,var(--sun-deep),#ffe3a8,var(--sun-deep))}
+.tile h2,.map-head h2,.hall-head h2{color:var(--sun)}
+.btn:hover{background:#384344;border-color:var(--sun)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shadow)}
+.btn.primary,.btn.sun{background:linear-gradient(145deg,#f0d798,#d0a556);color:#151b1c;border-color:#f1d899}
+.btn.primary:hover,.btn.sun:hover{background:#f1d899}
+.btn.leaf{background:linear-gradient(145deg,#316052,#24483e);color:#eafbf3;border-color:var(--leaf)}
+.btn.big{border-radius:8px;box-shadow:0 4px 0 var(--shadow);letter-spacing:.6px}
+.btn.round{border-radius:10px}
+.btn.blocked:active,.btn:disabled:active{box-shadow:0 3px 0 var(--shadow)}
+.wallet{border-color:var(--metal);border-radius:8px;color:var(--sun);box-shadow:0 3px 0 var(--shadow)}
+.count{background:var(--sun);color:#151b1c}
+.item .art{border:2px solid var(--metal);border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#425657,#1a2628 80%)}
+.item.is-owned,.screen.shop .item.is-done{background:linear-gradient(145deg,#2a413b,#202b2a);border-color:var(--leaf)}
+.screen.wardrobe .item.is-worn{background:linear-gradient(145deg,#554b33,#283633);border-color:var(--sun)}
+.item .tag{color:#14221c;background:var(--leaf)}
+.tab[aria-pressed=true]{color:#151b1c;border-color:#f1d899;background:linear-gradient(145deg,#f0d798,#d0a556);box-shadow:inset 0 -4px 0 #926c2d,0 3px 0 var(--shadow)}
+.screen.base,.screen.game{background-color:#253c3d;background-blend-mode:multiply}
+.screen.base .room{background:radial-gradient(ellipse at 50% 25%,#385b5b,#17262a 65%)}
+.screen.base .floor{border-color:var(--metal);background:repeating-conic-gradient(#263d3c 0 25%,#647570 0 50%) 0 0/84px 84px}
+.screen.base .shelf,.screen.base .trays{background:#1c2829;border-color:var(--metal)}
+.screen.base .spot{background:#142527b3;border-color:#92a5a0;color:#b7cdc7}
+.screen.base .spot.filled{background:#293b3b;border-color:var(--metal);color:var(--ink);box-shadow:0 3px 0 var(--shadow)}
+.screen.base .spot.is-drop,.screen.base .tray.is-drop .tray-items{background:#3a4b44}
+.screen.base .hero.is-active .hero-token{background:radial-gradient(circle,#ddb96c44,#ddb96c0a);border-color:var(--sun)}
+.screen.base .hero-fight[aria-pressed=true]{background:#325a4b;color:#eafbf3;border-color:var(--leaf)}
+.screen.base .tray-item,.screen.base .pedestal,.screen.base .shelf-open,.screen.base .hero-fight{border-color:var(--metal);box-shadow:0 3px 0 var(--shadow)}
+.screen.base .tray-item[aria-pressed=true],.screen.base .dream-option[aria-pressed=true]{background:#4a4230;color:var(--ink)}
+.screen.base .pedestal.won{background:radial-gradient(circle,#665a3a,#2d352f);border-color:var(--sun)}
+.screen.base .fed{background:#315b48;color:#eafbf3;border-color:var(--leaf)}
+.dream-art{background:radial-gradient(circle,#655256,#283235);border-color:var(--metal)}
+.bar{border-color:var(--metal)}
+.bar>i{background:linear-gradient(90deg,#498e78,var(--leaf))}
+.screen.hall .hall-board,.screen.hall .hall-slot{border-color:var(--metal);box-shadow:0 5px 18px var(--shadow)}
+.screen.hall .hall-slot.filled{background:radial-gradient(ellipse at 50% 32%,#4a5549,#202d2e 80%);border-color:var(--metal);box-shadow:0 5px 0 var(--shadow)}
+.screen.hall .hall-slot.is-drop{background:#41524a}
+.stage{background:radial-gradient(ellipse at 50% 40%,#49635a,#172b2d 70%)}
+.stage::after{content:'';position:absolute;bottom:15%;width:62%;height:14%;border:1px solid #e4c98555;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse,#d3ae5933,transparent 65%)}
+.stage-token{z-index:1}
+.pick,.chip,.swatch{border-color:var(--metal);box-shadow:0 3px 0 var(--shadow)}
+.screen.wardrobe .pick[aria-pressed=true],.chip[aria-pressed=true]{background:#4b4431;color:var(--ink);border-color:var(--sun)}
+.swatch{border-radius:12px;width:52px;height:52px;background:#1b2a2b}
+.swatch .art-img{width:42px;height:42px;filter:none}
+.swatch i{width:32px;height:32px;background:conic-gradient(from 40deg,var(--swatch-base),#f5ecd8,var(--swatch-base),#314448,var(--swatch-base));border-radius:35% 65% 40% 60%;box-shadow:inset 1px 2px 2px #ffffff66;transform:rotate(-25deg)}
+.swatch.is-owned::after{content:'✓';width:18px;height:18px;display:grid;place-items:center;font:900 12px/1 var(--font-body);color:#14221c;border-color:#14221c}
+.swatch[aria-pressed=true]{border-color:var(--sun);outline:3px solid var(--sun);outline-offset:2px}
+.tier-name,.slot,.pill,.faceoff-demo-info,.faceoff-brief{border-color:var(--metal);box-shadow:0 3px 0 var(--shadow)}
+.slot.beaten{background:#23312d}
+.slot.next{background:linear-gradient(145deg,#625534,#333e34);border-color:var(--sun);box-shadow:0 0 0 2px #ebc77740}
+.slot.next::after{background:var(--sun);border-color:#14221c}
+.slot.next .slot-name{color:var(--ink)}
+.versus{color:var(--sun);text-shadow:0 4px 12px #000;-webkit-text-stroke:0}
+.round-banner{background:#2e3835;border:1px solid var(--metal);border-radius:4px;transform:none;letter-spacing:1px}
+.result-title{color:var(--sun);text-shadow:0 4px 12px #000;-webkit-text-stroke:0}
+.trophy-card{background:radial-gradient(ellipse at 22% 35%,#536052,#263638 80%)}
+.switch{border-color:var(--metal)}
+.switch::after{background:#f5ecd8;border-color:#83968c}
+.switch[aria-checked=true]{background:#315e4c;border-color:var(--leaf)}
+.field{border-color:var(--metal)}
+.field::placeholder{color:var(--ink-soft);opacity:1}
+.turn-chip{color:#151b1c;border-color:var(--sun)}
+.btn.tiny.is-on,.btn.tiny[aria-pressed="true"],.btn.tiny[aria-expanded="true"],.atlas-move-list .btn[aria-pressed="true"],.journal-filters .btn.tiny[aria-pressed="true"],.replay-move.is-on{background:#4b432c;color:var(--ink);border-color:var(--sun)}
+.lock-button:hover,.lock-button.is-holding{background:#4b432c;border-color:var(--sun)}
+.tutorial-hint{background:#4b432c;border-color:var(--sun);box-shadow:0 3px 0 var(--shadow)}
+.board-frame{background:#14201f;border-color:var(--metal);box-shadow:0 6px 20px var(--shadow)}
+.screen.game .game-side{background:#192628f0;border-color:var(--metal);border-radius:12px}
+.game .tile,.rb-board,dialog,.hud,.status-line{border-color:var(--metal);box-shadow:0 4px 16px var(--shadow)}
+.square .coord{color:#16362e}
+.move-row button,.replay-move{color:var(--ink)}
+.move-row button:hover,.replay-move:hover,.journal-row:hover,.journal-row:focus-visible,.sticker:hover,.analysis-card:hover,.analysis-timeline-step:hover{background:#354443}
+.analysis-choice[aria-pressed="true"],.analysis-move-list .btn[aria-pressed="true"]{background:#4b432c;color:var(--ink);border-color:var(--sun)}
+.analysis-seg-b{background:#0e181a}
+.analysis-timeline-track,.analysis-table th,.analysis-table td{border-color:var(--metal)}
+.material-balance,.eval-line,.position-bar,.message{border-color:var(--metal)}
+.mini-goal.done{background:#315a48;color:#eafbf3}
+.sticker.is-owned{background:#2a3b33;border-color:var(--leaf)}
+.atlas-row-good b{background:#2b4337;color:var(--leaf)}
+.atlas-row-bad b{background:#493530;color:var(--coral)}
+.replay-line.who-hero{background:#273e46}
+.analysis-secret{background:#433f2d;border-color:var(--metal)}
+#dialogue-text{text-shadow:none;border-color:var(--metal);box-shadow:0 4px 16px var(--shadow)}
+@media(max-width:560px){.topbar{padding-top:28px}.topbar::before{font-size:9px;letter-spacing:2.4px;top:7px}.screen.base .hero-fight{padding-inline:6px}.screen.base #btn-fight{border-radius:8px;box-shadow:0 3px 0 var(--shadow)}}
+@media(forced-colors:active){body,.tile,.btn,.item .art,.stage,.room{background:Canvas;color:CanvasText}.tile,.btn,.wallet,.slot,.swatch,.board-frame{border-color:ButtonText}.btn.primary,.tab[aria-pressed=true],.chip[aria-pressed=true],.slot.next{background:Highlight;color:HighlightText}.topbar::before{color:CanvasText}.swatch[aria-pressed=true]{outline-color:Highlight}.btn:focus-visible{outline-color:Highlight}}

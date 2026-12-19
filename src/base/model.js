@@ -122,7 +122,9 @@
     const data = artData === undefined ? (root.ChessKombat && root.ChessKombat.ArtData) : artData;
     if (data && typeof data === 'object') {
       const id = item && typeof item.id === 'string' ? item.id : '';
-      const src = id && Object.prototype.hasOwnProperty.call(data, id) ? data[id] : '';
+      let src = id && Object.prototype.hasOwnProperty.call(data, id) ? data[id] : '';
+      const colorKey = item && item.cat === 'color' && /^color-\d+-(scarlet|amber|lime|azure|lilac)$/.exec(id);
+      if (!src && colorKey) src = data['color-' + colorKey[1]];
       if (typeof src === 'string' && src) {
         return '<img class="icon art-img" alt="" draggable="false" src="' + escapeHtml(src) + '">';
       }

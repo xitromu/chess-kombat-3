@@ -183,7 +183,7 @@
       }
       swatch.setAttribute('aria-pressed', applied ? 'true' : 'false');
       swatch.setAttribute('aria-label', label);
-      swatch.innerHTML = '<i aria-hidden="true"></i>';
+      swatch.innerHTML = item ? Model.artHtml(item, this.icon) : '<i aria-hidden="true"></i>';
       return swatch;
     }
 

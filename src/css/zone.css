@@ -15,7 +15,7 @@
 .zone-label{font-size:12px;line-height:1.1;color:var(--ink-soft);font-weight:700}
 .zone-weak{display:inline-flex;align-items:center;gap:6px;background:var(--paper-2);border-style:dashed;white-space:nowrap}
 .zone-weak .icon{width:20px;height:20px;color:var(--coral-deep)}
-.zone-daily{min-height:48px;font-size:16px;padding:8px 18px;background:var(--sun)}
+.zone-daily{min-height:48px;font-size:16px;padding:8px 18px;background:var(--sun);color:#151b1c;border-color:var(--sun)}
 .zone-daily .icon{width:22px;height:22px}
 
 /* Конфетная банка: десять делений, цифр нет */
@@ -31,9 +31,9 @@
 .zone-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
 .zone-card{display:grid;gap:6px;align-content:center;text-align:left;min-height:96px;padding:12px 14px;
   font:inherit;font-family:var(--font-body);color:var(--ink);background:var(--card);
-  border:var(--outline) solid var(--ink);border-radius:18px;box-shadow:0 5px 0 var(--ink);cursor:pointer;
-  transition:transform .08s,box-shadow .08s,background-color .12s;touch-action:manipulation}
-.zone-card:hover{background:#fff3d0}
+  border:var(--outline) solid var(--metal);border-radius:12px;box-shadow:0 3px 0 var(--shadow);cursor:pointer;
+  transition:transform .12s;touch-action:manipulation}
+.zone-card:hover{background:#354443;border-color:var(--sun)}
 .zone-card:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
 .zone-card:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
 .zone-card.is-open{background:var(--paper-2)}
@@ -59,7 +59,7 @@
   padding:8px 6px;font:inherit;color:var(--ink);background:var(--card);border:var(--outline) solid var(--ink);
   border-radius:14px;box-shadow:0 4px 0 var(--ink);cursor:pointer;touch-action:manipulation;
   transition:transform .08s,box-shadow .08s,background-color .12s}
-.zone-task:hover{background:#fff3d0}
+.zone-task:hover{background:#354443;border-color:var(--sun)}
 .zone-task:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 .zone-task:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
 .zone-task-n{font-family:var(--font-display);font-size:17px;line-height:1}
@@ -101,7 +101,7 @@
 .zone-result h2{font-family:var(--font-display);margin:0}
 .zone-prizes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 .zone-prize{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;
-  border:var(--outline) solid var(--ink);background:var(--sun);font-family:var(--font-display);font-size:18px}
+  border:var(--outline) solid var(--sun);background:var(--sun);color:#151b1c;font-family:var(--font-display);font-size:18px}
 .zone-prize .icon{width:24px;height:24px}
 .zone-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:18px;
   border:2px solid var(--ink);background:var(--card);font-size:14px;line-height:1.15;text-align:left}
