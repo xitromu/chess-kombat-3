@@ -531,6 +531,133 @@
     }
   }
 
+  // --- 5 эффектов сокрушения короля после мата (пиксели и искры на холсте) ---
+
+  function mateStars(fx, o, colors, count, speedMax, lifeMin, lifeMax, gravity) {
+    for (let i = 0; i < count; i++) {
+      const angle = (TAU * i) / count + between(fx, -0.08, 0.08);
+      const speed = between(fx, speedMax * 0.35, speedMax);
+      const shape = i % 3 === 0 ? 'star' : (i % 3 === 1 ? 'ray' : 'dot');
+      fx.spawn({
+        x: o.x, y: o.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        shape: shape, size: shape === 'dot' ? between(fx, 3, 6) : (shape === 'star' ? between(fx, 4, 8) : between(fx, 6, 11)),
+        color: colors[i % colors.length], life: between(fx, lifeMin, lifeMax),
+        gravity: gravity || 0, drag: 1.35, rot: between(fx, 0, TAU), vr: between(fx, -4, 4)
+      });
+    }
+  }
+
+  function matePieceBurst(fx, t, colors) {
+    for (let i = 0; i < 10; i++) {
+      const angle = (TAU * i) / 10 + between(fx, -0.18, 0.18);
+      const speed = between(fx, 55, 190);
+      const star = i % 2 === 0;
+      fx.spawn({
+        x: t.x, y: t.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        shape: star ? 'star' : 'spark', size: star ? between(fx, 3, 6) : between(fx, 3, 5),
+        color: colors[i % colors.length], life: between(fx, 0.42, 0.72),
+        gravity: 140, drag: 1.1, rot: between(fx, 0, TAU), vr: between(fx, -5, 5)
+      });
+    }
+    fx.spawn({ x: t.x, y: t.y, shape: 'ring', size: Math.max(3, t.size * 0.06), grow: Math.max(55, t.size * 1.1), color: C.white, life: 0.26, alpha: 0.65 });
+  }
+
+  function mateFist(fx, o) {
+    const colors = [C.gold, C.orange, C.lemon, C.sky, C.white];
+    mateStars(fx, o, colors, 46, Math.max(230, o.size * 6), 0.55, 0.9, 170);
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.1), grow: o.size * 3.6, color: C.white, life: 0.3, alpha: 0.85 });
+    fx.schedule(0.07, () => {
+      fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(6, o.size * 0.12), grow: o.size * 4.4, color: C.gold, life: 0.36, alpha: 0.7 });
+    });
+  }
+
+  function mateHammer(fx, o) {
+    const colors = [C.sky, C.teal, C.gold, C.lemon, C.cream, C.white];
+    mateStars(fx, o, colors, 40, Math.max(220, o.size * 5.6), 0.6, 0.95, 210);
+    for (let i = 0; i < 12; i++) {
+      const angle = (TAU * i) / 12 + between(fx, -0.2, 0.2);
+      fx.spawn({
+        x: o.x + Math.cos(angle) * o.size * 0.3, y: o.y + Math.sin(angle) * o.size * 0.3,
+        vx: Math.cos(angle) * between(fx, 40, 110), vy: Math.sin(angle) * between(fx, 40, 110) - 20,
+        shape: 'puff', size: between(fx, Math.max(6, o.size * 0.12), Math.max(10, o.size * 0.22)), grow: 18,
+        color: i % 2 === 0 ? C.cream : C.gold, life: between(fx, 0.55, 0.8), drag: 1.6, alpha: 0.65
+      });
+    }
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.12), grow: o.size * 3.8, color: C.teal, life: 0.34, alpha: 0.8 });
+  }
+
+  function mateWave(fx, o) {
+    const colors = [C.coral, C.orange, C.gold, C.mint, C.teal, C.sky, C.violet, C.lilac, C.white];
+    const count = 56;
+    for (let i = 0; i < count; i++) {
+      const angle = between(fx, -1.25, 1.25);
+      const speed = between(fx, 110, Math.max(260, o.size * 8));
+      const vx = Math.cos(angle) * speed + 125;
+      const vy = Math.sin(angle) * speed - 24;
+      const star = i % 4 === 0;
+      fx.spawn({
+        x: o.x + between(fx, -o.size * 0.35, o.size * 0.35), y: o.y + between(fx, -o.size * 0.35, o.size * 0.35),
+        vx: vx, vy: vy, shape: star ? 'star' : (i % 3 === 0 ? 'ring' : 'dot'),
+        size: star ? between(fx, 4, 8) : between(fx, 3, 7), color: colors[i % colors.length],
+        life: between(fx, 0.55, 0.95), gravity: 30, drag: 1.05, rot: between(fx, 0, TAU), vr: between(fx, -4, 4)
+      });
+    }
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.1), grow: o.size * 4.5, color: C.white, life: 0.35, alpha: 0.75 });
+  }
+
+  function mateYarn(fx, o) {
+    const colors = [C.sky, C.pink, C.gold, C.coral, C.white];
+    const count = 34;
+    for (let i = 0; i < count; i++) {
+      const arm = i % 3;
+      const k = i / count;
+      const radius = Math.max(12, o.size * (0.18 + k * 1.35));
+      const angle = (arm * TAU) / 3 + k * 5.6 + between(fx, -0.2, 0.2);
+      const star = i % 3 === 0;
+      fx.spawn({
+        x: o.x + Math.cos(angle) * radius, y: o.y + Math.sin(angle) * radius,
+        shape: star ? 'star' : 'dot', size: star ? between(fx, 4, 7) : between(fx, 3, 6),
+        color: colors[(arm + (i % 2)) % colors.length], life: between(fx, 0.85, 1.2),
+        orbit: { ox: o.x, oy: o.y, r: radius, rv: 28 + 26 * k, angle: angle, av: 3.4 + 0.8 * (1 - k) },
+        rot: between(fx, 0, TAU), vr: between(fx, -4, 4)
+      });
+    }
+    mateStars(fx, o, [C.pink, C.sky, C.gold], 20, Math.max(170, o.size * 4.2), 0.5, 0.85, 60);
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.14), grow: o.size * 3.8, color: C.pink, life: 0.38, alpha: 0.75 });
+  }
+
+  function mateLightning(fx, o) {
+    const top = o.y - Math.max(o.size * 5.5, 190);
+    const bolt = amplitude => {
+      const pts = [];
+      const segments = 8;
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const off = i === 0 || i === segments ? 0 : between(fx, -amplitude, amplitude);
+        pts.push({ x: o.x + off + Math.sin(t * Math.PI) * o.size * 0.25, y: top + (o.y - top) * t });
+      }
+      return pts;
+    };
+    for (const [width, color, life] of [[4.4, '#ffe14a', 0.34], [2.6, '#fff8c9', 0.28], [2.0, '#9be7ff', 0.3]]) {
+      const points = bolt(o.size * 0.55);
+      fx.spawn({ x: o.x, y: o.y, shape: 'bolt', size: width, color: color, life: life, points: points, vx: 0, vy: 0, alpha: 0.95 });
+    }
+    const colors = ['#ffe14a', '#9be7ff', C.white, C.lemon, C.sky];
+    mateStars(fx, o, colors, 44, Math.max(250, o.size * 6.4), 0.45, 0.85, 120);
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.12), grow: o.size * 4.2, color: '#9be7ff', life: 0.32, alpha: 0.85 });
+    fx.schedule(0.06, () => {
+      fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(6, o.size * 0.1), grow: o.size * 3.3, color: C.white, life: 0.3, alpha: 0.65 });
+    });
+  }
+
+  const MATE_REGISTRY = Object.freeze({
+    'victory-1': mateFist,
+    'victory-2': mateHammer,
+    'victory-3': mateWave,
+    'victory-4': mateYarn,
+    'victory-5': mateLightning
+  });
+
   // Реестр: id из shop.js → обработчик. 8 салютов, 4 следа, 3 финала.
   const REGISTRY = Object.freeze({
     firework: Object.freeze({
@@ -756,6 +883,38 @@
       return this.particles.length - before;
     }
 
+    // Эффект после мата: виден даже при выключенном звуке, но уважает reduced-motion.
+    // info: { x, y, size, color, delay (удар), scatter (разлёт), targets: [{ x, y, size }] }.
+    mate(id, info) {
+      if (this.destroyed || !this.context || this.reducedMotion()) return 0;
+      const make = Object.prototype.hasOwnProperty.call(MATE_REGISTRY, id) ? MATE_REGISTRY[id] : null;
+      if (!make || !info || typeof info !== 'object') return 0;
+      const x = Number(info.x);
+      const y = Number(info.y);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+      this.ensure();
+      const size = Math.max(14, Number(info.size) || 48);
+      const o = { x: x, y: y, size: size, color: typeof info.color === 'string' ? info.color : C.gold };
+      const hit = Math.max(0, Number(info.delay) || 0);
+      const fire = () => make(this, o);
+      if (hit > 0) this.schedule(hit, fire); else fire();
+      const scatter = Math.max(0, Number(info.scatter) || hit + 0.12);
+      const targets = Array.isArray(info.targets) ? info.targets : [];
+      let planned = 1;
+      for (const target of targets) {
+        const tx = Number(target && target.x);
+        const ty = Number(target && target.y);
+        if (!Number.isFinite(tx) || !Number.isFinite(ty)) continue;
+        const ts = Math.max(10, Number(target && target.size) || size * 0.5);
+        const colors = [C.gold, C.lemon, C.sky, o.color, C.white];
+        const delay = scatter + ((planned * 37) % 7) / 100;
+        this.schedule(delay, () => matePieceBurst(this, { x: tx, y: ty, size: ts }, colors));
+        planned += 1;
+      }
+      this.start();
+      return planned;
+    }
+
     // След за фигурой: купленный след из profile.settings.trail; from/to — квадраты 0…63 или точки.
     trail(from, to) {
       if (this.blocked()) return 0;
@@ -912,10 +1071,11 @@
   }
 
   Fx.REGISTRY = REGISTRY;
+  Fx.MATE_REGISTRY = MATE_REGISTRY;
   Fx.PALETTE = C;
   Fx.RAINBOW = RAINBOW;
   Fx.MAX_PARTICLES = MAX_PARTICLES;
   root.ChessKombat = root.ChessKombat || {};
   root.ChessKombat.Fx = Fx;
-  if (typeof module !== 'undefined') module.exports = { Fx, REGISTRY, PALETTE: C, RAINBOW, MAX_PARTICLES };
+  if (typeof module !== 'undefined') module.exports = { Fx, REGISTRY, MATE_REGISTRY, PALETTE: C, RAINBOW, MAX_PARTICLES };
 })(globalThis);

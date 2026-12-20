@@ -53,12 +53,14 @@
       this.picker = byId('wardrobe-heroes');
       this.slotsBox = byId('wardrobe-slots');
       this.swatches = byId('wardrobe-swatches');
+      this.victoryBox = byId('wardrobe-victory');
       this.itemsBox = byId('wardrobe-items');
       this.noteNode = byId('wardrobe-note');
 
       if (this.picker) this.picker.addEventListener('click', event => this.onPickerClick(event));
       if (this.slotsBox) this.slotsBox.addEventListener('click', event => this.onSlotClick(event));
       if (this.swatches) this.swatches.addEventListener('click', event => this.onSwatchClick(event));
+      if (this.victoryBox) this.victoryBox.addEventListener('click', event => this.onVictoryClick(event));
       if (this.itemsBox) this.itemsBox.addEventListener('click', event => this.onItemsClick(event));
     }
 
@@ -115,6 +117,7 @@
       this.renderPicker(hero);
       this.renderSlots();
       this.renderSwatches(profile, hero, outfit);
+      this.renderVictory(profile, heroId);
       this.renderItems(profile, heroId, outfit);
     }
 
@@ -225,6 +228,49 @@
         fragment.append(box);
       }
       this.swatches.replaceChildren(fragment);
+    }
+
+    // Эффект победы: родной у героя и все купленные; некупленный чужой — только подсказка о магазине.
+    renderVictory(profile, heroId) {
+      if (!this.victoryBox) return;
+      const doc = this.doc;
+      const fragment = doc.createDocumentFragment();
+      for (const item of Model.victoryItems(this.shop.items)) {
+        const state = Model.victoryState(profile, heroId, item);
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'victory-pick' + (state.available ? ' is-available' : ' is-locked') + (state.selected ? ' is-selected' : '');
+        button.dataset.victoryId = item.id;
+        button.setAttribute('aria-pressed', state.selected ? 'true' : 'false');
+        button.setAttribute('aria-label', item.name + (state.selected ? ', выбран' : state.native ? ', свой эффект' : state.owned ? ', куплен' : ', купить в Полезном за ' + item.price + ' монеток'));
+        const tag = state.selected ? 'Выбран' : state.native ? 'Свой' : state.owned ? 'Куплено' : 'В Полезном';
+        button.innerHTML = '<span class="victory-art">' + Model.artHtml(item, this.icon) + '</span>' +
+          '<span class="swatch-name">' + Model.escapeHtml(item.name) + '</span>' +
+          '<span class="victory-tag">' + Model.escapeHtml(tag) + '</span>';
+        fragment.append(button);
+      }
+      this.victoryBox.replaceChildren(fragment);
+    }
+
+    onVictoryClick(event) {
+      const button = event.target && event.target.closest ? event.target.closest('[data-victory-id]') : null;
+      if (!button || !this.victoryBox || !this.victoryBox.contains(button)) return;
+      const item = this.shop.byId(button.dataset.victoryId);
+      const profile = this.profile();
+      if (!item || !profile) return;
+      this.play('tap');
+      const heroId = this.heroId();
+      const state = Model.victoryState(profile, heroId, item);
+      if (!state.available) {
+        this.note('Купи эффект в «Полезном».');
+        this.play('blocked');
+        return;
+      }
+      const result = Model.useVictory(profile, heroId, item);
+      if (!result.ok) { this.note(result.reason); return; }
+      if (result.changed) this.store.update(result.profile);
+      this.note(result.changed ? 'Эффект выбран.' : 'Уже выбран.');
+      this.render();
     }
 
     renderItems(profile, heroId, outfit) {

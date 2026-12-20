@@ -444,3 +444,33 @@ button,input,textarea,select{color:inherit}
 #dialogue-text{text-shadow:none;border-color:var(--metal);box-shadow:0 4px 16px var(--shadow)}
 @media(max-width:560px){.topbar{padding-top:28px}.topbar::before{font-size:9px;letter-spacing:2.4px;top:7px}.screen.base .hero-fight{padding-inline:6px}.screen.base #btn-fight{border-radius:8px;box-shadow:0 3px 0 var(--shadow)}}
 @media(forced-colors:active){body,.tile,.btn,.item .art,.stage,.room{background:Canvas;color:CanvasText}.tile,.btn,.wallet,.slot,.swatch,.board-frame{border-color:ButtonText}.btn.primary,.tab[aria-pressed=true],.chip[aria-pressed=true],.slot.next{background:Highlight;color:HighlightText}.topbar::before{color:CanvasText}.swatch[aria-pressed=true]{outline-color:Highlight}.btn:focus-visible{outline-color:Highlight}}
+
+/* === «Finish Him» в «Полезном»: боевые эффекты в железной рамке с заклёпками === */
+.screen.shop .shop-subsection{grid-column:1/-1;min-width:0;padding:12px;border:3px solid #6d7a7e;border-radius:14px;
+  background:linear-gradient(150deg,#263135,#141c1f);box-shadow:0 4px 0 #05090b,inset 0 0 0 1px #b8c4c333}
+.finish-him-title{position:relative;justify-self:start;display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 20px;
+  font-family:var(--font-display);font-size:20px;line-height:1.1;letter-spacing:2px;text-transform:uppercase;color:var(--sun);
+  background:linear-gradient(145deg,#3a464a,#1b2528);border:3px solid #829095;border-radius:8px;
+  box-shadow:0 3px 0 #05090b,inset 0 1px 0 #ffffff22;text-shadow:0 2px 0 #05090b}
+.finish-him-title::before,.finish-him-title::after{content:'';width:9px;height:9px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,#f4f7f5 0 20%,#8e9b9c 48%,#3f4b4f 78%);box-shadow:0 1px 0 #05090b}
+.finish-him-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.screen.shop .finish-him .item{position:relative;border:4px solid #77848a;border-radius:12px;
+  background:linear-gradient(150deg,#2d383c,#161f22 70%);
+  box-shadow:0 4px 0 #05090b,0 0 0 2px #121a1d,inset 0 0 0 2px #c7d2d022}
+.screen.shop .finish-him .item::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;z-index:3;
+  background-image:
+    repeating-radial-gradient(circle at 11px 5px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
+    repeating-radial-gradient(circle at 11px 5px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
+    repeating-radial-gradient(circle at 5px 11px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
+    repeating-radial-gradient(circle at 5px 11px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px);
+  background-size:22px 9px,22px 9px,9px 22px,9px 22px;
+  background-position:left top,left bottom,left top,right top;
+  background-repeat:repeat-x,repeat-x,repeat-y,repeat-y}
+.screen.shop .finish-him .item .art{border-color:#77848a;background:radial-gradient(ellipse at 50% 35%,#4c5c60,#161f22 82%)}
+.screen.shop .finish-him .item.is-owned{border-color:#a98c54;background:linear-gradient(150deg,#37362c,#1b2223 72%)}
+.screen.shop .finish-him .item.is-selected{border-color:var(--sun);outline:3px solid var(--sun);outline-offset:2px}
+.screen.shop .finish-him .item .tag{background:linear-gradient(145deg,#f0d798,#c9a052);color:#151b1c}
+.screen.shop .finish-him .item:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
+@media(max-width:560px){.screen.shop .shop-subsection{padding:9px}.finish-him-title{font-size:17px;padding:6px 14px}.finish-him-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}}
+

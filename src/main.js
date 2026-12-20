@@ -349,6 +349,7 @@
     settings: () => loadProfile().settings,
     sound: () => { const p = loadProfile(); return !!(p && p.settings && p.settings.sound); }
   });
+  const victoryFx = C.VictoryFx ? new C.VictoryFx({ fx, document: doc, window: root }) : null;
   const session = new C.Session({ game, store, events, audio, coins, confirm });
   // Сценарий первых пяти минут (2T): подсказки поверх готовых Базы и сессии боя.
   // openFight(boss) — переход на схватку: экран рисует приложение, сценарий его только зовёт.
@@ -359,6 +360,8 @@
 
   let selectedSlot = null;      // выбранный на карте слот (объект из bosses.js)
   let finishedShown = false;     // итог уже показан по этому бою
+  let resultPending = false;     // эффект после мата ещё играет, итог ждёт
+  let resultDelayTimer = 0;
   let soundPly = 0;             // длина партии, для которой уже прозвучал ход
   let moveSignal = false;       // в этом ходу уже прозвучал отдельный сигнал
   let confirmAction = null;
@@ -652,6 +655,11 @@
     const trophy = $('result-trophy');
     if (trophy && trophy.childElementCount) return pointOf(trophy);
     return pointOf($('result-title'));
+  }
+
+  function clearResultDelay() {
+    if (resultDelayTimer) { root.clearTimeout(resultDelayTimer); resultDelayTimer = 0; }
+    resultPending = false;
   }
 
   // --- отрисовка по профилю ---
@@ -1409,6 +1417,10 @@
   // Сундук дня открывается при входе на базу; уход с итога всегда собирает монетки.
   events.on('screenChanged', info => {
     if (!info) return;
+    if (info.from === 'game' && info.name !== 'result') {
+      clearResultDelay();
+      if (victoryFx) victoryFx.clear();
+    }
     if (info.from === 'result') session.leaveResult();
     if (info.name === 'result') {
       // Старую реплику боя прячем, но только что поставленные итоговые фразы (мат/ничья) не выбрасываем.
@@ -1789,6 +1801,8 @@
 
   events.on('gameStart', state => {
     stopPositionEval();
+    clearResultDelay();
+    if (victoryFx) victoryFx.clear();
     finishedShown = false;
     resultRendered = false;
     lastResult = null;
@@ -1883,8 +1897,29 @@
       }
       if (!finishedShown) {
         finishedShown = true;
-        screens.show('result');
-        session.celebrate(resultOrigin());
+        const profile = loadProfile();
+        const heroId = state.heroId || profile.heroId || 1;
+        const effectId = state.result.result === 'win' && C.BaseModel
+          ? C.BaseModel.getVictory(profile, heroId)
+          : '';
+        const hero = HEROES.find(entry => entry.id === Number(heroId)) || HEROES[0];
+        const delay = effectId && victoryFx
+          ? victoryFx.play(effectId, { boardEl: $('board'), color: hero.color })
+          : 0;
+        if (delay > 0) {
+          resultPending = true;
+          resultDelayTimer = root.setTimeout(() => {
+            resultDelayTimer = 0;
+            if (!resultPending) return;
+            resultPending = false;
+            if (screens.current !== 'game' || game.state !== state || state.phase !== 'finished') return;
+            screens.show('result');
+            session.celebrate(resultOrigin());
+          }, delay);
+        } else {
+          screens.show('result');
+          session.celebrate(resultOrigin());
+        }
       }
     }
   });
@@ -2056,5 +2091,5 @@
     if (document.readyState === 'complete') registerSw();
     else root.addEventListener('load', registerSw, { once: true });
   }
-  root.ChessKombat.app = { game, engine, events, board, hud, screens, audio, storage, store, session, coins, fx, base, hall, wardrobe, shop: shopScreen, zone, atlas, album, journal, replay, lock, tutorial, loadProfile, saveProfile, analysis: analysisScreen, dialogue: dialogue, get lastPgn() { return lastPgnText; } };
+  root.ChessKombat.app = { game, engine, events, board, hud, screens, audio, storage, store, session, coins, fx, victoryFx, base, hall, wardrobe, shop: shopScreen, zone, atlas, album, journal, replay, lock, tutorial, loadProfile, saveProfile, analysis: analysisScreen, dialogue: dialogue, get lastPgn() { return lastPgnText; } };
 })(globalThis);

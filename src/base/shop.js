@@ -79,19 +79,49 @@
       if (!this.grid) return;
       const doc = this.doc;
       const fragment = doc.createDocumentFragment();
-      for (const item of this.shop.byTab(this.tab)) {
-        // Цвета продаются на конкретного героя — в витрине только набор текущего героя,
-        // иначе пять рядов одинаковых «Алых».
-        if (item.cat === 'color' && profile && Number(item.heroId) !== Number(profile.heroId)) continue;
-        fragment.append(this.card(item, Model.shopCard(profile, item)));
+      const victoryCard = item => {
+        const state = profile ? Model.victoryState(profile, profile.heroId, item) : Model.shopCard(profile, item);
+        return this.card(item, state);
+      };
+      const list = this.shop.byTab(this.tab);
+      if (this.tab === 'useful') {
+        // «Полезное»: советы отдельно, боевые эффекты — в подразделе «Finish Him».
+        for (const item of list) {
+          if (item.kind === 'victory') continue;
+          fragment.append(this.card(item, Model.shopCard(profile, item)));
+        }
+        const battles = list.filter(item => item.kind === 'victory');
+        if (battles.length) {
+          const section = doc.createElement('section');
+          section.className = 'shop-subsection finish-him';
+          section.setAttribute('aria-labelledby', 'finish-him-title');
+          const title = doc.createElement('h3');
+          title.id = 'finish-him-title';
+          title.className = 'finish-him-title';
+          title.textContent = 'Finish Him';
+          const grid = doc.createElement('div');
+          grid.className = 'finish-him-grid';
+          fragment.append(section);
+          section.append(title, grid);
+          for (const item of battles) grid.append(victoryCard(item));
+        }
+      } else {
+        for (const item of list) {
+          // Цвета продаются на конкретного героя — в витрине только набор текущего героя,
+          // иначе пять рядов одинаковых «Алых».
+          if (item.cat === 'color' && profile && Number(item.heroId) !== Number(profile.heroId)) continue;
+          fragment.append(this.card(item, Model.shopCard(profile, item)));
+        }
       }
       this.grid.replaceChildren(fragment);
     }
 
     card(item, state) {
       const doc = this.doc;
+      const victory = item.kind === 'victory';
+      const available = victory ? (state.native || state.owned) : state.owned;
       const card = doc.createElement('div');
-      card.className = 'item tile' + (state.owned ? ' is-owned' : '') + (state.owned && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '');
+      card.className = 'item tile' + (available ? ' is-owned' : '') + (available && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '') + (victory && state.selected ? ' is-selected' : '');
       card.dataset.itemId = item.id;
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
@@ -112,7 +142,8 @@
         card.append(tag);
       }
       // Свои непродовольственные позиции больше не продаются: ценник не показываем. У «скоро» ценника тоже нет.
-      if (!state.soon && (!state.owned || state.repeatable)) {
+      const showPrice = victory ? !state.soon && !state.native && !state.owned : !state.soon && (!state.owned || state.repeatable);
+      if (showPrice) {
         const price = doc.createElement('span');
         price.className = 'price';
         price.innerHTML = COIN_ICON;
@@ -142,6 +173,10 @@
       const item = this.shop.byId(card.dataset.itemId);
       if (!item) return;
       this.play('tap');
+      if (item.kind === 'victory') {
+        this.tapVictory(item);
+        return;
+      }
       const state = Model.shopCard(this.profile(), item);
       if (state.soon) {
         this.note('Появится позже.');
@@ -154,6 +189,25 @@
       const ask = () => this.buy(item);
       if (!this.confirm) { ask(); return; }
       this.confirm(Model.confirmText(item), '', ask, 'Отмена');
+    }
+
+    // Эффект после мата: родной или купленный выбирается сразу для активного героя,
+    // новый — сначала покупается (после покупки applyPurchase сразу его выбирает).
+    tapVictory(item) {
+      const profile = this.profile();
+      if (!profile) return null;
+      const state = Model.victoryState(profile, profile.heroId, item);
+      if (state.available) {
+        const result = Model.useVictory(profile, profile.heroId, item);
+        if (!result.ok) { this.note(result.reason); this.play('blocked'); return result; }
+        if (result.changed) this.store.update(result.profile);
+        this.note(result.changed ? 'Эффект выбран.' : 'Уже выбран.');
+        this.render();
+        return result;
+      }
+      const ask = () => this.buy(item);
+      if (!this.confirm) return ask();
+      return this.confirm(Model.confirmText(item), '', ask, 'Отмена');
     }
 
     // После покупки предмет сразу виден: на герое, в комнате или в настройке.
@@ -197,6 +251,8 @@
           return 'Настройка готова.';
         case 'advice':
           return 'Советов больше.';
+        case 'victory':
+          return 'Эффект выбран.';
         default:
           return 'Спасибо!';
       }

@@ -9,6 +9,11 @@
   const HALL_SLOTS = 50;       // доска славы: 50 мест, 5 полочек по 10 (на телефоне 10 по 5)
   const LIVE_FOOD_MAX = 3;     // одновременно в комнате не больше трёх живых кормов
   const EAT_DELAY = 4500;      // мс: через сколько после отпускания корм съедают (4–5 с)
+  // Расширенные блюда (после MVP): у каждого своя механика кормления.
+  const MEAL_KINDS = Object.freeze(['pizza', 'mandarins', 'candy', 'baguette', 'wings']);
+  const CANDY_COUNT = 9;       // конфет в фейерверке
+  const MANDARIN_MIN = 12;     // мандаринок в ведре
+  const MANDARIN_MAX = 15;
   // docs/briefs/2c.md: шесть реакций героя и три реакции трофея, виды чередуются.
   const HERO_REACTIONS = Object.freeze(['giggle', 'jump', 'dance', 'scare', 'sleep', 'tongue']);
   const TROPHY_REACTIONS = Object.freeze(['wiggle', 'spin', 'bow']);
@@ -22,6 +27,8 @@
     '\u{1F7EB}': 'i-mat'
   });
   const FX_KEYS = Object.freeze({ firework: 'firework', trail: 'trail', finale: 'finale' });
+  const VICTORY_BY_HERO = Object.freeze({ 1: 'victory-3', 2: 'victory-2', 3: 'victory-1', 4: 'victory-5', 5: 'victory-4' });
+  const VICTORY_IDS = Object.freeze(['victory-1', 'victory-2', 'victory-3', 'victory-4', 'victory-5']);
   const OUTFIT_SLOTS = Object.freeze(['head', 'neck', 'eyes', 'back']);
 
   const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -407,6 +414,60 @@
     return { profile: next, cleared: true };
   }
 
+  // --- эффекты сокрушения короля после мата ---
+
+  function isVictoryItem(item) {
+    return !!item && item.cat === 'utility' && item.kind === 'victory' && VICTORY_IDS.indexOf(item.id) >= 0;
+  }
+
+  function victoryItems(items) {
+    const list = Array.isArray(items) ? items : [];
+    return list.filter(isVictoryItem);
+  }
+
+  function nativeVictory(heroId) {
+    const id = toHeroId(heroId);
+    return id ? VICTORY_BY_HERO[id] : '';
+  }
+
+  // Эффект героя: родной всегда доступен, купленный — любому герою. Чужой некупленный не активен.
+  function getVictory(profile, heroId) {
+    const id = toHeroId(heroId);
+    if (!id) return '';
+    const stored = isPlain(profile) && isPlain(profile.victory) && typeof profile.victory[id] === 'string' ? profile.victory[id] : '';
+    const native = VICTORY_BY_HERO[id];
+    if (!stored || VICTORY_IDS.indexOf(stored) < 0) return native;
+    if (stored === native || isOwned(profile, stored)) return stored;
+    return native;
+  }
+
+  function victoryState(profile, heroId, item) {
+    const id = toHeroId(heroId);
+    const valid = isVictoryItem(item);
+    const native = valid && !!id && Number(item.heroId) === id;
+    const owned = valid && isOwned(profile, item.id);
+    const selected = valid && !!id && getVictory(profile, id) === item.id;
+    return {
+      native: native, owned: owned, selected: selected, available: native || owned,
+      tag: selected ? 'Выбран' : native ? 'Свой' : owned ? 'Куплено' : ''
+    };
+  }
+
+  // Применить эффект к герою: родной — можно сразу, покупной — только если он куплен.
+  function useVictory(profile, heroId, item) {
+    const source = isPlain(profile) ? profile : {};
+    const id = toHeroId(heroId);
+    const fail = reason => ({ ok: false, reason: reason, profile: source, changed: false, heroId: id, itemId: item && item.id || '' });
+    if (!id) return fail('Не знаю героя.');
+    if (!isVictoryItem(item)) return fail('Не знаю эффект.');
+    if (Number(item.heroId) !== id && !isOwned(source, item.id)) return fail('Сначала купи эффект.');
+    const next = clone(source);
+    if (!isPlain(next.victory)) next.victory = {};
+    const current = getVictory(source, id);
+    next.victory[id] = item.id;
+    return { ok: true, reason: '', profile: next, changed: current !== item.id, heroId: id, itemId: item.id };
+  }
+
   // --- что делает покупка каждой категории ---
 
   function outfitOf(profile, heroId) {
@@ -436,7 +497,10 @@
       const key = Object.prototype.hasOwnProperty.call(FX_KEYS, item.kind) ? FX_KEYS[item.kind] : null;
       return { kind: 'setting', itemId: id, key: key, value: id };
     }
-    if (cat === 'utility') return { kind: 'advice', itemId: id, slotIndex: toCount(item.slotIndex) };
+    if (cat === 'utility') {
+      if (item.kind === 'victory') return { kind: 'victory', itemId: id, heroId: toHeroId(source.heroId) || 1 };
+      return { kind: 'advice', itemId: id, slotIndex: toCount(item.slotIndex) };
+    }
     return { kind: 'none', itemId: id };
   }
 
@@ -462,6 +526,10 @@
     } else if (effect.kind === 'setting' && effect.key) {
       if (!isPlain(next.settings)) next.settings = {};
       next.settings[effect.key] = effect.value;
+      changed = true;
+    } else if (effect.kind === 'victory' && effect.heroId) {
+      if (!isPlain(next.victory)) next.victory = {};
+      next.victory[effect.heroId] = effect.itemId;
       changed = true;
     }
 
@@ -687,6 +755,176 @@
     return { ok: result.ok, code: result.code, reason: result.reason, profile: result.profile, heroId: target };
   }
 
+  // --- расширенные блюда: общие правила (после MVP) ---
+
+  // Вид механики позиции еды: 'base' — живой корм, иначе одно из расширенных блюд.
+  function foodKind(item) {
+    const kind = isPlain(item) ? item.foodKind : '';
+    return MEAL_KINDS.indexOf(kind) >= 0 ? kind : 'base';
+  }
+
+  // Кто ещё не ел сегодня — их и угощают расширенные блюда.
+  function hungryHeroes(profile, day) {
+    const out = [];
+    for (let id = 1; id <= HERO_COUNT; id++) {
+      if (!isFed(profile, id, day)) out.push(id);
+    }
+    return out;
+  }
+
+  function heroPointList(heroPoints) {
+    const list = [];
+    if (Array.isArray(heroPoints)) {
+      for (const entry of heroPoints) {
+        if (!isPlain(entry)) continue;
+        const id = toHeroId(entry.id);
+        if (id) list.push({ id: id, x: Number(entry.x), y: Number(entry.y) });
+      }
+    } else if (isPlain(heroPoints)) {
+      for (const key of Object.keys(heroPoints)) {
+        const entry = heroPoints[key];
+        const id = toHeroId(key);
+        if (id && isPlain(entry)) list.push({ id: id, x: Number(entry.x), y: Number(entry.y) });
+      }
+    }
+    return list;
+  }
+
+  // Ближайший герой к точке (при равном расстоянии — с меньшим id). allowedIds — кого можно выбирать.
+  function nearestHero(point, heroPoints, allowedIds) {
+    if (!isPlain(point)) return 0;
+    const x = Number(point.x);
+    const y = Number(point.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return 0;
+    let allowed = null;
+    if (Array.isArray(allowedIds)) {
+      allowed = {};
+      for (const raw of allowedIds) {
+        const id = toHeroId(raw);
+        if (id) allowed[id] = true;
+      }
+    }
+    let best = 0;
+    let bestDist = Infinity;
+    for (const hero of heroPointList(heroPoints)) {
+      if (!Number.isFinite(hero.x) || !Number.isFinite(hero.y)) continue;
+      if (allowed && !allowed[hero.id]) continue;
+      const dx = hero.x - x;
+      const dy = hero.y - y;
+      const dist = dx * dx + dy * dy;
+      if (dist < bestDist - 1e-9 || (Math.abs(dist - bestDist) <= 1e-9 && (!best || hero.id < best))) {
+        best = hero.id;
+        bestDist = dist;
+      }
+    }
+    return best;
+  }
+
+  // Раздача порций по точкам приземления: каждая точка — ближайшему герою из allowedIds.
+  // Возвращает { heroId: сколько досталось }; нулевых героев в ответе нет.
+  function assignMeal(points, heroPoints, allowedIds) {
+    const counts = {};
+    const allowed = Array.isArray(allowedIds) ? allowedIds.map(toHeroId).filter(Boolean) : null;
+    if (allowed && !allowed.length) return counts;
+    const list = Array.isArray(points) ? points : [];
+    for (const point of list) {
+      const id = nearestHero(point, heroPoints, allowed);
+      if (id) counts[id] = (counts[id] || 0) + 1;
+    }
+    return counts;
+  }
+
+  // Сколько мандаринок высыпать: 12…15 — по случайному числу random() в [0, 1).
+  function mandarinCount(random) {
+    const raw = typeof random === 'function' ? Number(random()) : Math.random();
+    const r = Number.isFinite(raw) ? Math.min(0.999999999, Math.max(0, raw)) : 0;
+    return MANDARIN_MIN + Math.floor(r * (MANDARIN_MAX - MANDARIN_MIN + 1));
+  }
+
+  // Шаг баллистики конфеты/мандаринки: гравитация, отражение от стен с потерей скорости, пол.
+  // ball: { x, y, vx, vy, r, bounced?, rest? } — меняется на месте; возвращает тот же объект.
+  function stepBallistic(ball, dt, bounds, options) {
+    if (!isPlain(ball) || !isPlain(bounds)) return ball;
+    const step = Number(dt);
+    if (!Number.isFinite(step) || step <= 0) return ball;
+    const opts = isPlain(options) ? options : {};
+    const gravity = Number.isFinite(Number(opts.gravity)) ? Number(opts.gravity) : 1200;
+    const wallRest = Number.isFinite(Number(opts.wallRest)) ? Number(opts.wallRest) : 0.6;
+    const floorRest = Number.isFinite(Number(opts.floorRest)) ? Number(opts.floorRest) : 0.35;
+    const r = Math.max(0, Number(ball.r) || 0);
+    const minX = Number(bounds.minX) + r;
+    const maxX = Number(bounds.maxX) - r;
+    const minY = Number(bounds.minY) + r;
+    const maxY = Number(bounds.maxY) - r;
+    let x = Number(ball.x) || 0;
+    let y = Number(ball.y) || 0;
+    let vx = Number(ball.vx) || 0;
+    let vy = Number(ball.vy) || 0;
+    let bounced = false;
+    let wallHit = false;
+    vy += gravity * step;
+    x += vx * step;
+    y += vy * step;
+    if (minX <= maxX) {
+      if (x < minX) { x = minX; vx = Math.abs(vx) * wallRest; bounced = true; wallHit = true; }
+      else if (x > maxX) { x = maxX; vx = -Math.abs(vx) * wallRest; bounced = true; wallHit = true; }
+    }
+    if (minY <= maxY) {
+      if (y < minY) { y = minY; vy = Math.abs(vy) * wallRest; bounced = true; wallHit = true; }
+      else if (y > maxY) {
+        y = maxY;
+        if (vy > 45) { vy = -vy * floorRest; bounced = true; }
+        else { vy = 0; vx *= 0.75; }
+      }
+    }
+    const onFloor = maxY >= minY && y >= maxY - 0.01;
+    if (onFloor && Math.abs(vy) < 45) {
+      vy = 0;
+      vx *= Math.pow(0.02, step);
+      if (Math.abs(vx) < 6) vx = 0;
+    }
+    ball.x = x;
+    ball.y = y;
+    ball.vx = vx;
+    ball.vy = vy;
+    ball.bounced = !!ball.bounced || bounced;
+    ball.wall = !!ball.wall || wallHit;
+    ball.rest = onFloor && vy === 0 && vx === 0;
+    return ball;
+  }
+
+  // Общее блюдо на нескольких героев: списывается одна порция, сытыми становятся те,
+  // кто ещё не ел сегодня; уже сытые попадают в full и еду не трогают.
+  function shareMeal(profile, foodId, heroIds, day) {
+    const source = isPlain(profile) ? profile : {};
+    const fail = (code, reason, full) => ({ ok: false, code: code, reason: reason, profile: source, fed: [], full: full || [], served: 0 });
+    if (typeof foodId !== 'string' || !foodId) return fail('no-food', 'Такой еды нет.');
+    if (ownedCount(source.owned, foodId) <= 0) return fail('no-food', 'Такой еды нет.');
+    const list = [];
+    if (Array.isArray(heroIds)) {
+      for (const raw of heroIds) {
+        const id = toHeroId(raw);
+        if (id && list.indexOf(id) < 0) list.push(id);
+      }
+    }
+    if (!list.length) return fail('no-hero', 'Не знаю героя.');
+    const fed = [];
+    const full = [];
+    for (const id of list) {
+      if (isFed(source, id, day)) full.push(id);
+      else fed.push(id);
+    }
+    if (!fed.length) return fail('full', 'Уже сыты сегодня.', full);
+    const next = clone(source);
+    if (!isPlain(next.owned)) next.owned = {};
+    if (!isPlain(next.fed)) next.fed = {};
+    const left = ownedCount(next.owned, foodId) - 1;
+    if (left > 0) next.owned[foodId] = left;
+    else delete next.owned[foodId];
+    for (const id of fed) next.fed[id] = day;
+    return { ok: true, code: '', reason: '', profile: next, fed: fed, full: full, served: fed.length };
+  }
+
   // --- реакции ---
 
   // Виды чередуются по кругу: счётчик — сколько раз уже показывали.
@@ -702,9 +940,15 @@
     HALL_SLOTS: HALL_SLOTS,
     LIVE_FOOD_MAX: LIVE_FOOD_MAX,
     EAT_DELAY: EAT_DELAY,
+    MEAL_KINDS: MEAL_KINDS,
+    CANDY_COUNT: CANDY_COUNT,
+    MANDARIN_MIN: MANDARIN_MIN,
+    MANDARIN_MAX: MANDARIN_MAX,
     HERO_REACTIONS: HERO_REACTIONS,
     TROPHY_REACTIONS: TROPHY_REACTIONS,
     OUTFIT_SLOTS: OUTFIT_SLOTS,
+    VICTORY_BY_HERO: VICTORY_BY_HERO,
+    VICTORY_IDS: VICTORY_IDS,
     ART_ICONS: ART_ICONS,
     icon: icon,
     escapeHtml: escapeHtml,
@@ -745,6 +989,12 @@
     colorRotation: colorRotation,
     wardrobeItems: wardrobeItems,
     heroColors: heroColors,
+    isVictoryItem: isVictoryItem,
+    victoryItems: victoryItems,
+    nativeVictory: nativeVictory,
+    getVictory: getVictory,
+    victoryState: victoryState,
+    useVictory: useVictory,
     isOwned: isOwned,
     isSoon: isSoon,
     shopCard: shopCard,
@@ -756,6 +1006,13 @@
     addLiveFood: addLiveFood,
     dropLiveFood: dropLiveFood,
     eatLive: eatLive,
+    foodKind: foodKind,
+    hungryHeroes: hungryHeroes,
+    nearestHero: nearestHero,
+    assignMeal: assignMeal,
+    mandarinCount: mandarinCount,
+    stepBallistic: stepBallistic,
+    shareMeal: shareMeal,
     nextReaction: nextReaction
   });
 

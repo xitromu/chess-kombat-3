@@ -105,6 +105,36 @@
 .screen.base .tray-item.food{touch-action:none;cursor:grab}
 .screen.base .tray-item.food.is-source{opacity:.45}
 
+/* === Расширенные блюда (после MVP): пицца, мандаринки, конфеты, батон, крылышки === */
+.live-food.meal{pointer-events:none;z-index:5}
+.live-food.meal .live-food-body{width:100%;height:100%;background:none;border:0;border-radius:0;box-shadow:none;animation:meal-pop .22s ease-out}
+.live-food.meal .art-img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 4px 0 rgba(29,43,58,.22))}
+.live-food.meal.is-tipping .meal-body{animation:meal-tip .45s ease-in-out forwards}
+.live-food.meal.is-popping .meal-body{animation:meal-pop .34s ease-out}
+.live-food.meal.is-spilled{opacity:0;transition:opacity .25s ease-out}
+.live-food.meal-mandarins.is-spilled,.live-food.meal-candy.is-spilled{opacity:0}
+.live-food.meal-wings.is-munching .meal-body{animation:meal-shake .16s ease-in-out infinite alternate}
+.live-food.meal-wings.is-empty .meal-body{animation:none}
+.live-food.meal-wings.is-empty .meal-body .art-img{clip-path:inset(48% 0 0 0);transform:translateY(8px) rotate(-4deg)}
+.meal-slice{position:absolute;left:0;top:0;z-index:7;pointer-events:none;will-change:transform}
+.meal-slice .art-img{width:100%;height:100%;display:block;object-fit:fill;filter:drop-shadow(0 3px 0 rgba(29,43,58,.22))}
+.meal-mandarin{position:absolute;left:0;top:0;width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);background:radial-gradient(circle at 35% 30%,#ffe0a3,#ff9f1c 58%,#e0760c);box-shadow:0 2px 0 rgba(29,43,58,.22);pointer-events:none;z-index:7;will-change:transform}
+.meal-mandarin::before{content:'';position:absolute;right:-3px;top:-4px;width:8px;height:5px;border-radius:50% 0 50% 0;background:#27b376;border:1.5px solid var(--ink);transform:rotate(-28deg)}
+.meal-mandarin[data-tone="1"]{background:radial-gradient(circle at 35% 30%,#ffe9b8,#ffb238 58%,#e38a0c)}
+.meal-mandarin[data-tone="2"]{background:radial-gradient(circle at 35% 30%,#ffe3c2,#ff8a1f 58%,#d9640a)}
+.meal-candy{position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);background:var(--candy,#ff5a47);box-shadow:0 2px 0 rgba(29,43,58,.22);pointer-events:none;z-index:7;will-change:transform}
+.meal-candy::before,.meal-candy::after{content:'';position:absolute;top:2px;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent}
+.meal-candy::before{left:-8px;border-right:6px solid var(--candy,#ff5a47)}
+.meal-candy::after{right:-8px;border-left:6px solid var(--candy,#ff5a47)}
+.meal-bubble{position:absolute;z-index:9;transform:translate(-50%,-100%);padding:4px 10px;border-radius:14px;border:2px solid #1d2b3a;background:#fffdf6;color:#1d2b3a;font-family:var(--font-display);font-weight:700;font-size:14px;line-height:1.15;white-space:nowrap;pointer-events:none;box-shadow:0 3px 0 rgba(29,43,58,.55);animation:meal-bubble .2s ease-out, meal-bubble-fade .3s ease-in 1.25s forwards}
+.meal-bubble.is-say{background:#fffdf6}
+.meal-bubble.is-count{background:#ebc777;font-size:15px;padding:2px 9px}
+@keyframes meal-pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes meal-tip{0%{transform:rotate(0)}45%{transform:rotate(-24deg)}100%{transform:rotate(-38deg)}}
+@keyframes meal-shake{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(4deg) scale(1.04)}}
+@keyframes meal-bubble{from{opacity:0;transform:translate(-50%,-80%) scale(.7)}to{opacity:1;transform:translate(-50%,-100%) scale(1)}}
+@keyframes meal-bubble-fade{from{opacity:1}to{opacity:0}}
+
 /* === Доска славы (работа 2I) === */
 .screen.hall{justify-items:stretch}
 .screen.hall .hall-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -201,6 +231,23 @@ img.icon.art-img{display:block;object-fit:contain}
 
 /* Заметки гардероба и магазина не наезжают на тень карточек */
 #wardrobe-note,#shop-note{margin-top:10px}
+
+/* Эффект победы после мата: выбор эффекта в гардеробе и выбранный товар в «Полезном» */
+.victory-box{margin:4px 0 14px;padding:10px 12px;border:2px solid var(--metal);border-radius:12px;background:#162224}
+.victory-head{font-family:var(--font-display);font-size:14px;color:var(--sun);margin-bottom:8px}
+.victory-items{display:flex;gap:10px;overflow-x:auto;padding:3px 3px 9px;scrollbar-width:thin;scrollbar-color:var(--metal) transparent}
+.victory-pick{flex:0 0 100px;display:grid;justify-items:center;align-content:start;gap:4px;min-height:44px;padding:6px;border:2px solid var(--metal);border-radius:12px;
+  background:linear-gradient(145deg,#293335,#1b2426);color:var(--ink);font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--shadow)}
+.victory-art{width:58px;height:58px;display:grid;place-items:center}
+.victory-art img{width:58px;height:58px;object-fit:contain;display:block}
+.victory-pick .swatch-name{font-size:11px;line-height:1.15;text-align:center;color:var(--ink);overflow-wrap:anywhere}
+.victory-tag{font-size:10px;line-height:1.2;padding:2px 6px;border-radius:999px;background:#1a2729;color:var(--ink-soft);border:1px solid var(--metal);white-space:nowrap}
+.victory-pick.is-selected{border-color:var(--sun);background:linear-gradient(145deg,#554b33,#283633);outline:3px solid var(--sun);outline-offset:2px}
+.victory-pick.is-selected .victory-tag{background:var(--sun);color:#151b1c;border-color:#f1d899}
+.victory-pick.is-locked .victory-art{opacity:.42;filter:grayscale(.55)}
+.victory-pick:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.screen.shop .item.is-selected{border-color:var(--sun);outline:3px solid var(--sun);outline-offset:-3px}
+.screen.shop .item.is-selected .tag{background:var(--sun);color:#151b1c}
 
 /* === Узкий экран: сначала «В бой!», потом комната с героями === */
 @media(max-width:900px){

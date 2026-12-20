@@ -21,6 +21,7 @@
       placed: {},
       hall: {},
       outfits: {},
+      victory: {},
       dream: null,
       fed: {},
       names: {},
@@ -191,6 +192,7 @@
       return index >= 0 && index < 50 ? index : undefined;
     });
     out.outfits = sanitizeMap(out.outfits, sanitizeOutfit);
+    out.victory = sanitizeMap(out.victory, value => (typeof value === 'string' && value ? value : undefined));
     out.fed = sanitizeMap(out.fed, value => (typeof value === 'string' && value ? value : undefined));
     // Книга названий (работа 4F-1, B-4): ключ — название дебюта, значение — ISO-дата 'YYYY-MM-DD'.
     // Дату нормализуем (обрезаем время), значения другого формата не выбрасываем: их правила

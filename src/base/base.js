@@ -495,9 +495,19 @@
     // Тап по чипу еды: живой корм закидывается в центр комнаты; чип выбран для старого способа
     // «тап по еде, затем по герою» — тогда корм полетит к выбранному герою.
     onFoodTap(foodId) {
-      if (!this.shop.byId(foodId)) return;
+      const item = this.shop.byId(foodId);
+      if (!item) return;
       const profile = this.profile();
       if (!profile || Model.ownedCount(profile.owned, foodId) <= 0) return;
+      // Расширенное блюдо запускает свою механику на всех голодных героев, выбирать героя не нужно.
+      if (Model.foodKind(item) !== 'base') {
+        this.selectedFood = null;
+        this.play('tap');
+        this.note('');
+        if (this.food) this.food.throwToCenter(foodId);
+        this.render();
+        return;
+      }
       this.selectedFood = foodId;
       this.play('tap');
       this.note('Тапни по герою.');
