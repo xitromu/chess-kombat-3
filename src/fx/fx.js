@@ -531,7 +531,7 @@
     }
   }
 
-  // --- 5 эффектов сокрушения короля после мата (пиксели и искры на холсте) ---
+  // --- 10 эффектов сокрушения короля после мата (пиксели и искры на холсте) ---
 
   function mateStars(fx, o, colors, count, speedMax, lifeMin, lifeMax, gravity) {
     for (let i = 0; i < count; i++) {
@@ -650,12 +650,144 @@
     });
   }
 
+  function mateEarthquake(fx, o) {
+    const colors = [C.gold, C.orange, C.cream, C.teal, C.white];
+    mateStars(fx, o, colors, 38, Math.max(220, o.size * 5.4), 0.55, 0.95, 230);
+    for (let i = 0; i < 16; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const angle = between(fx, -0.35, 0.35);
+      const speed = between(fx, 55, Math.max(160, o.size * 3.2));
+      fx.spawn({
+        x: o.x + side * o.size * 0.22, y: o.y + o.size * 0.26,
+        vx: side * Math.cos(angle) * speed, vy: Math.sin(angle) * speed - between(fx, 10, 50),
+        shape: 'puff', size: between(fx, Math.max(6, o.size * 0.1), Math.max(12, o.size * 0.22)), grow: 20,
+        color: i % 3 === 0 ? C.cream : (i % 3 === 1 ? C.gold : C.orange),
+        life: between(fx, 0.55, 0.9), drag: 1.7, alpha: 0.7
+      });
+    }
+    fx.spawn({ x: o.x, y: o.y + o.size * 0.18, shape: 'ring', size: Math.max(8, o.size * 0.14), grow: o.size * 4.6, color: C.gold, life: 0.36, alpha: 0.85 });
+    fx.schedule(0.08, () => {
+      fx.spawn({ x: o.x, y: o.y + o.size * 0.18, shape: 'ring', size: Math.max(6, o.size * 0.1), grow: o.size * 3.7, color: C.orange, life: 0.34, alpha: 0.65 });
+    });
+    fx.schedule(0.16, () => {
+      fx.spawn({ x: o.x, y: o.y + o.size * 0.18, shape: 'ring', size: Math.max(5, o.size * 0.08), grow: o.size * 5.2, color: C.cream, life: 0.3, alpha: 0.5 });
+    });
+    for (let i = 0; i < 10; i++) {
+      const angle = between(fx, -Math.PI * 0.85, -Math.PI * 0.15);
+      const speed = between(fx, 90, 230);
+      fx.spawn({
+        x: o.x + between(fx, -o.size * 0.25, o.size * 0.25), y: o.y + o.size * 0.28,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, shape: i % 2 === 0 ? 'ray' : 'star',
+        size: between(fx, 4, 8), color: i % 2 === 0 ? C.white : C.cream, life: between(fx, 0.5, 0.8),
+        gravity: 260, drag: 0.7, rot: between(fx, 0, TAU), vr: between(fx, -5, 5)
+      });
+    }
+  }
+
+  function mateGiant(fx, o) {
+    const colors = [C.sky, C.white, C.mint, C.pink, C.lemon];
+    for (let i = 0; i < 50; i++) {
+      const lane = between(fx, -o.size * 1.3, o.size * 1.3);
+      const startX = o.x - o.size * between(fx, 0.5, 1.2);
+      const startY = o.y + lane * 0.55;
+      const speed = between(fx, Math.max(190, o.size * 4.8), Math.max(320, o.size * 8));
+      const shape = i % 4 === 0 ? 'star' : (i % 4 === 1 ? 'ray' : (i % 4 === 2 ? 'puff' : 'dot'));
+      fx.spawn({
+        x: startX + between(fx, -o.size * 0.4, o.size * 0.4), y: startY,
+        vx: speed, vy: between(fx, -0.16, 0.16) * speed - lane * 0.35,
+        shape: shape, size: shape === 'puff' ? between(fx, 4, 9) : between(fx, 3, 7),
+        color: colors[i % colors.length], life: between(fx, 0.55, 0.95),
+        drag: 0.9, alpha: shape === 'puff' ? 0.55 : 0.95,
+        rot: between(fx, 0, TAU), vr: between(fx, -4, 4)
+      });
+    }
+    mateStars(fx, o, [C.sky, C.white, C.gold], 22, Math.max(200, o.size * 4.5), 0.5, 0.85, 40);
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * 0.12), grow: o.size * 4.2, color: C.sky, life: 0.34, alpha: 0.75 });
+    fx.schedule(0.07, () => {
+      fx.spawn({ x: o.x - o.size * 0.2, y: o.y, shape: 'ring', size: Math.max(6, o.size * 0.08), grow: o.size * 3.4, color: C.white, life: 0.32, alpha: 0.6 });
+    });
+  }
+
+  function mateVolley(fx, o) {
+    const palettes = [
+      [C.sky, C.white, C.teal], [C.gold, C.lemon, C.orange], [C.pink, C.white, C.coral],
+      [C.mint, C.teal, C.white], [C.violet, C.lilac, C.gold]
+    ];
+    for (let i = 0; i < 5; i += 1) {
+      const palette = palettes[i];
+      fx.schedule(i * 0.06, () => {
+        const last = i === 4;
+        mateStars(fx, o, palette, last ? 34 : 16, last ? Math.max(250, o.size * 6.2) : Math.max(180, o.size * 4.4),
+          0.45, last ? 0.95 : 0.72, last ? 150 : 90);
+        fx.spawn({
+          x: o.x, y: o.y, shape: 'ring', size: Math.max(8, o.size * (0.09 + i * 0.012)),
+          grow: o.size * (last ? 4.8 : 3.1), color: palette[0], life: last ? 0.4 : 0.26, alpha: 0.75
+        });
+        if (last) {
+          fx.spawn({ x: o.x, y: o.y, shape: 'star', size: Math.max(12, o.size * 0.25), color: C.gold, life: 0.42, drag: 1.4, rot: between(fx, 0, TAU), vr: 3 });
+        }
+      });
+    }
+  }
+
+  function matePiecesAttack(fx, o) {
+    const colors = [C.cream, C.gold, C.sky, C.white, C.lemon];
+    const spots = [[-1.15, 0.35], [1.15, 0.45], [-0.75, -0.9], [0.85, -0.75]];
+    for (let i = 0; i < spots.length; i += 1) {
+      const sx = o.x + spots[i][0] * o.size * 0.8;
+      const sy = o.y + spots[i][1] * o.size * 0.8;
+      fx.schedule(i * 0.055, () => {
+        for (let k = 0; k < 10; k += 1) {
+          const angle = Math.atan2(o.y - sy, o.x - sx) + between(fx, -0.5, 0.5);
+          const speed = between(fx, 120, 260);
+          fx.spawn({
+            x: sx, y: sy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            shape: k % 2 === 0 ? 'star' : 'ray', size: between(fx, 4, 7), color: colors[k % colors.length],
+            life: between(fx, 0.32, 0.55), drag: 0.6, rot: between(fx, 0, TAU), vr: between(fx, -5, 5)
+          });
+        }
+        fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(7, o.size * (0.08 + i * 0.01)), grow: o.size * 2.9, color: colors[i % colors.length], life: 0.26, alpha: 0.65 });
+      });
+    }
+    fx.schedule(0.23, () => {
+      mateStars(fx, o, colors, 34, Math.max(230, o.size * 5.6), 0.5, 0.9, 150);
+      fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(9, o.size * 0.13), grow: o.size * 4.4, color: C.gold, life: 0.34, alpha: 0.85 });
+    });
+  }
+
+  function mateMeteor(fx, o) {
+    const colors = ['#9be7ff', C.gold, C.lemon, C.orange, C.white];
+    mateStars(fx, o, colors, 50, Math.max(250, o.size * 6.6), 0.55, 0.95, 180);
+    for (let i = 0; i < 22; i += 1) {
+      const k = i / 21;
+      fx.schedule(i * 0.012, () => {
+        fx.spawn({
+          x: o.x + o.size * (0.2 + k * 1.7) + between(fx, -o.size * 0.12, o.size * 0.12),
+          y: o.y - o.size * (0.15 + k * 2.6) + between(fx, -o.size * 0.08, o.size * 0.08),
+          vx: between(fx, 20, 70), vy: between(fx, -70, -20),
+          shape: i % 3 === 0 ? 'puff' : (i % 3 === 1 ? 'dot' : 'star'),
+          size: between(fx, 4, 9) * (1 - k * 0.35), color: colors[i % colors.length],
+          life: between(fx, 0.35, 0.65), drag: 1.4, alpha: 0.85, rot: between(fx, 0, TAU), vr: between(fx, -4, 4)
+        });
+      });
+    }
+    fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(9, o.size * 0.13), grow: o.size * 4.8, color: '#9be7ff', life: 0.34, alpha: 0.85 });
+    fx.schedule(0.07, () => {
+      fx.spawn({ x: o.x, y: o.y, shape: 'ring', size: Math.max(7, o.size * 0.1), grow: o.size * 3.7, color: C.gold, life: 0.32, alpha: 0.7 });
+    });
+  }
+
   const MATE_REGISTRY = Object.freeze({
     'victory-1': mateFist,
     'victory-2': mateHammer,
     'victory-3': mateWave,
     'victory-4': mateYarn,
-    'victory-5': mateLightning
+    'victory-5': mateLightning,
+    'victory-6': mateEarthquake,
+    'victory-7': mateGiant,
+    'victory-8': mateVolley,
+    'victory-9': matePiecesAttack,
+    'victory-10': mateMeteor
   });
 
   // Реестр: id из shop.js → обработчик. 8 салютов, 4 следа, 3 финала.

@@ -224,7 +224,7 @@ dialog p{margin-bottom:16px}
   .screen.game .actions .btn{min-width:0;font-size:13px}
 }
 
-/* === Эффекты сокрушения короля после мата (5 покупных эффектов) === */
+/* === Эффекты сокрушения короля после мата (10 покупных эффектов) === */
 #board{position:relative}
 .mate-layer{position:fixed;inset:0;z-index:18;overflow:hidden;pointer-events:none}
 .mate-burst{position:absolute;display:block;border-radius:50%;pointer-events:none;opacity:0;transform:scale(.2);
@@ -238,16 +238,31 @@ dialog p{margin-bottom:16px}
 .mate-layer[data-mate="victory-3"] .mate-burst{background:radial-gradient(circle,#fff 0,#ffe97a 20%,#ff7eb088 40%,#5aa9ff88 58%,transparent 76%)}
 .mate-layer[data-mate="victory-4"] .mate-burst{background:radial-gradient(circle,#fff 0,#ffd24a 22%,#ff7eb088 46%,#5aa9ff88 62%,transparent 78%)}
 .mate-layer[data-mate="victory-5"] .mate-burst{background:radial-gradient(circle,#fff 0,#fff3a0 22%,#9be7ffaa 50%,transparent 74%)}
+.mate-layer[data-mate="victory-6"] .mate-burst{background:radial-gradient(circle,#fff 0,#ffe27a 20%,#d68a4d99 46%,#6a4a3566 62%,transparent 76%)}
+.mate-layer[data-mate="victory-7"] .mate-burst{background:radial-gradient(circle,#fff 0,#d9f6ff 22%,#7fd2ff99 50%,transparent 74%)}
+.mate-layer[data-mate="victory-8"] .mate-burst{background:radial-gradient(circle,#fff 0,#ffe97a 18%,#ff7eb088 38%,#5fe0a988 54%,#5aa9ff88 68%,transparent 78%)}
+.mate-layer[data-mate="victory-9"] .mate-burst{background:radial-gradient(circle,#fff 0,#fff0b8 22%,#ffd16699 46%,#7fc8ff88 66%,transparent 78%)}
+.mate-layer[data-mate="victory-10"] .mate-burst{background:radial-gradient(circle,#fff 0,#fff3a0 18%,#ffb34799 40%,#58b7ff99 62%,transparent 78%)}
 .mate-layer[data-mate="victory-1"] .mate-sprite{animation-name:mate-fist}
 .mate-layer[data-mate="victory-2"] .mate-sprite{animation-name:mate-hammer}
 .mate-layer[data-mate="victory-3"] .mate-sprite{animation-name:mate-wave}
 .mate-layer[data-mate="victory-4"] .mate-sprite{animation-name:mate-yarn}
 .mate-layer[data-mate="victory-5"] .mate-sprite{animation-name:mate-lightning}
+.mate-layer[data-mate="victory-6"] .mate-sprite{animation-name:mate-quake}
+.mate-layer[data-mate="victory-7"] .mate-sprite{animation-name:mate-giant}
+.mate-layer[data-mate="victory-8"] .mate-sprite{animation-name:mate-volley}
+.mate-layer[data-mate="victory-9"] .mate-sprite{animation-name:mate-pieces}
+.mate-layer[data-mate="victory-10"] .mate-sprite{animation-name:mate-meteor}
 @keyframes mate-fist{0%{transform:translateY(-118%) scale(.35) rotate(-12deg);opacity:0}10%{opacity:1}24%{transform:translateY(0) scale(1.16) rotate(3deg);opacity:1}30%{transform:translateY(0) scale(1) rotate(0);opacity:1}64%{transform:translateY(0) scale(1.04) rotate(0);opacity:1}100%{transform:translateY(9%) scale(1.3) rotate(0);opacity:0}}
 @keyframes mate-hammer{0%{transform:translate(92%,-128%) rotate(58deg) scale(.55);opacity:0}13%{opacity:1}34%{transform:translate(0,0) rotate(-18deg) scale(1.14);opacity:1}43%{transform:translate(0,0) rotate(-7deg) scale(1);opacity:1}76%{transform:translate(0,0) rotate(-4deg) scale(1.04);opacity:1}100%{transform:translate(10%,10%) rotate(8deg) scale(1.25);opacity:0}}
 @keyframes mate-wave{0%{transform:translateX(-118%) rotate(-18deg) scale(.75);opacity:0}11%{opacity:1}24%{transform:translateX(-6%) rotate(-4deg) scale(1.08);opacity:1}56%{transform:translateX(8%) rotate(3deg) scale(1.16);opacity:1}100%{transform:translateX(66%) rotate(10deg) scale(1.35);opacity:0}}
 @keyframes mate-yarn{0%{transform:scale(.25) rotate(0deg);opacity:0}11%{opacity:1}30%{transform:scale(1.12) rotate(175deg);opacity:1}66%{transform:scale(1.15) rotate(365deg);opacity:1}100%{transform:scale(1.5) rotate(620deg);opacity:0}}
 @keyframes mate-lightning{0%{transform:translateY(-128%) scale(.45);opacity:0}8%{opacity:1}21%{transform:translateY(0) scale(1.17);opacity:1}28%{transform:translateY(0) scale(1);opacity:1}58%{transform:translateY(0) scale(1.06);opacity:1}100%{transform:translateY(4%) scale(1.22);opacity:0}}
+@keyframes mate-quake{0%{transform:translateY(-118%) scale(.72) rotate(-14deg);opacity:0}10%{opacity:1}26%{transform:translateY(0) scale(1.14) rotate(2deg);opacity:1}33%{transform:translateY(0) scale(1) rotate(0);opacity:1}44%{transform:translate(-2%,0) rotate(-4deg) scale(1.03);opacity:1}54%{transform:translate(2%,0) rotate(4deg) scale(1.03);opacity:1}64%{transform:translate(-1.5%,0) rotate(-3deg) scale(1.04);opacity:1}74%{transform:translate(1.5%,0) rotate(3deg) scale(1.05);opacity:1}86%{transform:translate(0,0) rotate(0) scale(1.08);opacity:1}100%{transform:translateY(4%) scale(1.16);opacity:0}}
+@keyframes mate-giant{0%{transform:translateX(-118%) scale(.42) rotate(-8deg);opacity:0}11%{opacity:1}28%{transform:translateX(-4%) scale(1.12) rotate(0);opacity:1}38%{transform:translateX(0) scale(1);opacity:1}54%{transform:translateX(3%) scale(1.05) rotate(2deg);opacity:1}70%{transform:translateX(7%) scale(1.1) rotate(-2deg);opacity:1}100%{transform:translateX(18%) scale(1.2) rotate(0);opacity:0}}
+@keyframes mate-volley{0%{transform:translate(-34%,46%) scale(.32) rotate(-16deg);opacity:0}10%{opacity:1}28%{transform:translate(0,0) scale(1.1) rotate(3deg);opacity:1}38%{transform:translate(0,0) scale(1) rotate(0);opacity:1}52%{transform:translate(-2%,1%) scale(1.06) rotate(-3deg);opacity:1}66%{transform:translate(2%,-1%) scale(1.12) rotate(3deg);opacity:1}100%{transform:translate(0,0) scale(1.3) rotate(0);opacity:0}}
+@keyframes mate-pieces{0%{transform:translateX(-112%) scale(.58) rotate(-14deg);opacity:0}12%{opacity:1}30%{transform:translateX(0) scale(1.13) rotate(2deg);opacity:1}40%{transform:translateX(0) scale(1) rotate(0);opacity:1}58%{transform:translateX(3%) scale(1.05) rotate(-2deg);opacity:1}76%{transform:translateX(6%) scale(1.1) rotate(2deg);opacity:1}100%{transform:translateX(16%) scale(1.18) rotate(0);opacity:0}}
+@keyframes mate-meteor{0%{transform:translate(108%,-128%) rotate(24deg) scale(.46);opacity:0}10%{opacity:1}32%{transform:translate(0,0) rotate(-10deg) scale(1.14);opacity:1}42%{transform:translate(0,0) rotate(0) scale(1);opacity:1}58%{transform:translate(0,0) rotate(2deg) scale(1.06);opacity:1}76%{transform:translate(-2%,2%) rotate(-3deg) scale(1.1);opacity:1}100%{transform:translate(-8%,10%) rotate(-8deg) scale(1.22);opacity:0}}
 .square.mate-king-cell{z-index:13}
 .square.mate-fly{z-index:14;overflow:visible}
 .square>.standard-piece,.square>.piece-svg{transform-origin:50% 60%;transform-box:fill-box}
@@ -256,6 +271,8 @@ dialog p{margin-bottom:16px}
 .mate-scatter{animation:mate-scatter .95s cubic-bezier(.18,.64,.32,1) var(--mate-delay,.5s) forwards;will-change:transform,opacity}
 @keyframes mate-scatter{0%{transform:translate(0,0) rotate(0deg) scale(1);opacity:1}16%{transform:translate(var(--mate-dx1,0),var(--mate-dy1,0)) rotate(var(--mate-rot1,0deg)) scale(1.12);opacity:1}100%{transform:translate(var(--mate-dx,0),var(--mate-dy,0)) rotate(var(--mate-rot,0deg)) scale(.46);opacity:0}}
 #board.mate-board-hit{animation:mate-board-shake .32s ease-out var(--mate-hit,.3s)}
+#board.mate-board-hit.mate-board-strong{animation-name:mate-board-quake;animation-duration:.5s}
 @keyframes mate-board-shake{0%,100%{transform:translate(0,0)}22%{transform:translate(1px,3px) scale(.996)}48%{transform:translate(-2px,-2px)}72%{transform:translate(2px,1px)}}
+@keyframes mate-board-quake{0%,100%{transform:translate(0,0)}12%{transform:translate(0,4px) scale(.997)}24%{transform:translate(-4px,-3px)}36%{transform:translate(4px,3px)}48%{transform:translate(-3px,2px)}60%{transform:translate(3px,-2px)}72%{transform:translate(-2px,1px)}84%{transform:translate(1px,-1px)}}
 @media(prefers-reduced-motion:reduce){.mate-sprite,.mate-burst,.mate-king-crush,.mate-scatter,#board.mate-board-hit{animation:none!important}.mate-layer{display:none}}
 

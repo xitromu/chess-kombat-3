@@ -365,9 +365,8 @@ img.token{object-fit:contain}
 .tutorial-ghost svg{width:48px;height:48px}
 /* Шаг 0 — герои мягко подсвечены; шаг 1 — три свободные точки, остальные приглушены; шаг 4 — копилка. */
 .screen.base #heroes.tutorial-glow .hero-token{box-shadow:0 0 0 4px var(--sky);animation:tutorial-pulse 1.6s ease-in-out infinite}
-.screen.base .spot.tutorial-spot{border:3px solid var(--coral);background:#fff3d0;box-shadow:0 0 0 5px var(--sun);animation:tutorial-pulse 1.2s ease-in-out infinite}
-.screen.base .spot.tutorial-dim{opacity:.35}
-.screen.base .spot.tutorial-over{border:3px solid var(--coral);background:#fff;transform:scale(1.12)}
+.screen.base .spot.tutorial-spot{border:3px solid var(--coral);background:#fff3d0;color:#1d2b3a;box-shadow:0 0 0 5px var(--sun)}
+.screen.base .spot.tutorial-over{border:3px solid var(--coral);background:#fff;color:#1d2b3a;transform:scale(1.12)}
 .screen.base #dream.tutorial-glow{outline:5px solid var(--sky);outline-offset:3px;animation:tutorial-outline 1.6s ease-in-out infinite}
 @keyframes tutorial-pulse{50%{box-shadow:0 0 0 9px rgba(47,143,240,.4)}}
 @keyframes tutorial-outline{50%{outline-color:var(--sun)}}

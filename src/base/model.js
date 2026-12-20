@@ -28,7 +28,7 @@
   });
   const FX_KEYS = Object.freeze({ firework: 'firework', trail: 'trail', finale: 'finale' });
   const VICTORY_BY_HERO = Object.freeze({ 1: 'victory-3', 2: 'victory-2', 3: 'victory-1', 4: 'victory-5', 5: 'victory-4' });
-  const VICTORY_IDS = Object.freeze(['victory-1', 'victory-2', 'victory-3', 'victory-4', 'victory-5']);
+  const VICTORY_IDS = Object.freeze(['victory-1', 'victory-2', 'victory-3', 'victory-4', 'victory-5', 'victory-6', 'victory-7', 'victory-8', 'victory-9', 'victory-10']);
   const OUTFIT_SLOTS = Object.freeze(['head', 'neck', 'eyes', 'back']);
 
   const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

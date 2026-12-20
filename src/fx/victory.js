@@ -1,13 +1,18 @@
 (function(root) {
   'use strict';
-  // Эффекты сокрушения короля после мата: пять разных сценариев.
+  // Эффекты сокрушения короля после мата: десять разных сценариев.
   // Рисует DOM-анимацию фигур на доске и слой-картинку, а искры отдаёт Fx.mate.
   const CONFIG = Object.freeze({
     'victory-1': Object.freeze({ hit: 0.30, scatter: 0.44, size: 3.5, duration: 1450 }),
     'victory-2': Object.freeze({ hit: 0.42, scatter: 0.54, size: 3.7, duration: 1550 }),
     'victory-3': Object.freeze({ hit: 0.30, scatter: 0.42, size: 4.4, duration: 1450 }),
     'victory-4': Object.freeze({ hit: 0.38, scatter: 0.50, size: 3.9, duration: 1500 }),
-    'victory-5': Object.freeze({ hit: 0.26, scatter: 0.40, size: 3.6, duration: 1450 })
+    'victory-5': Object.freeze({ hit: 0.26, scatter: 0.40, size: 3.6, duration: 1450 }),
+    'victory-6': Object.freeze({ hit: 0.34, scatter: 0.54, size: 3.8, duration: 1600 }),
+    'victory-7': Object.freeze({ hit: 0.36, scatter: 0.52, size: 4.2, duration: 1550 }),
+    'victory-8': Object.freeze({ hit: 0.30, scatter: 0.58, size: 4.0, duration: 1650 }),
+    'victory-9': Object.freeze({ hit: 0.34, scatter: 0.50, size: 4.0, duration: 1500 }),
+    'victory-10': Object.freeze({ hit: 0.36, scatter: 0.56, size: 4.2, duration: 1600 })
   });
 
   function finite(value, fallback) {
@@ -97,7 +102,8 @@
       this.board = board;
       this.playing = id;
 
-      this.addCell(board, ['mate-board-hit'], ['--mate-hit'], cfg.hit + 's');
+      const strongBoard = id === 'victory-6' || id === 'victory-10';
+      this.addCell(board, strongBoard ? ['mate-board-hit', 'mate-board-strong'] : ['mate-board-hit'], ['--mate-hit'], cfg.hit + 's');
       this.addCell(king, ['mate-king-cell']);
       for (const piece of this.piecesOf(king)) {
         this.addCell(piece, ['mate-king-crush'], ['--mate-hit'], cfg.hit + 's');

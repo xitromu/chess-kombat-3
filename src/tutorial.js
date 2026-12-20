@@ -9,13 +9,12 @@
   const DREAM_ID = 'wardrobe-neck-1';
   const ARENA_DELAY = 1200;   // мс до перехода на схватку
   const HOME_DELAY = 4000;    // мс до конца сценария на Базе
-  const SPOT_HIGHLIGHT = 3;   // сколько свободных точек подсвечено
   const DRAG_THRESHOLD = 8;   // px: дальше касание считается перетаскиванием
   const LAST_STEP = STEPS.length - 1;
 
   const TEXT = Object.freeze({
     hello: 'Привет! Выбери героя и жми «В бой!».',
-    flag: 'Вот флажок. Поставь его в комнату.',
+    flag: 'Вот флажок. Перетащи его в любое свободное место.',
     arena: 'На арену! Жми «В бой!».',
     win: 'Собирай монетки — нажимай на них!',
     loss: 'Ещё раз? Жми «Ещё раз».',
@@ -482,16 +481,16 @@
       if (node && node.classList && typeof node.classList.toggle === 'function') node.classList.toggle('tutorial-glow', !!on);
     }
 
-    // Три свободные точки подсвечены, остальные приглушены. Точку выбирает ребёнок.
+    // Все свободные точки подсвечены одинаково: флажок можно положить в любую из них.
     highlightSpots() {
       this.clearHighlights();
-      const picks = this.freeSpots().slice(0, SPOT_HIGHLIGHT);
+      const picks = this.freeSpots();
       this.highlighted = picks;
       const nodes = this.spotNodes();
       for (let index = 0; index < nodes.length; index++) {
         const node = nodes[index];
         if (!node || !node.classList || typeof node.classList.add !== 'function') continue;
-        node.classList.add(picks.indexOf(index) >= 0 ? 'tutorial-spot' : 'tutorial-dim');
+        if (picks.indexOf(index) >= 0) node.classList.add('tutorial-spot');
       }
     }
 
