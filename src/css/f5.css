@@ -96,8 +96,10 @@
 .app:has(.screen.analysis.is-active) .screens{padding:8px;min-width:0;min-height:0;overflow:auto}
 
 /* ===== Взрослый слой (замок) ===== */
-.analysis-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
+.analysis-denied{font-family:var(--font-display);font-size:17px;text-align:center;padding:10px 12px;
   background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+#analysis-unlock[hidden]{display:none}
+#analysis-unlock:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .analysis-adult{display:grid;gap:10px;padding:12px 14px;background:var(--card);border:var(--outline) solid var(--ink);
   border-radius:18px;box-shadow:0 5px 0 var(--ink)}
 .analysis-adult-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}

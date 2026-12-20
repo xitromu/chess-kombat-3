@@ -7,6 +7,13 @@
   const HEROES = 5;
   const BOSSES_TOTAL = 50;
   const DEFAULT_NAME = 'Гость';
+  const ROOM_THEMES = Object.freeze([
+    Object.freeze({ id: 'bubble', name: 'Мыльный сад' }),
+    Object.freeze({ id: 'library', name: 'Библиотека' }),
+    Object.freeze({ id: 'cabin', name: 'Зимний домик' }),
+    Object.freeze({ id: 'space', name: 'Космостанция' }),
+    Object.freeze({ id: 'knit', name: 'Вязаная гостиная' })
+  ]);
 
   function defaults() {
     return {
@@ -20,6 +27,8 @@
       adviceSlots: 0,
       owned: {},
       placed: {},
+      roomHeroId: 1,
+      rooms: sanitizeRooms({}, {}),
       hall: {},
       outfits: {},
       victory: {},
@@ -88,6 +97,8 @@
     if (!isPlain(raw)) return defaults();
     const out = fill(defaults(), raw);
     out.v = toInt(raw.v, 1, Number.MAX_SAFE_INTEGER, VERSION);
+    if (raw.roomHeroId === undefined) out.roomHeroId = out.heroId;
+    out.rooms = sanitizeRooms(raw.rooms, out.placed);
     return out;
   }
 
@@ -111,6 +122,27 @@
     slot.firstDraw = toBool(slot.firstDraw, false);
     slot.confusedPaid = toBool(slot.confusedPaid, false);
     return slot;
+  }
+
+  function sanitizeRooms(value, previousPlaced) {
+    const source = isPlain(value) ? value : {};
+    const rooms = {};
+    for (let id = 1; id <= HEROES; id++) {
+      const room = isPlain(source[id]) ? source[id] : null;
+      const used = new Set();
+      const placed = sanitizeMap(room ? room.placed : previousPlaced, value => {
+        if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+        const index = Number(value);
+        if (!Number.isInteger(index) || index < 0 || index >= 10 || used.has(index)) return undefined;
+        used.add(index);
+        return index;
+      });
+      rooms[id] = {
+        theme: room && ROOM_THEMES.some(theme => theme.id === room.theme) ? room.theme : ROOM_THEMES[id - 1].id,
+        placed: placed
+      };
+    }
+    return rooms;
   }
 
   function sanitizeOutfit(value) {
@@ -186,6 +218,8 @@
       if (!Number.isFinite(number) || Math.trunc(number) < 0) return undefined;
       return Math.trunc(number);
     });
+    out.roomHeroId = toInt(out.roomHeroId, 1, HEROES, out.heroId);
+    out.rooms = sanitizeRooms(out.rooms, out.placed);
     // Доска славы (работа 2I): id босса → индекс места 0…49.
     out.hall = sanitizeMap(out.hall, value => {
       const number = Number(value);
@@ -265,6 +299,6 @@
   }
 
   root.ChessKombat = root.ChessKombat || {};
-  root.ChessKombat.State = Object.freeze({ VERSION, JOURNAL_MAX, HEROES, defaults, migrate, sanitize });
+  root.ChessKombat.State = Object.freeze({ VERSION, JOURNAL_MAX, HEROES, ROOM_THEMES, defaults, migrate, sanitize });
   if (typeof module !== 'undefined') module.exports = root.ChessKombat.State;
 })(globalThis);

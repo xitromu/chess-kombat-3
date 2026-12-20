@@ -4,6 +4,8 @@
   // Модуль не знает про окно и хранилище: ни document, ни localStorage, ни Store.
   // Входные профиль и расстановка не меняются — возвращаются новые объекты.
 
+  const State = root.ChessKombat && root.ChessKombat.State || (typeof require === 'function' ? require('../state.js') : null);
+  const ROOM_THEMES = State.ROOM_THEMES;
   const SPOT_COUNT = 10;
   const HERO_COUNT = 5;
   const HALL_SLOTS = 50;       // доска славы: 50 мест, 5 полочек по 10 (на телефоне 10 по 5)
@@ -194,6 +196,41 @@
 
   function firstFreeSpot(placed) {
     return spotMap(placed).indexOf(null);
+  }
+
+  function roomHero(profile) {
+    return toHeroId(profile && profile.roomHeroId) || toHeroId(profile && profile.heroId) || 1;
+  }
+
+  function roomOf(profile, heroId) {
+    const id = toHeroId(heroId) || roomHero(profile);
+    const room = profile && profile.rooms && profile.rooms[id];
+    return room || { theme: ROOM_THEMES[id - 1].id, placed: {} };
+  }
+
+  function roomPlaced(profile) {
+    return roomOf(profile).placed;
+  }
+
+  function withRoomPlaced(profile, placed) {
+    const next = clone(profile);
+    const id = roomHero(profile);
+    if (!isPlain(next.rooms)) next.rooms = {};
+    next.rooms[id] = Object.assign({}, roomOf(profile, id), { placed: normalizePlaced(placed) });
+    return next;
+  }
+
+  function changeRoom(profile, heroId, theme) {
+    const id = toHeroId(heroId);
+    const fail = reason => ({ ok: false, reason: reason, profile: profile });
+    if (!id) return fail('Не знаю друга.');
+    if (theme !== undefined && !ROOM_THEMES.some(room => room.id === theme)) return fail('Нет такой комнаты.');
+    const next = clone(profile);
+    next.roomHeroId = id;
+    if (!isPlain(next.rooms)) next.rooms = {};
+    next.rooms[id] = Object.assign({}, roomOf(profile, id));
+    if (theme !== undefined) next.rooms[id].theme = theme;
+    return { ok: true, reason: '', profile: next };
   }
 
   function itemAtSpot(placed, index) {
@@ -481,7 +518,7 @@
     const source = isPlain(profile) ? profile : {};
     const cat = item && typeof item.cat === 'string' ? item.cat : '';
     const id = item && typeof item.id === 'string' ? item.id : '';
-    if (cat === 'decor') return { kind: 'place', itemId: id, spot: firstFreeSpot(source.placed) };
+    if (cat === 'decor') return { kind: 'place', itemId: id, spot: firstFreeSpot(roomPlaced(source)) };
     if (cat === 'wardrobe') {
       const heroId = toHeroId(source.heroId) || 1;
       const slot = OUTFIT_SLOTS.indexOf(item.slot) >= 0 ? item.slot : null;
@@ -513,9 +550,9 @@
     const next = clone(source);
     let changed = false;
 
-    if (effect.kind === 'place' && effect.spot >= 0 && spotMap(next.placed).indexOf(effect.itemId) < 0) {
-      if (!isPlain(next.placed)) next.placed = {};
-      next.placed[effect.itemId] = effect.spot;
+    if (effect.kind === 'place' && effect.spot >= 0 && spotMap(roomPlaced(next)).indexOf(effect.itemId) < 0) {
+      const placed = Object.assign({}, roomPlaced(next), { [effect.itemId]: effect.spot });
+      next.rooms = withRoomPlaced(next, placed).rooms;
       changed = true;
     } else if (effect.kind === 'wear' && effect.slot) {
       outfitOf(next, effect.heroId)[effect.slot] = effect.itemId;
@@ -688,6 +725,48 @@
   // функция оставлена в контракте BaseModel и всегда возвращает false (shopCard отдаёт soon: false).
   function isSoon() {
     return false;
+  }
+
+  // Настройка, которой управляет купленный товар: тема доски или эффект боя.
+  function settingOf(item) {
+    if (!item) return null;
+    if (item.cat === 'theme') return { key: 'boardTheme', off: 'confetti', value: item.id };
+    if (item.cat === 'fx' && Object.prototype.hasOwnProperty.call(FX_KEYS, item.kind)) {
+      return { key: FX_KEYS[item.kind], off: null, value: item.id };
+    }
+    return null;
+  }
+
+  function settingState(profile, item) {
+    const setting = settingOf(item);
+    if (!setting) return null;
+    const owned = isOwned(profile, item.id);
+    const current = isPlain(profile) && isPlain(profile.settings) ? profile.settings[setting.key] : setting.off;
+    return {
+      owned: owned,
+      selected: owned && current === setting.value,
+      defaultTheme: setting.key === 'boardTheme'
+    };
+  }
+
+  // Клик по уже купленному оформлению: выбрать его или вернуть обычный вид.
+  function toggleSetting(profile, item) {
+    const setting = settingOf(item);
+    const state = settingState(profile, item);
+    const fail = reason => ({ ok: false, reason: reason, profile: profile, changed: false, active: false });
+    if (!setting) return fail('Это не оформление.');
+    if (!state.owned) return fail('Это ещё не куплено.');
+    const next = clone(profile);
+    if (!isPlain(next.settings)) next.settings = {};
+    const active = !state.selected;
+    next.settings[setting.key] = active ? setting.value : setting.off;
+    return {
+      ok: true,
+      reason: '',
+      profile: next,
+      changed: next.settings[setting.key] !== (isPlain(profile) && isPlain(profile.settings) ? profile.settings[setting.key] : setting.off),
+      active: active
+    };
   }
 
   function shopCard(profile, item) {
@@ -994,6 +1073,12 @@
     artHtml: artHtml,
     plural: plural,
     coinsWord: coinsWord,
+    ROOM_THEMES: ROOM_THEMES,
+    roomHero: roomHero,
+    roomOf: roomOf,
+    roomPlaced: roomPlaced,
+    withRoomPlaced: withRoomPlaced,
+    changeRoom: changeRoom,
     spotMap: spotMap,
     normalizePlaced: normalizePlaced,
     firstFreeSpot: firstFreeSpot,
@@ -1035,6 +1120,9 @@
     isOwned: isOwned,
     isSoon: isSoon,
     shopCard: shopCard,
+    settingOf: settingOf,
+    settingState: settingState,
+    toggleSetting: toggleSetting,
     confirmText: confirmText,
     today: today,
     isFed: isFed,

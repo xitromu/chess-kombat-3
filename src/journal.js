@@ -38,7 +38,7 @@
   // Шапки таблиц — короткие, как колонки ТЗ §5.4.
   const OPEN_HEADERS = ['Дебют', 'Мной', 'Верно', 'Побед', 'Ничьих', 'Пораж.', 'Соперник'];
   const GAME_HEADERS = ['Дата', 'Герой', 'Босс', 'Ярус', 'Цвет', 'Дебют бел.', 'Дебют чёр.',
-    'Итог', 'Звёзды', 'Монеты', 'Советы', 'Возвраты', 'Новые имена'];
+    'Итог', 'Звёзды', 'Монеты', 'Советы', 'Возвраты', 'Новые имена', 'Разбор'];
 
   function isPlain(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -108,6 +108,11 @@
     return (Array.isArray(value) ? value : []).filter(name => typeof name === 'string' && name);
   }
 
+  function sanCount(value) {
+    if (Array.isArray(value)) return value.filter(san => typeof san === 'string' && san).length;
+    return String(value === undefined || value === null ? '' : value).trim().split(/\s+/).filter(Boolean).length;
+  }
+
   // Строка таблицы партий: все поля B-1 + бейдж «с возвратом».
   function gameRows(profile, options) {
     const opts = options || {};
@@ -144,7 +149,8 @@
         returned: undos > 0,
         confused: !!record.confusedBoss,
         firstWin: !!record.firstWin,
-        firstDraw: !!record.firstDraw
+        firstDraw: !!record.firstDraw,
+        canAnalyze: sanCount(record.san) >= 4
       };
     });
   }
@@ -367,6 +373,10 @@
         '<td>' + row.stars + '</td><td>' + row.coins + '</td><td>' + row.advices + '</td><td>' + row.undos + '</td>' +
         '<td>' + (row.newNames.length ? this.escape(String(row.newNames.length)) : TEXT.noName) +
         (row.returned ? '<span class="journal-badge">' + TEXT.undoBadge + '</span>' : '') + '</td>' +
+        '<td>' + (row.canAnalyze
+          ? '<button class="btn tiny journal-analyze" type="button" data-analyze-game="' + this.escape(row.id) +
+            '" aria-label="Разобрать партию ' + this.escape(row.date) + '">Разобрать</button>'
+          : TEXT.noName) + '</td>' +
         '</tr>';
     }
 
@@ -472,6 +482,11 @@
       const target = event && event.target;
       const node = target && typeof target.closest === 'function' ? target.closest('[data-game]') : null;
       if (!node || !node.dataset) return;
+      const action = target && typeof target.closest === 'function' ? target.closest('[data-analyze-game]') : null;
+      if (action && action.dataset && action.dataset.analyzeGame) {
+        if (this.events) this.events.emit('journalAnalyze', { id: action.dataset.analyzeGame });
+        return;
+      }
       const id = node.dataset.game;
       if (!id) return;
       // Промотку открывает приложение: здесь только событие (B-2).

@@ -104,8 +104,19 @@
           <div class="shelf-head"><h2>Полка трофеев</h2><span id="trophy-count">0 из 50</span><button class="btn shelf-open" id="shelf-open" type="button" aria-label="Доска славы"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Призы</button></div>
           <div class="shelf-strip" id="shelf-strip" role="group" aria-label="Трофеи"></div>
         </div>
-        <div class="room" id="room">
+        <div class="room-controls">
+          <div class="room-heading"><div><h2 id="room-title">Комната друга</h2><p id="room-theme-name"></p></div><button class="btn" id="room-change" type="button" aria-expanded="false" aria-controls="room-options">Сменить комнату</button></div>
+          <div class="room-friends" id="room-friends" role="group" aria-label="В гости к другу"></div>
+          <p class="room-hint">Комната у каждого своя. Наряд меняй в гардеробе, бойца — кнопкой «В бой».</p>
+        </div>
+        <div class="room-options" id="room-options" role="group" aria-label="Оформление комнаты" hidden></div>
+        <div class="room" id="room" role="group" aria-labelledby="room-title">
+          <div class="room-backdrop" aria-hidden="true">
+            <div class="room-window"><span></span></div>
+            <div class="room-fixture room-fixture-left"></div><div class="room-fixture room-fixture-right"></div>
+          </div>
           <div class="floor"></div>
+          <div class="room-rug" aria-hidden="true"></div>
           <div class="spot" data-spot="0" role="button" tabindex="0" aria-label="Место для вещи 1"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
           <div class="spot" data-spot="1" role="button" tabindex="0" aria-label="Место для вещи 2"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
           <div class="spot" data-spot="2" role="button" tabindex="0" aria-label="Место для вещи 3"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
@@ -292,6 +303,11 @@
     <!-- КАРТА ЗООПАРКА -->
     <section class="screen map" data-screen="map" aria-label="Карта зоопарка">
       <div class="map-head"><h2 tabindex="-1" data-focus>Выбери соперника</h2><span class="pill" id="map-progress">Побеждено: 0</span></div>
+      <section class="map-finale" id="map-finale" aria-labelledby="map-finale-title" hidden>
+        <h2 id="map-finale-title">Ты победил всех!</h2>
+        <p id="map-finale-text"></p>
+        <button class="btn primary" id="map-finale-go" type="button"></button>
+      </section>
       <div id="map-rows"></div>
       <p class="note map-hint" id="map-hint">Ярусы идут от простого к сложному. Прыгающий слот с красной точкой — следующий бой, который советует Молотуша.</p>
     </section>
@@ -573,6 +589,8 @@
         <button class="btn round" id="analysis-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note" id="analysis-status" role="status" aria-live="polite"></p>
+      <p class="note analysis-denied" id="analysis-denied" role="status" aria-live="polite" hidden>Держи замок</p>
+      <button class="btn tiny lock-inline" id="analysis-unlock" type="button" aria-label="Открыть взрослый разбор: держать 1,5 секунды" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Держи 1,5 с</button>
       <div class="analysis-actions pills">
         <button class="btn tiny" id="analysis-retry" type="button" hidden>Заново</button>
         <button class="btn tiny" id="analysis-skip" type="button">Пропустить</button>
@@ -581,7 +599,6 @@
       <div class="analysis-stage" id="analysis-stage" role="region" aria-label="Позиция и сравнение ходов" hidden></div>
       <div class="analysis-kid" id="analysis-kid" role="group" aria-label="Красивые ходы"></div>
       <div class="analysis-secret" id="analysis-secret" role="group" aria-label="Сундук"></div>
-      <p class="note analysis-denied" id="analysis-denied" role="status" aria-live="polite" hidden>Держи замок</p>
       <div class="analysis-adult" id="analysis-adult" role="group" aria-label="Взрослый разбор" hidden>
         <div class="analysis-adult-row">
           <h3 class="analysis-adult-name">Разбор для взрослых</h3>
@@ -649,6 +666,20 @@
   <div class="dialog-actions">
     <button class="btn" id="confirm-no" type="button">Продолжить бой</button>
     <button class="btn primary" id="confirm-yes" type="button">Да</button>
+  </div>
+</dialog>
+<!-- Карточка собранной наклейки: название, код и ходы дебюта -->
+<dialog id="album-detail" aria-labelledby="album-detail-title">
+  <div class="album-detail-card">
+    <img id="album-detail-art" alt="">
+    <div class="album-detail-info">
+      <span class="pill" id="album-detail-eco"></span>
+      <h2 id="album-detail-title"></h2>
+      <p class="album-detail-moves" id="album-detail-moves"></p>
+    </div>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn primary" id="album-detail-close" type="button">Закрыть</button>
   </div>
 </dialog>
 <!-- Выбор мечты (работа 2C-1): ещё не купленные позиции, сначала дешевле -->

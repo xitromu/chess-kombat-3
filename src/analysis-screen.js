@@ -382,7 +382,7 @@
         head: find('analysis-head'), title: find('analysis-title'), count: find('analysis-count'),
         back: find('analysis-back'), status: find('analysis-status'), skip: find('analysis-skip'),
         retry: find('analysis-retry'), kid: find('analysis-kid'), secret: find('analysis-secret'),
-        denied: find('analysis-denied'), adult: find('analysis-adult'), bar: find('analysis-bar'),
+        denied: find('analysis-denied'), unlock: find('analysis-unlock'), adult: find('analysis-adult'), bar: find('analysis-bar'),
         worst: find('analysis-worst'), accuracy: find('analysis-accuracy'),
         pgn: find('analysis-pgn'), open: find('analysis-open'), stage: find('analysis-stage')
       };
@@ -978,6 +978,10 @@
       if (this.el.denied) {
         this.el.denied.hidden = allowed;
         if (!allowed && 'textContent' in this.el.denied) this.el.denied.textContent = TEXT.locked;
+      }
+      if (this.el.unlock) {
+        this.el.unlock.hidden = allowed;
+        if (this.lock && typeof this.lock.isUnlocked === 'function' && typeof this.lock.paintState === 'function' && !allowed) this.lock.paintState();
       }
       if (this.el.adult) this.el.adult.hidden = !allowed;
       if (this.el.bar) this.el.bar.innerHTML = shown ? this.barHtml(segments) : '';

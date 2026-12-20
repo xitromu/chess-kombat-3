@@ -525,6 +525,19 @@
       if (this.state.phase !== 'playing') { this.message('Бой окончен.'); return; }
       this.generation++; this.engine.stop(); this.finish('loss', 'resign');
     }
+    abandon() {
+      const s = this.state;
+      if (!s || s.phase !== 'playing') return false;
+      this.generation++;
+      this.engine.stop();
+      s.phase = 'abandoned';
+      s.busy = false;
+      s.result = null;
+      s.hint = null;
+      s.keepText = null;
+      this.update();
+      return true;
+    }
     async offerDraw() {
       const block = this.turnBlock();
       if (block) { this.blocked('draw'); this.message(DRAW_BLOCKS[block]); return; }

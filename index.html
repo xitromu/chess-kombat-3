@@ -17,7 +17,7 @@
    селекторы здесь сильнее (.screen.base … или id), чтобы правила экранов их не перебивали.
    Дизайн-систему и шрифтовой стек не меняем — берём токены из screens.css. */
 
-.screen.base .scene{grid-template-rows:auto 1fr auto}
+.screen.base .scene{grid-template-rows:auto auto auto 1fr auto}
 
 /* === «В бой!» и вход на карту рядом (работа 2H) === */
 .screen.base .fight-row{display:flex;gap:12px;align-items:stretch;min-width:0}
@@ -42,8 +42,76 @@
 .screen.base .pedestal.react-bow .token{animation:base-bow .5s ease-in-out}
 
 /* === Комната: десять точек === */
+.screen.base .room-controls{padding:12px 14px;background:var(--card);border-bottom:2px solid var(--metal);min-width:0}
+.screen.base .room-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.screen.base .room-heading>div{min-width:0}
+.screen.base .room-heading h2{font-family:var(--font-display);font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.screen.base .room-heading p{font-size:13px;color:var(--ink-soft);margin:3px 0 0}
+.screen.base #room-change{min-height:44px;flex:none;padding:6px 10px;font-size:13px;box-shadow:0 3px 0 var(--shadow)}
+.screen.base .room-hint{margin:8px 0 0;font-size:12px;color:var(--ink-soft);line-height:1.3}
+.screen.base .room-friends{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.screen.base .room-friend{display:grid;justify-items:center;gap:2px;min-width:0;min-height:64px;padding:4px;border:2px solid var(--metal);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.screen.base .room-friend img{width:38px;height:38px;object-fit:contain;pointer-events:none}
+.screen.base .room-friend[aria-pressed=true]{border-color:var(--sky);background:#294e56;box-shadow:inset 0 0 0 1px var(--sky)}
+.screen.base .room-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 14px;background:var(--paper);border-bottom:2px solid var(--metal)}
+.screen.base .room-option{display:grid;justify-items:stretch;align-content:start;gap:6px;min-width:0;min-height:44px;padding:6px;border:2px solid var(--metal);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;line-height:1.25;text-align:center;cursor:pointer}
+.screen.base .room-native{font-size:11px;color:var(--ink-soft)}
+.screen.base .room-option[aria-pressed=true]{border-color:var(--sky);outline:2px solid var(--sky);outline-offset:1px}
+.screen.base :is(.room-friend,.room-option,#room-change):focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.screen.base :is(.room,.room-preview)[data-theme=bubble]{--room-wall:radial-gradient(circle at 18% 18%,#c1f4ec55 0 12%,transparent 12.5%),radial-gradient(circle at 81% 38%,#a3e2f733 0 17%,transparent 17.5%),linear-gradient(135deg,#397d82,#1b4149);--room-floor:repeating-conic-gradient(#32676b 0 25%,#578889 0 50%) 0 0/80px 80px;--room-edge:#90c5c2;--room-rug:#719c91;--room-view:radial-gradient(circle at 72% 28%,#fff4c9 0 9%,transparent 10%),linear-gradient(#9bdcd9 65%,#6eac89 65%)}
+.screen.base :is(.room,.room-preview)[data-theme=library]{--room-wall:repeating-linear-gradient(90deg,#ffffff04 0 2px,transparent 2px 42px),linear-gradient(#684d3b,#342c29);--room-floor:repeating-linear-gradient(90deg,transparent 0 49px,#382c2599 50px 52px),repeating-linear-gradient(0deg,#6d513b 0 38px,#8c6b4c 39px 41px);--room-edge:#c29a6c;--room-rug:#955647;--room-view:linear-gradient(#a5c1b9 60%,#64785f 60%)}
+.screen.base :is(.room,.room-preview)[data-theme=cabin]{--room-wall:repeating-linear-gradient(0deg,#704735 0 32px,#4c332a 33px 36px,#9b6b4744 37px 39px);--room-floor:repeating-linear-gradient(90deg,#805737 0 49px,#a87b50 50px 52px);--room-edge:#d2ae77;--room-rug:#a2714a;--room-view:radial-gradient(circle at 30% 30%,#f5ffff 0 3%,transparent 4%),linear-gradient(#b8d9e7 65%,#ebf2e4 65%)}
+.screen.base :is(.room,.room-preview)[data-theme=space]{--room-wall:repeating-linear-gradient(90deg,transparent 0 88px,#97aec51a 89px 91px),linear-gradient(#182a40,#293d4b);--room-floor:repeating-linear-gradient(90deg,transparent 0 58px,#90c7d94d 59px 60px),repeating-linear-gradient(0deg,#2b4154 0 38px,#688299 39px 40px);--room-edge:#8ab5c5;--room-rug:#355b75;--room-view:radial-gradient(circle at 62% 52%,#efc58c 0 20%,transparent 21%),radial-gradient(circle at 20% 20%,#fff 0 1%,transparent 2%),radial-gradient(circle at 81% 14%,#fff 0 1%,transparent 2%),#111d38}
+.screen.base :is(.room,.room-preview)[data-theme=knit]{--room-wall:repeating-linear-gradient(60deg,#aac0a10c 0 2px,transparent 2px 14px),repeating-linear-gradient(-60deg,#aac0a10c 0 2px,transparent 2px 14px),linear-gradient(#596c54,#2e4238);--room-floor:repeating-linear-gradient(90deg,#544b3a 0 34px,#756954 35px 37px);--room-edge:#c4bc96;--room-rug:#b08583;--room-view:linear-gradient(#c3d5c0 60%,#8eac80 60%)}
+.screen.base .room-preview{position:relative;display:block;height:56px;border-radius:6px;overflow:hidden;background:var(--room-wall);pointer-events:none}
+.screen.base .room-preview::after{content:'';position:absolute;inset:65% 0 0;background:var(--room-floor);border-top:2px solid var(--room-edge)}
+.screen.base .room-preview i{position:absolute;left:38%;top:10%;width:24%;height:46%;border:3px solid var(--room-edge);border-radius:18px 18px 2px 2px;background:var(--room-view)}
+.screen.base .room-preview[data-theme=space] i{border-radius:50%}
 .screen.base .room{min-height:372px}
+.screen.base .room[data-theme]{isolation:isolate;background:var(--room-wall)}
+.screen.base .room-backdrop{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.screen.base .room .floor{border-color:var(--room-edge);background:var(--room-floor);pointer-events:none;z-index:-1}
+.screen.base .room-window{position:absolute;left:39%;top:5%;width:22%;height:44%;border:7px solid var(--room-edge);border-radius:70px 70px 4px 4px;background:var(--room-view);box-shadow:0 8px 0 #0004,inset 0 0 0 3px #0003}
+.screen.base .room-window::before,.screen.base .room-window::after{content:'';position:absolute;background:var(--room-edge)}
+.screen.base .room-window::before{left:calc(50% - 2px);top:0;bottom:0;width:4px}
+.screen.base .room-window::after{top:55%;left:0;right:0;height:4px}
+.screen.base .room-fixture{position:absolute;top:15%;width:18%;height:37%;border:5px solid var(--room-edge);border-radius:12px;background:#0003;box-shadow:0 7px 0 #0003}
+.screen.base .room-fixture-left{left:6%}
+.screen.base .room-fixture-right{right:6%}
+.screen.base .room-rug{position:absolute;left:20%;right:20%;bottom:1%;height:31%;border:5px double var(--room-edge);border-radius:50%;background:var(--room-rug);transform:scaleY(.55);pointer-events:none;z-index:-1}
+.screen.base .room[data-theme=bubble] .room-fixture{top:20%;height:28%;border-radius:70% 30% 40% 60%;border-color:#87b98e;background:radial-gradient(ellipse at 30% 25%,#a3cba7,#397859 75%);transform:rotate(-10deg)}
+.screen.base .room[data-theme=bubble] .room-fixture-right{transform:rotate(12deg)}
+.screen.base .room[data-theme=bubble] .room-window span{position:absolute;inset:68% -8% -8%;border-radius:50%;background:#589377;border:4px solid #8ac89e}
+.screen.base .room[data-theme=library] .room-fixture{border-radius:3px;background:repeating-linear-gradient(0deg,transparent 0 28px,#bc9165 29px 34px),repeating-linear-gradient(90deg,#869680 0 11px,#b4755c 12px 22px,#ccb37f 23px 32px,#577883 33px 43px);box-shadow:inset 0 0 12px #0009,0 7px 0 #0004}
+.screen.base .room[data-theme=cabin] .room-window{border-radius:4px;box-shadow:-13px 0 0 #644233,13px 0 0 #644233,0 8px 0 #0004}
+.screen.base .room[data-theme=cabin] .room-fixture-left{top:24%;height:30%;border-radius:40px 40px 0 0;background:radial-gradient(ellipse at 50% 100%,#ffe29a 0 8%,#ce7032 12%,#322823 45%);border:12px solid #9b7b60}
+.screen.base .room[data-theme=cabin] .room-fixture-right{height:25%;background:repeating-linear-gradient(0deg,#2f403c 0 12px,#789b7a 13px 22px);border-radius:60% 60% 10% 10%;border-color:#4b6249}
+.screen.base .room[data-theme=space] .room-window{left:50%;width:min(28%,180px);height:auto;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;border-width:7px;box-shadow:0 0 0 3px #1c2635,0 0 22px #93c0e333}
+.screen.base .room[data-theme=space] .room-window::before{left:10%;top:52%;width:82%;height:4px;transform:rotate(-24deg);background:#ddbd86}
+.screen.base .room[data-theme=space] .room-window::after{display:none}
+.screen.base .room[data-theme=space] .room-fixture{border-radius:12px;background:repeating-linear-gradient(0deg,transparent 0 21px,#779ab94d 22px 24px),#253646;border-color:#4b657c;box-shadow:inset 0 0 0 5px #172736,0 7px 0 #0004}
+.screen.base .room[data-theme=space] .room-fixture::after{content:'';position:absolute;left:20%;right:20%;top:16%;height:18%;border-radius:3px;background:#8bc8c1;box-shadow:0 0 10px #8bc8c155}
+.screen.base .room[data-theme=knit] .room-window{border-radius:60px 60px 5px 5px}
+.screen.base .room[data-theme=knit] .room-fixture{top:28%;height:25%;border-radius:35px 35px 12px 12px;background:repeating-linear-gradient(45deg,#b0848355 0 2px,transparent 2px 8px),#87676b;border-color:#c8a49d;box-shadow:inset 0 -15px 0 #624d50,0 7px 0 #0004}
+.screen.base .room[data-theme=knit] .room-rug{background:repeating-radial-gradient(ellipse,#ac8986 0 5px,#8b7370 6px 8px);border-width:7px}
+@media(max-width:560px){
+  .screen.base .room-heading{align-items:flex-start;gap:6px}
+  .screen.base .room-heading h2{font-size:14px}
+  .screen.base #room-change{max-width:116px;font-size:12px}
+  .screen.base .room-controls{padding:10px}
+  .screen.base .room-friends{gap:5px}
+  .screen.base .room-options{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .screen.base .room-window{border-width:4px}
+  .screen.base .room-fixture{border-width:3px}
+}
+@media(forced-colors:active){
+  .screen.base :is(.room-friend,.room-option){background:Canvas;color:CanvasText;border-color:ButtonText}
+  .screen.base :is(.room-friend,.room-option)[aria-pressed=true]{outline:3px solid Highlight;outline-offset:1px}
+  .screen.base :is(.room-friend,.room-option,#room-change):focus-visible{outline-color:Highlight}
+  .screen.base :is(.room-backdrop,.room-rug,.room-preview){display:none}
+}
 .screen.base .spot{left:var(--x,50%);top:var(--y,50%);transition:transform .12s}
+.screen.base .room .spot:not(.filled):not(.tutorial-spot):not(.tutorial-over){border:1px dashed #c6dcd55c;background:#172b3033;color:#d0ddd499;box-shadow:none}
 .screen.base .spot[data-spot="0"]{--x:12%;--y:10%}
 .screen.base .spot[data-spot="1"]{--x:31%;--y:9%}
 .screen.base .spot[data-spot="2"]{--x:50%;--y:11%}
@@ -63,15 +131,16 @@
 .screen.base .spot-art .icon{width:32px;height:32px}
 
 /* === Герои === */
-.screen.base .heroes{bottom:4%;padding:0 2%;gap:4px}
+.screen.base .heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;bottom:4%;padding:0 2%;gap:4px}
 .screen.base .hero{position:relative;display:grid;justify-items:center;gap:4px;min-width:0}
-.screen.base .hero-token{position:relative;display:grid;place-items:center;padding:6px;border-radius:50%;border:var(--outline) solid transparent;cursor:pointer;
+.screen.base .hero-token{position:relative;display:grid;place-items:center;width:min(100%,112px);min-width:0;padding:6px;border-radius:50%;border:var(--outline) solid transparent;cursor:pointer;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .screen.base .hero-token::selection,.screen.base .hero-token *::selection{background:transparent}
 .screen.base .hero-token img{pointer-events:none;-webkit-user-drag:none;user-drag:none}
 .screen.base .hero.is-active .hero-token{background:var(--sun);border-color:var(--ink)}
 .screen.base .hero-token.is-lit{box-shadow:0 0 0 4px var(--sky)}
-.screen.base .heroes .token{width:clamp(64px,8.5vw,96px);cursor:pointer}
+.screen.base .heroes .token{width:min(100%,96px);cursor:pointer}
+.screen.base .hero.is-host .hero-token{box-shadow:0 0 0 3px var(--sky)}
 .screen.base .hero.react-giggle .token{animation:base-giggle .5s ease-in-out}
 .screen.base .hero.react-jump .token{animation:base-jump .5s ease-in-out}
 .screen.base .hero.react-dance .token{animation:base-dance .5s ease-in-out}
@@ -269,12 +338,16 @@ img.icon.art-img{display:block;object-fit:contain}
 @media(max-width:900px){
   .screen.base .side{display:contents}
   .screen.base .fight-row{order:1}
-  .screen.base .side #dream{order:2}
-  .screen.base .scene{order:3}
+  .screen.base .scene{order:2;display:flex;flex-direction:column;gap:0}
+  .screen.base .room-controls{order:1}
+  .screen.base .room-options{order:2}
+  .screen.base .room{order:3;min-height:360px}
+  .screen.base .trays{order:4}
+  .screen.base .shelf{order:5;border-bottom:0;border-top:var(--outline) solid var(--ink)}
+  .screen.base .side #dream{order:3}
   .screen.base .side nav.dock{order:4}
   .screen.base .side #base-note{order:5}
-  .screen.base .room{min-height:360px}
-  .screen.base .heroes .token{width:clamp(64px,11vw,96px)}
+  .screen.base .heroes .token{width:min(100%,96px)}
 }
 @media(max-width:560px){
   .screen.base .dock{gap:8px}
@@ -291,7 +364,7 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .spot{width:48px;height:48px;margin:-24px 0 0 -24px;font-size:26px}
   .screen.base .spot-art{font-size:26px}
   .screen.base .spot-art .icon{width:28px;height:28px}
-  .screen.base .heroes .token{width:clamp(56px,16vw,68px)}
+  .screen.base .heroes .token{width:min(100%,68px)}
   .screen.base .hero-token{padding:4px}
   .screen.base .hero-fight{padding:0}
   .screen.base .hero-fight .label{display:none}
@@ -308,7 +381,22 @@ img.icon.art-img{display:block;object-fit:contain}
 @media(max-width:1024px) and (orientation:landscape) and (max-height:520px){
   .screen.base{grid-template-columns:minmax(0,1.55fr) minmax(240px,1fr);align-items:start;gap:10px}
   .screen.base .side{display:grid;order:0;gap:8px}
-  .screen.base .scene{order:0}
+  .screen.base .scene{order:0;display:flex;flex-direction:column;gap:0}
+  .screen.base .room-controls{order:1;padding:6px 8px}
+  .screen.base .room-heading{margin-bottom:4px;align-items:center}
+  .screen.base .room-heading h2{font-size:13px}
+  .screen.base .room-heading p{font-size:11px;margin-top:1px}
+  .screen.base #room-change{min-height:44px;padding:4px 8px;font-size:11px}
+  .screen.base .room-hint{display:none}
+  .screen.base .room-friends{gap:4px}
+  .screen.base .room-friend{min-height:44px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:10px;padding:2px}
+  .screen.base .room-friend img{width:26px;height:26px}
+  .screen.base .room-options{order:2;padding:6px 8px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .screen.base .room-option{padding:4px;font-size:11px;gap:3px}
+  .screen.base .room-preview{height:32px}
+  .screen.base .room-options .room-native{display:none}
+  .screen.base .room{order:3}
+  .screen.base .trays{order:4}
   .screen.base .fight-row{order:0}
   .screen.base .dock{order:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .screen.base .dock .btn{min-height:54px;font-size:12px;padding:4px 2px}
@@ -321,7 +409,7 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .map-btn{min-height:60px}
   .screen.base .room{min-height:156px}
   .screen.base .heroes{bottom:1%;gap:2px}
-  .screen.base .heroes .token{width:clamp(44px,7vw,60px)}
+  .screen.base .heroes .token{width:min(100%,60px)}
   .screen.base .hero-token{padding:2px}
   .screen.base .hero-fight{min-height:34px;min-width:34px;padding:2px 6px;font-size:11px;box-shadow:0 2px 0 var(--ink)}
   .screen.base .hero-fight .icon{width:16px;height:16px}
@@ -330,6 +418,7 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .shelf{padding:4px 10px 4px}
   .screen.base .shelf-head{margin-bottom:2px}
   .screen.base .shelf-strip{max-height:none;overflow-x:auto;padding-bottom:4px}
+  .screen.base .shelf{order:5;border-top:var(--outline) solid var(--ink);border-bottom:0}
   .screen.base .pedestal{flex:0 0 56px;height:58px}
   .screen.base .pedestal .token{width:42px}
   .screen.base .topbar{padding:4px 12px 10px}
@@ -419,8 +508,11 @@ img.icon.art-img{display:block;object-fit:contain}
 .atlas-pro b{color:var(--leaf-deep)}
 .atlas-row-good b{background:#e8f7e5;border-color:var(--leaf-deep);color:var(--leaf-deep)}
 .atlas-row-bad b{background:#ffebe8;border-color:var(--coral-deep);color:var(--coral-deep)}
-.atlas-branches{margin:0;padding-left:18px}
+.atlas-branches{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}
+.atlas-branches b{flex:0 0 100%;margin-bottom:2px}
 .atlas-branches li{margin:2px 0}
+.atlas-branches .btn.tiny{min-height:44px;font-size:12px;line-height:1.15;padding:4px 8px;text-align:left;white-space:normal}
+.atlas-branches .btn.tiny[aria-pressed="true"]{background:var(--sun);box-shadow:inset 0 0 0 2px var(--sky)}
 
 /* ===== АЛЬБОМ НАЗВАНИЙ (src/album.js) ===== */
 .screen.album{gap:12px;justify-items:stretch}
@@ -456,6 +548,14 @@ img.icon.art-img{display:block;object-fit:contain}
 .sticker.is-locked .sticker-face{border-style:dashed;background:var(--paper-2)}
 .sticker.is-owned{background:#fffaf0;border-color:var(--ink)}
 .sticker.is-owned .sticker-face{background:var(--sun);border-style:solid}
+.album-detail-card{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center;margin-bottom:14px}
+#album-detail-art{width:88px;height:88px;object-fit:contain;display:block;border-radius:50%;background:var(--sun);border:var(--outline) solid var(--ink)}
+#album-detail-art[src=""]{visibility:hidden}
+.album-detail-info{display:grid;gap:6px;min-width:0}
+.album-detail-info .pill{justify-self:start}
+.album-detail-info h2{font-size:21px;line-height:1.15;overflow-wrap:anywhere;margin:0}
+.album-detail-moves{font-size:15px;line-height:1.35;margin:0;overflow-wrap:anywhere}
+@media(max-width:560px){.album-detail-card{grid-template-columns:64px minmax(0,1fr);gap:10px}#album-detail-art{width:64px;height:64px}}
 
 /* ===== ЖУРНАЛ (src/journal.js) ===== */
 .screen.journal{gap:12px;justify-items:stretch}
@@ -468,11 +568,16 @@ img.icon.art-img{display:block;object-fit:contain}
 .journal-filters .btn.tiny[aria-pressed="true"]{background:var(--sun)}
 .journal-sheet{background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;
   box-shadow:0 5px 0 var(--ink);overflow:auto;-webkit-overflow-scrolling:touch;padding:6px}
-.journal-table{border-collapse:collapse;width:100%;min-width:660px;font-size:14px}
+.journal-table{border-collapse:collapse;width:100%;min-width:740px;font-size:14px}
+.journal-analyze{min-height:44px;padding:4px 10px;font-size:12px;white-space:nowrap}
 .journal-table th,.journal-table td{padding:6px 8px;text-align:left;vertical-align:top;
   border-bottom:2px solid #1d2b3a22;white-space:nowrap}
 .journal-table thead th{position:sticky;top:0;background:var(--paper-2);font-family:var(--font-display);
   font-size:12px;text-transform:uppercase;letter-spacing:.4px;z-index:1}
+.journal-table th:last-child,.journal-table td:last-child{position:sticky;right:0;min-width:116px;text-align:center;
+  background:var(--card);box-shadow:-8px 0 10px #0b141666}
+.journal-table thead th:last-child{background:var(--paper-2);z-index:3}
+.journal-table td.journal-empty{position:static;min-width:0;box-shadow:none;background:transparent}
 .journal-row{cursor:pointer}
 .journal-row:hover,.journal-row:focus-visible{background:#fff3d0;outline:none}
 .journal-row:focus-visible{box-shadow:inset 0 0 0 3px var(--sky)}
@@ -547,6 +652,8 @@ img.icon.art-img{display:block;object-fit:contain}
 .lock-button.is-holding{background:var(--sun);transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 .lock-button:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
 .lock-button[aria-disabled="true"]{background:var(--leaf);border-style:solid}
+.btn.tiny.lock-inline{width:100%;max-width:280px;justify-self:center;margin:0 auto;min-height:48px;font-size:15px}
+.btn.tiny.lock-inline.is-holding{background:var(--sun);color:var(--ink);border-color:var(--ink);transform:translateY(2px)}
 .lock-info{display:grid;gap:8px;flex:1 1 220px;min-width:0}
 .lock-state{font-family:var(--font-display);font-size:16px}
 .lock-bar{width:100%}
@@ -681,8 +788,10 @@ img.icon.art-img{display:block;object-fit:contain}
 .app:has(.screen.analysis.is-active) .screens{padding:8px;min-width:0;min-height:0;overflow:auto}
 
 /* ===== Взрослый слой (замок) ===== */
-.analysis-denied{font-family:var(--font-display);font-size:18px;text-align:center;padding:18px 12px;
+.analysis-denied{font-family:var(--font-display);font-size:17px;text-align:center;padding:10px 12px;
   background:var(--paper-2);border:2px dashed var(--ink);border-radius:18px}
+#analysis-unlock[hidden]{display:none}
+#analysis-unlock:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .analysis-adult{display:grid;gap:10px;padding:12px 14px;background:var(--card);border:var(--outline) solid var(--ink);
   border-radius:18px;box-shadow:0 5px 0 var(--ink)}
 .analysis-adult-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
@@ -1246,6 +1355,11 @@ img.token{object-fit:contain}
 .slot .stars{display:flex;gap:1px}
 .slot .stars .star{width:13px;height:13px}
 .map-hint{font-size:13px;max-width:760px;margin-inline:auto;line-height:1.3}
+.map-finale{display:grid;gap:10px;justify-items:center;text-align:center;padding:16px 18px;border:var(--outline) solid var(--sun);border-radius:20px;background:linear-gradient(145deg,#4b432c,#22332f);box-shadow:0 5px 0 var(--ink)}
+.map-finale[hidden]{display:none}
+.map-finale h2{font-family:var(--font-display);font-size:24px;color:var(--sun)}
+.map-finale p{margin:0;font-size:15px;line-height:1.35;max-width:620px}
+.map-finale .btn{min-height:48px;font-size:16px;padding:8px 18px}
 .slot.beaten{background:#e9e2cf}
 .slot.beaten .token{opacity:.45}
 /* Рекомендованный слот: движение заметно только первые 300 мс цикла, дальше пауза. */
@@ -1546,26 +1660,40 @@ button,input,textarea,select{color:inherit}
   background:linear-gradient(150deg,#263135,#141c1f);box-shadow:0 4px 0 #05090b,inset 0 0 0 1px #b8c4c333}
 .finish-him-title{position:relative;justify-self:start;display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 20px;
   font-family:var(--font-display);font-size:20px;line-height:1.1;letter-spacing:2px;text-transform:uppercase;color:var(--sun);
-  background:linear-gradient(145deg,#3a464a,#1b2528);border:3px solid #829095;border-radius:8px;
-  box-shadow:0 3px 0 #05090b,inset 0 1px 0 #ffffff22;text-shadow:0 2px 0 #05090b}
+  background:linear-gradient(145deg,#987052,#684934 38%,#4a3428 66%,#7b593f);border:3px solid #4b3528;border-radius:8px;
+  box-shadow:0 3px 0 #120d0a,inset 0 1px 0 #f4d4aa55;text-shadow:0 2px 0 #1a110c}
 .finish-him-title::before,.finish-him-title::after{content:'';width:9px;height:9px;border-radius:50%;flex:none;
-  background:radial-gradient(circle at 35% 30%,#f4f7f5 0 20%,#8e9b9c 48%,#3f4b4f 78%);box-shadow:0 1px 0 #05090b}
+  background:radial-gradient(circle at 35% 30%,#f1d4ac 0 20%,#a87c56 48%,#5c3d28 78%);box-shadow:0 1px 0 #281912}
 .finish-him-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.screen.shop .finish-him .item{position:relative;border:4px solid #77848a;border-radius:12px;
+.screen.shop .finish-him .item{position:relative;border:0;border-radius:10px;padding:21px 16px 16px;
   background:linear-gradient(150deg,#2d383c,#161f22 70%);
   box-shadow:0 4px 0 #05090b,0 0 0 2px #121a1d,inset 0 0 0 2px #c7d2d022}
-.screen.shop .finish-him .item::after{content:'';position:absolute;inset:0;border-radius:8px;pointer-events:none;z-index:3;
+/* Ржавые железные полосы по краям и накладки на углах — как склёпанный обод. */
+.screen.shop .finish-him .item::before{content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none;z-index:3;
   background-image:
-    repeating-radial-gradient(circle at 11px 5px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
-    repeating-radial-gradient(circle at 11px 5px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
-    repeating-radial-gradient(circle at 5px 11px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px),
-    repeating-radial-gradient(circle at 5px 11px,#f2f6f4 0 1.4px,#9aa7a8 1.6px 2.8px,#4a565a 3px 3.7px,transparent 4px);
-  background-size:22px 9px,22px 9px,9px 22px,9px 22px;
-  background-position:left top,left bottom,left top,right top;
-  background-repeat:repeat-x,repeat-x,repeat-y,repeat-y}
-.screen.shop .finish-him .item .art{border-color:#77848a;background:radial-gradient(ellipse at 50% 35%,#4c5c60,#161f22 82%)}
+    linear-gradient(145deg,#a67b58,#76543b 42%,#4d3526 75%,#2a1c14),
+    linear-gradient(145deg,#a67b58,#76543b 42%,#4d3526 75%,#2a1c14),
+    linear-gradient(145deg,#a67b58,#76543b 42%,#4d3526 75%,#2a1c14),
+    linear-gradient(145deg,#a67b58,#76543b 42%,#4d3526 75%,#2a1c14),
+    linear-gradient(180deg,#a67b58 0%,#76543b 22%,#9b5c32 38%,#4d3526 58%,#805b3e 78%,#2a1c14 100%),
+    linear-gradient(180deg,#a67b58 0%,#76543b 22%,#9b5c32 38%,#4d3526 58%,#805b3e 78%,#2a1c14 100%),
+    linear-gradient(90deg,#a67b58 0%,#76543b 22%,#9b5c32 38%,#4d3526 58%,#805b3e 78%,#2a1c14 100%),
+    linear-gradient(90deg,#a67b58 0%,#76543b 22%,#9b5c32 38%,#4d3526 58%,#805b3e 78%,#2a1c14 100%);
+  background-size:24px 24px,24px 24px,24px 24px,24px 24px,calc(100% - 28px) 14px,calc(100% - 28px) 14px,14px calc(100% - 28px),14px calc(100% - 28px);
+  background-position:0 0,100% 0,0 100%,100% 100%,14px 0,14px 100%,0 14px,100% 14px;
+  background-repeat:no-repeat}
+.screen.shop .finish-him .item::after{content:'';position:absolute;inset:0;border-radius:10px;pointer-events:none;z-index:4;
+  --fh-rivet:radial-gradient(circle at 5px 5px,#f1d4ac 0 1.5px,#a87c56 2px 3.1px,#5c3d28 3.6px 4.3px,#281912 4.8px 5.4px,transparent 5.7px);
+  --fh-corner-rivet:radial-gradient(circle at 6px 6px,#f1d4ac 0 1.7px,#a87c56 2.3px 3.6px,#5c3d28 4.1px 4.9px,#281912 5.4px 6.1px,transparent 6.4px);
+  background-image:var(--fh-corner-rivet),var(--fh-corner-rivet),var(--fh-corner-rivet),var(--fh-corner-rivet),
+    var(--fh-rivet),var(--fh-rivet),var(--fh-rivet),var(--fh-rivet);
+  background-size:12px 12px,12px 12px,12px 12px,12px 12px,30px 10px,30px 10px,10px 30px,10px 30px;
+  background-position:left 6px top 6px,right 6px top 6px,left 6px bottom 6px,right 6px bottom 6px,
+    left 18px top 2px,left 18px bottom 2px,left 2px top 18px,right 2px top 18px;
+  background-repeat:no-repeat,no-repeat,no-repeat,no-repeat,repeat-x,repeat-x,repeat-y,repeat-y}
+.screen.shop .finish-him .item .art{border-color:#6d4f3c;background:radial-gradient(ellipse at 50% 35%,#4b4038,#161f22 82%)}
 .screen.shop .finish-him .item.is-owned{border-color:#a98c54;background:linear-gradient(150deg,#37362c,#1b2223 72%)}
-.screen.shop .finish-him .item.is-selected{border-color:var(--sun);outline:3px solid var(--sun);outline-offset:2px}
+.screen.shop .finish-him .item.is-selected{border-color:var(--sun);outline:3px solid var(--sun);outline-offset:3px}
 .screen.shop .finish-him .item .tag{background:linear-gradient(145deg,#f0d798,#c9a052);color:#151b1c}
 .screen.shop .finish-him .item:focus-visible{outline:4px solid var(--sky);outline-offset:3px}
 @media(max-width:560px){.screen.shop .shop-subsection{padding:9px}.finish-him-title{font-size:17px;padding:6px 14px}.finish-him-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}}
@@ -1804,8 +1932,19 @@ button,input,textarea,select{color:inherit}
           <div class="shelf-head"><h2>Полка трофеев</h2><span id="trophy-count">0 из 50</span><button class="btn shelf-open" id="shelf-open" type="button" aria-label="Доска славы"><svg class="icon" aria-hidden="true"><use href="#i-trophy"/></svg>Призы</button></div>
           <div class="shelf-strip" id="shelf-strip" role="group" aria-label="Трофеи"></div>
         </div>
-        <div class="room" id="room">
+        <div class="room-controls">
+          <div class="room-heading"><div><h2 id="room-title">Комната друга</h2><p id="room-theme-name"></p></div><button class="btn" id="room-change" type="button" aria-expanded="false" aria-controls="room-options">Сменить комнату</button></div>
+          <div class="room-friends" id="room-friends" role="group" aria-label="В гости к другу"></div>
+          <p class="room-hint">Комната у каждого своя. Наряд меняй в гардеробе, бойца — кнопкой «В бой».</p>
+        </div>
+        <div class="room-options" id="room-options" role="group" aria-label="Оформление комнаты" hidden></div>
+        <div class="room" id="room" role="group" aria-labelledby="room-title">
+          <div class="room-backdrop" aria-hidden="true">
+            <div class="room-window"><span></span></div>
+            <div class="room-fixture room-fixture-left"></div><div class="room-fixture room-fixture-right"></div>
+          </div>
           <div class="floor"></div>
+          <div class="room-rug" aria-hidden="true"></div>
           <div class="spot" data-spot="0" role="button" tabindex="0" aria-label="Место для вещи 1"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
           <div class="spot" data-spot="1" role="button" tabindex="0" aria-label="Место для вещи 2"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
           <div class="spot" data-spot="2" role="button" tabindex="0" aria-label="Место для вещи 3"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></div>
@@ -1992,6 +2131,11 @@ button,input,textarea,select{color:inherit}
     <!-- КАРТА ЗООПАРКА -->
     <section class="screen map" data-screen="map" aria-label="Карта зоопарка">
       <div class="map-head"><h2 tabindex="-1" data-focus>Выбери соперника</h2><span class="pill" id="map-progress">Побеждено: 0</span></div>
+      <section class="map-finale" id="map-finale" aria-labelledby="map-finale-title" hidden>
+        <h2 id="map-finale-title">Ты победил всех!</h2>
+        <p id="map-finale-text"></p>
+        <button class="btn primary" id="map-finale-go" type="button"></button>
+      </section>
       <div id="map-rows"></div>
       <p class="note map-hint" id="map-hint">Ярусы идут от простого к сложному. Прыгающий слот с красной точкой — следующий бой, который советует Молотуша.</p>
     </section>
@@ -2273,6 +2417,8 @@ button,input,textarea,select{color:inherit}
         <button class="btn round" id="analysis-back" type="button" aria-label="Назад"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
       </div>
       <p class="note" id="analysis-status" role="status" aria-live="polite"></p>
+      <p class="note analysis-denied" id="analysis-denied" role="status" aria-live="polite" hidden>Держи замок</p>
+      <button class="btn tiny lock-inline" id="analysis-unlock" type="button" aria-label="Открыть взрослый разбор: держать 1,5 секунды" hidden><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Держи 1,5 с</button>
       <div class="analysis-actions pills">
         <button class="btn tiny" id="analysis-retry" type="button" hidden>Заново</button>
         <button class="btn tiny" id="analysis-skip" type="button">Пропустить</button>
@@ -2281,7 +2427,6 @@ button,input,textarea,select{color:inherit}
       <div class="analysis-stage" id="analysis-stage" role="region" aria-label="Позиция и сравнение ходов" hidden></div>
       <div class="analysis-kid" id="analysis-kid" role="group" aria-label="Красивые ходы"></div>
       <div class="analysis-secret" id="analysis-secret" role="group" aria-label="Сундук"></div>
-      <p class="note analysis-denied" id="analysis-denied" role="status" aria-live="polite" hidden>Держи замок</p>
       <div class="analysis-adult" id="analysis-adult" role="group" aria-label="Взрослый разбор" hidden>
         <div class="analysis-adult-row">
           <h3 class="analysis-adult-name">Разбор для взрослых</h3>
@@ -2351,6 +2496,20 @@ button,input,textarea,select{color:inherit}
     <button class="btn primary" id="confirm-yes" type="button">Да</button>
   </div>
 </dialog>
+<!-- Карточка собранной наклейки: название, код и ходы дебюта -->
+<dialog id="album-detail" aria-labelledby="album-detail-title">
+  <div class="album-detail-card">
+    <img id="album-detail-art" alt="">
+    <div class="album-detail-info">
+      <span class="pill" id="album-detail-eco"></span>
+      <h2 id="album-detail-title"></h2>
+      <p class="album-detail-moves" id="album-detail-moves"></p>
+    </div>
+  </div>
+  <div class="dialog-actions">
+    <button class="btn primary" id="album-detail-close" type="button">Закрыть</button>
+  </div>
+</dialog>
 <!-- Выбор мечты (работа 2C-1): ещё не купленные позиции, сначала дешевле -->
 <dialog id="dream-dialog" aria-labelledby="dream-dialog-title">
   <h2 id="dream-dialog-title">Выбери мечту</h2>
@@ -2389,6 +2548,13 @@ button,input,textarea,select{color:inherit}
   const HEROES = 5;
   const BOSSES_TOTAL = 50;
   const DEFAULT_NAME = 'Гость';
+  const ROOM_THEMES = Object.freeze([
+    Object.freeze({ id: 'bubble', name: 'Мыльный сад' }),
+    Object.freeze({ id: 'library', name: 'Библиотека' }),
+    Object.freeze({ id: 'cabin', name: 'Зимний домик' }),
+    Object.freeze({ id: 'space', name: 'Космостанция' }),
+    Object.freeze({ id: 'knit', name: 'Вязаная гостиная' })
+  ]);
 
   function defaults() {
     return {
@@ -2402,6 +2568,8 @@ button,input,textarea,select{color:inherit}
       adviceSlots: 0,
       owned: {},
       placed: {},
+      roomHeroId: 1,
+      rooms: sanitizeRooms({}, {}),
       hall: {},
       outfits: {},
       victory: {},
@@ -2470,6 +2638,8 @@ button,input,textarea,select{color:inherit}
     if (!isPlain(raw)) return defaults();
     const out = fill(defaults(), raw);
     out.v = toInt(raw.v, 1, Number.MAX_SAFE_INTEGER, VERSION);
+    if (raw.roomHeroId === undefined) out.roomHeroId = out.heroId;
+    out.rooms = sanitizeRooms(raw.rooms, out.placed);
     return out;
   }
 
@@ -2493,6 +2663,27 @@ button,input,textarea,select{color:inherit}
     slot.firstDraw = toBool(slot.firstDraw, false);
     slot.confusedPaid = toBool(slot.confusedPaid, false);
     return slot;
+  }
+
+  function sanitizeRooms(value, previousPlaced) {
+    const source = isPlain(value) ? value : {};
+    const rooms = {};
+    for (let id = 1; id <= HEROES; id++) {
+      const room = isPlain(source[id]) ? source[id] : null;
+      const used = new Set();
+      const placed = sanitizeMap(room ? room.placed : previousPlaced, value => {
+        if (typeof value !== 'number' && typeof value !== 'string') return undefined;
+        const index = Number(value);
+        if (!Number.isInteger(index) || index < 0 || index >= 10 || used.has(index)) return undefined;
+        used.add(index);
+        return index;
+      });
+      rooms[id] = {
+        theme: room && ROOM_THEMES.some(theme => theme.id === room.theme) ? room.theme : ROOM_THEMES[id - 1].id,
+        placed: placed
+      };
+    }
+    return rooms;
   }
 
   function sanitizeOutfit(value) {
@@ -2568,6 +2759,8 @@ button,input,textarea,select{color:inherit}
       if (!Number.isFinite(number) || Math.trunc(number) < 0) return undefined;
       return Math.trunc(number);
     });
+    out.roomHeroId = toInt(out.roomHeroId, 1, HEROES, out.heroId);
+    out.rooms = sanitizeRooms(out.rooms, out.placed);
     // Доска славы (работа 2I): id босса → индекс места 0…49.
     out.hall = sanitizeMap(out.hall, value => {
       const number = Number(value);
@@ -2647,7 +2840,7 @@ button,input,textarea,select{color:inherit}
   }
 
   root.ChessKombat = root.ChessKombat || {};
-  root.ChessKombat.State = Object.freeze({ VERSION, JOURNAL_MAX, HEROES, defaults, migrate, sanitize });
+  root.ChessKombat.State = Object.freeze({ VERSION, JOURNAL_MAX, HEROES, ROOM_THEMES, defaults, migrate, sanitize });
   if (typeof module !== 'undefined') module.exports = root.ChessKombat.State;
 })(globalThis);
 
@@ -14157,6 +14350,19 @@ button,input,textarea,select{color:inherit}
       if (this.state.phase !== 'playing') { this.message('Бой окончен.'); return; }
       this.generation++; this.engine.stop(); this.finish('loss', 'resign');
     }
+    abandon() {
+      const s = this.state;
+      if (!s || s.phase !== 'playing') return false;
+      this.generation++;
+      this.engine.stop();
+      s.phase = 'abandoned';
+      s.busy = false;
+      s.result = null;
+      s.hint = null;
+      s.keepText = null;
+      this.update();
+      return true;
+    }
     async offerDraw() {
       const block = this.turnBlock();
       if (block) { this.blocked('draw'); this.message(DRAW_BLOCKS[block]); return; }
@@ -14424,7 +14630,8 @@ button,input,textarea,select{color:inherit}
       this.el('active-foe').textContent = s.boss.name;
       this.el('player-color').textContent = s.playerColor === 'w' ? 'Белые фигуры' : 'Чёрные фигуры';
       this.el('confused').textContent = s.confused ? s.confusedRemaining ? 'Растерялся: ' + s.confusedRemaining : 'Без любимого дебюта' : 'Ярус ' + s.tier;
-      this.el('turn').textContent = reviewing ? 'Просмотр · ход ' + s.viewPly : !playing ? 'Бой завершён' : s.stuck ? 'Бой прерван' : s.busy ? 'Думаем…' : myTurn ? 'Твой ход' : 'Ход босса';
+      const ended = s.phase === 'finished' ? 'Бой завершён' : s.phase === 'abandoned' ? 'Бой брошен' : '';
+      this.el('turn').textContent = reviewing ? 'Просмотр · ход ' + s.viewPly : ended || (!playing ? 'Бой завершён' : s.stuck ? 'Бой прерван' : s.busy ? 'Думаем…' : myTurn ? 'Твой ход' : 'Ход босса');
       // 2D: лимит советов на партию приходит из state (слоты, накормленный герой, бонус вызова).
       const adviceLimit = Number.isFinite(Number(s.adviceLimit)) ? Number(s.adviceLimit) : this.limits.advices;
       this.el('advice-count').textContent = Math.max(0, adviceLimit - s.usedAdvices);
@@ -15887,6 +16094,8 @@ button,input,textarea,select{color:inherit}
   // Модуль не знает про окно и хранилище: ни document, ни localStorage, ни Store.
   // Входные профиль и расстановка не меняются — возвращаются новые объекты.
 
+  const State = root.ChessKombat && root.ChessKombat.State || (typeof require === 'function' ? require('../state.js') : null);
+  const ROOM_THEMES = State.ROOM_THEMES;
   const SPOT_COUNT = 10;
   const HERO_COUNT = 5;
   const HALL_SLOTS = 50;       // доска славы: 50 мест, 5 полочек по 10 (на телефоне 10 по 5)
@@ -16077,6 +16286,41 @@ button,input,textarea,select{color:inherit}
 
   function firstFreeSpot(placed) {
     return spotMap(placed).indexOf(null);
+  }
+
+  function roomHero(profile) {
+    return toHeroId(profile && profile.roomHeroId) || toHeroId(profile && profile.heroId) || 1;
+  }
+
+  function roomOf(profile, heroId) {
+    const id = toHeroId(heroId) || roomHero(profile);
+    const room = profile && profile.rooms && profile.rooms[id];
+    return room || { theme: ROOM_THEMES[id - 1].id, placed: {} };
+  }
+
+  function roomPlaced(profile) {
+    return roomOf(profile).placed;
+  }
+
+  function withRoomPlaced(profile, placed) {
+    const next = clone(profile);
+    const id = roomHero(profile);
+    if (!isPlain(next.rooms)) next.rooms = {};
+    next.rooms[id] = Object.assign({}, roomOf(profile, id), { placed: normalizePlaced(placed) });
+    return next;
+  }
+
+  function changeRoom(profile, heroId, theme) {
+    const id = toHeroId(heroId);
+    const fail = reason => ({ ok: false, reason: reason, profile: profile });
+    if (!id) return fail('Не знаю друга.');
+    if (theme !== undefined && !ROOM_THEMES.some(room => room.id === theme)) return fail('Нет такой комнаты.');
+    const next = clone(profile);
+    next.roomHeroId = id;
+    if (!isPlain(next.rooms)) next.rooms = {};
+    next.rooms[id] = Object.assign({}, roomOf(profile, id));
+    if (theme !== undefined) next.rooms[id].theme = theme;
+    return { ok: true, reason: '', profile: next };
   }
 
   function itemAtSpot(placed, index) {
@@ -16364,7 +16608,7 @@ button,input,textarea,select{color:inherit}
     const source = isPlain(profile) ? profile : {};
     const cat = item && typeof item.cat === 'string' ? item.cat : '';
     const id = item && typeof item.id === 'string' ? item.id : '';
-    if (cat === 'decor') return { kind: 'place', itemId: id, spot: firstFreeSpot(source.placed) };
+    if (cat === 'decor') return { kind: 'place', itemId: id, spot: firstFreeSpot(roomPlaced(source)) };
     if (cat === 'wardrobe') {
       const heroId = toHeroId(source.heroId) || 1;
       const slot = OUTFIT_SLOTS.indexOf(item.slot) >= 0 ? item.slot : null;
@@ -16396,9 +16640,9 @@ button,input,textarea,select{color:inherit}
     const next = clone(source);
     let changed = false;
 
-    if (effect.kind === 'place' && effect.spot >= 0 && spotMap(next.placed).indexOf(effect.itemId) < 0) {
-      if (!isPlain(next.placed)) next.placed = {};
-      next.placed[effect.itemId] = effect.spot;
+    if (effect.kind === 'place' && effect.spot >= 0 && spotMap(roomPlaced(next)).indexOf(effect.itemId) < 0) {
+      const placed = Object.assign({}, roomPlaced(next), { [effect.itemId]: effect.spot });
+      next.rooms = withRoomPlaced(next, placed).rooms;
       changed = true;
     } else if (effect.kind === 'wear' && effect.slot) {
       outfitOf(next, effect.heroId)[effect.slot] = effect.itemId;
@@ -16571,6 +16815,48 @@ button,input,textarea,select{color:inherit}
   // функция оставлена в контракте BaseModel и всегда возвращает false (shopCard отдаёт soon: false).
   function isSoon() {
     return false;
+  }
+
+  // Настройка, которой управляет купленный товар: тема доски или эффект боя.
+  function settingOf(item) {
+    if (!item) return null;
+    if (item.cat === 'theme') return { key: 'boardTheme', off: 'confetti', value: item.id };
+    if (item.cat === 'fx' && Object.prototype.hasOwnProperty.call(FX_KEYS, item.kind)) {
+      return { key: FX_KEYS[item.kind], off: null, value: item.id };
+    }
+    return null;
+  }
+
+  function settingState(profile, item) {
+    const setting = settingOf(item);
+    if (!setting) return null;
+    const owned = isOwned(profile, item.id);
+    const current = isPlain(profile) && isPlain(profile.settings) ? profile.settings[setting.key] : setting.off;
+    return {
+      owned: owned,
+      selected: owned && current === setting.value,
+      defaultTheme: setting.key === 'boardTheme'
+    };
+  }
+
+  // Клик по уже купленному оформлению: выбрать его или вернуть обычный вид.
+  function toggleSetting(profile, item) {
+    const setting = settingOf(item);
+    const state = settingState(profile, item);
+    const fail = reason => ({ ok: false, reason: reason, profile: profile, changed: false, active: false });
+    if (!setting) return fail('Это не оформление.');
+    if (!state.owned) return fail('Это ещё не куплено.');
+    const next = clone(profile);
+    if (!isPlain(next.settings)) next.settings = {};
+    const active = !state.selected;
+    next.settings[setting.key] = active ? setting.value : setting.off;
+    return {
+      ok: true,
+      reason: '',
+      profile: next,
+      changed: next.settings[setting.key] !== (isPlain(profile) && isPlain(profile.settings) ? profile.settings[setting.key] : setting.off),
+      active: active
+    };
   }
 
   function shopCard(profile, item) {
@@ -16877,6 +17163,12 @@ button,input,textarea,select{color:inherit}
     artHtml: artHtml,
     plural: plural,
     coinsWord: coinsWord,
+    ROOM_THEMES: ROOM_THEMES,
+    roomHero: roomHero,
+    roomOf: roomOf,
+    roomPlaced: roomPlaced,
+    withRoomPlaced: withRoomPlaced,
+    changeRoom: changeRoom,
     spotMap: spotMap,
     normalizePlaced: normalizePlaced,
     firstFreeSpot: firstFreeSpot,
@@ -16918,6 +17210,9 @@ button,input,textarea,select{color:inherit}
     isOwned: isOwned,
     isSoon: isSoon,
     shopCard: shopCard,
+    settingOf: settingOf,
+    settingState: settingState,
+    toggleSetting: toggleSetting,
     confirmText: confirmText,
     today: today,
     isFed: isFed,
@@ -18790,6 +19085,11 @@ button,input,textarea,select{color:inherit}
       this.trophyCount = byId('trophy-count');
       this.room = byId('room');
       this.heroesBox = byId('heroes');
+      this.roomFriends = byId('room-friends');
+      this.roomTitle = byId('room-title');
+      this.roomThemeName = byId('room-theme-name');
+      this.roomChange = byId('room-change');
+      this.roomOptions = byId('room-options');
       this.foodBox = byId('food-items');
       this.foodEmpty = byId('food-empty');
       this.decorBox = byId('decor-items');
@@ -18815,6 +19115,7 @@ button,input,textarea,select{color:inherit}
 
       if (this.shelf) this.shelf.addEventListener('click', event => this.onShelfClick(event));
       if (this.heroesBox) this.heroesBox.addEventListener('click', event => this.onHeroesClick(event));
+      this.bindRooms();
       if (this.foodBox) this.foodBox.addEventListener('click', event => this.onFoodClick(event));
       if (this.dream) {
         this.dream.addEventListener('click', () => this.openPicker());
@@ -18869,6 +19170,78 @@ button,input,textarea,select{color:inherit}
           this.revealLastTrophy();
         });
       }
+    }
+
+    bindRooms() {
+      if (this.roomFriends) {
+        for (const [heroId, card] of this.heroCards) {
+          const name = card.querySelector('.token').alt;
+          const button = this.doc.createElement('button');
+          button.type = 'button';
+          button.className = 'room-friend';
+          button.dataset.roomHero = String(heroId);
+          button.setAttribute('aria-label', 'В гости: ' + name);
+          button.setAttribute('aria-controls', 'room');
+          button.innerHTML = '<img src="' + Model.artSrc('hero-' + heroId) + '" alt=""><span>' + Model.escapeHtml(name.split(' ')[0]) + '</span>';
+          this.roomFriends.append(button);
+        }
+        this.roomFriends.addEventListener('click', event => {
+          const button = event.target.closest('[data-room-hero]');
+          if (button) this.selectRoom(Number(button.dataset.roomHero));
+        });
+      }
+      if (this.roomOptions) {
+        for (const theme of Model.ROOM_THEMES) {
+          const button = this.doc.createElement('button');
+          button.type = 'button';
+          button.className = 'room-option';
+          button.dataset.roomTheme = theme.id;
+          button.setAttribute('aria-controls', 'room');
+          button.innerHTML = '<span class="room-preview" data-theme="' + theme.id + '" aria-hidden="true"><i></i></span><span>' + Model.escapeHtml(theme.name) + '</span><small class="room-native"></small>';
+          this.roomOptions.append(button);
+        }
+        this.roomOptions.addEventListener('click', event => {
+          const button = event.target.closest('[data-room-theme]');
+          if (button) this.selectRoom(Model.roomHero(this.profile()), button.dataset.roomTheme);
+        });
+      }
+      if (this.roomChange) this.roomChange.addEventListener('click', () => {
+        this.roomOptions.hidden = !this.roomOptions.hidden;
+        this.roomChange.setAttribute('aria-expanded', String(!this.roomOptions.hidden));
+      });
+    }
+
+    selectRoom(heroId, theme) {
+      const profile = this.profile();
+      if (this.drag) { this.note('Сначала отпусти вещь.'); return; }
+      const result = Model.changeRoom(profile, heroId, theme);
+      if (!result.ok) { this.note(result.reason); return; }
+      if (Model.roomHero(profile) === heroId && Model.roomOf(profile).theme === Model.roomOf(result.profile).theme) return;
+      if (this.food) this.food.returnAll();
+      this.selectedFood = null;
+      this.thanks = null;
+      this.store.update(result.profile);
+      this.render();
+      this.note(theme === undefined ? 'Друзья пришли в гости.' : 'Комната выбрана.');
+    }
+
+    renderRoom(profile) {
+      const heroId = Model.roomHero(profile);
+      const room = Model.roomOf(profile);
+      const theme = Model.ROOM_THEMES.find(item => item.id === room.theme);
+      const card = this.heroCards.get(heroId);
+      const name = card ? card.querySelector('.token').alt : '';
+      if (this.room) this.room.dataset.theme = theme.id;
+      if (this.roomTitle) this.roomTitle.textContent = 'В гостях: ' + name;
+      if (this.roomThemeName) this.roomThemeName.textContent = theme.name;
+      if (this.roomFriends) for (const button of this.roomFriends.children) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.roomHero) === heroId));
+      }
+      if (this.roomOptions) for (const button of this.roomOptions.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.roomTheme === theme.id));
+        button.querySelector('.room-native').textContent = button.dataset.roomTheme === Model.ROOM_THEMES[heroId - 1].id ? 'Родная' : 'Бесплатно';
+      }
+      for (const [id, hero] of this.heroCards) hero.classList.toggle('is-host', id === heroId);
     }
 
     // --- мелкие помощники ---
@@ -18930,12 +19303,13 @@ button,input,textarea,select{color:inherit}
       if (Model.ownedCount(profile.owned, itemId) <= 0) return { ok: false, reason: 'Ещё не куплено.' };
 
       const toTray = index === null || index === undefined;
-      const result = toTray ? Model.toTray(profile.placed, itemId) : Model.placeAt(profile.placed, itemId, index);
+      const placed = Model.roomPlaced(profile);
+      const result = toTray ? Model.toTray(placed, itemId) : Model.placeAt(placed, itemId, index);
       if (!result.ok) return { ok: false, reason: result.reason };
 
-      const before = Model.spotMap(profile.placed).join('|');
+      const before = Model.spotMap(placed).join('|');
       const after = Model.spotMap(result.placed).join('|');
-      if (before !== after) this.store.update(Object.assign({}, profile, { placed: result.placed }));
+      if (before !== after) this.store.update(Model.withRoomPlaced(profile, result.placed));
       // Предмет на точке — «теперь в комнате», предмет в лотке — «ждёт в лотке» (в том числе если он уже стоял на этой точке).
       this.thank(item, !toTray);
       return { ok: true, reason: '' };
@@ -18949,6 +19323,7 @@ button,input,textarea,select{color:inherit}
       if (this.drag && this.drag.moved) { this.dirty = true; return; }
       this.dirty = false;
       this.renderShelf(profile);
+      this.renderRoom(profile);
       this.renderSpots(profile);
       this.renderTrays(profile);
       this.renderHeroes(profile);
@@ -19011,7 +19386,7 @@ button,input,textarea,select{color:inherit}
     }
 
     renderSpots(profile) {
-      const map = Model.spotMap(profile.placed);
+      const map = Model.spotMap(Model.roomPlaced(profile));
       for (const spot of this.spotNodes) {
         const index = Number(spot.dataset.spot);
         const itemId = map[index];
@@ -19059,7 +19434,7 @@ button,input,textarea,select{color:inherit}
         if (this.foodEmpty) this.foodEmpty.hidden = food.length > 0;
       }
       if (this.decorBox) {
-        const tray = Model.trayItems(this.shop.items, profile.owned, profile.placed);
+        const tray = Model.trayItems(this.shop.items, profile.owned, Model.roomPlaced(profile));
         const fragment = doc.createDocumentFragment();
         for (const item of tray) {
           const chip = doc.createElement('div');
@@ -19207,8 +19582,9 @@ button,input,textarea,select{color:inherit}
     onHeroFight(heroId) {
       const profile = this.profile();
       if (!this.heroCards.has(heroId) || !profile) return;
-      if (profile.heroId !== heroId) {
-        this.store.update(Object.assign({}, profile, { heroId: heroId }));
+      this.emit('heroChosen', { heroId: heroId });
+      if (profile.heroId !== heroId || Model.roomHero(profile) !== heroId) {
+        this.store.update(Object.assign({}, profile, { heroId: heroId, roomHeroId: heroId }));
         this.note('Идёт в бой.');
       } else {
         this.note('Уже в бою.');
@@ -19267,6 +19643,14 @@ button,input,textarea,select{color:inherit}
     openPicker() {
       if (!this.dialogOptions) return;
       const profile = this.profile();
+      const dreamItem = profile && profile.dream ? this.shop.byId(profile.dream) : null;
+      const dreamInfo = Model.dreamInfo(profile, dreamItem);
+      if (dreamItem && dreamInfo.enough) {
+        this.play('tap');
+        this.note('');
+        this.emit('openShop', { itemId: dreamItem.id });
+        return;
+      }
       const doc = this.doc;
       const candidates = Model.dreamCandidates(this.shop.items, profile.owned, profile.heroId);
       const fragment = doc.createDocumentFragment();
@@ -19304,7 +19688,9 @@ button,input,textarea,select{color:inherit}
     // --- «В бой!» ---
 
     onFight() {
-      const boss = this.bosses.recommended(this.profile().trophies);
+      const profile = this.profile();
+      if (profile) this.emit('heroChosen', { heroId: profile.heroId });
+      const boss = this.bosses.recommended(profile.trophies);
       if (this.fight) { this.fight(boss); return; }
       this.emit('fightRequested', { boss: boss });
     }
@@ -19472,6 +19858,7 @@ button,input,textarea,select{color:inherit}
       this.audio = opts.audio || null;
       this.doc = opts.doc || root.document || null;
       this.icon = typeof opts.icon === 'function' ? opts.icon : Model.icon;
+      this.confirm = typeof opts.confirm === 'function' ? opts.confirm : null;
       this.shop = opts.shop || dependency('Shop', '../../shop.js');
       this.heroes = Array.isArray(opts.heroes) && opts.heroes.length
         ? opts.heroes
@@ -19529,8 +19916,7 @@ button,input,textarea,select{color:inherit}
     // Пока героя не выбрали руками, показываем того, кто идёт в бой.
     heroId() {
       const profile = this.profile();
-      const fallback = profile && Number(profile.heroId) >= 1 && Number(profile.heroId) <= Model.HERO_COUNT ? Number(profile.heroId) : 1;
-      return this.picked || fallback;
+      return this.picked || Model.roomHero(profile);
     }
 
     hero(heroId) {
@@ -19693,8 +20079,8 @@ button,input,textarea,select{color:inherit}
         button.className = 'victory-pick' + (state.available ? ' is-available' : ' is-locked') + (state.selected ? ' is-selected' : '');
         button.dataset.victoryId = item.id;
         button.setAttribute('aria-pressed', state.selected ? 'true' : 'false');
-        button.setAttribute('aria-label', item.name + (state.selected ? ', выбран' : state.native ? ', свой эффект' : state.owned ? ', куплен' : ', купить в Полезном за ' + item.price + ' монеток'));
-        const tag = state.selected ? 'Выбран' : state.native ? 'Свой' : state.owned ? 'Куплено' : 'В Полезном';
+        button.setAttribute('aria-label', item.name + (state.selected ? ', выбран' : state.native ? ', свой эффект' : state.owned ? ', куплен' : ', купить за ' + item.price + ' монеток'));
+        const tag = state.selected ? 'Выбран' : state.native ? 'Свой' : state.owned ? 'Куплено' : 'Купить · ' + item.price;
         button.innerHTML = '<span class="victory-art">' + Model.artHtml(item, this.icon) + '</span>' +
           '<span class="swatch-name">' + Model.escapeHtml(item.name) + '</span>' +
           '<span class="victory-tag">' + Model.escapeHtml(tag) + '</span>';
@@ -19713,8 +20099,20 @@ button,input,textarea,select{color:inherit}
       const heroId = this.heroId();
       const state = Model.victoryState(profile, heroId, item);
       if (!state.available) {
-        this.note('Купи эффект в «Полезном».');
-        this.play('blocked');
+        const buy = () => {
+          const bought = this.store.buy(item);
+          if (!bought.ok) {
+            this.note(bought.reason);
+            this.play('blocked');
+            return;
+          }
+          const used = Model.useVictory(this.profile(), heroId, item);
+          if (used.ok && used.changed) this.store.update(used.profile);
+          this.note('Эффект выбран.');
+          this.render();
+        };
+        if (this.confirm) this.confirm(Model.confirmText(item), 'Он останется навсегда.', buy, 'Отмена');
+        else buy();
         return;
       }
       const result = Model.useVictory(profile, heroId, item);
@@ -19776,6 +20174,11 @@ button,input,textarea,select{color:inherit}
       this.picked = heroId;
       this.tryItem = null;
       this.tryColor = null;
+      const profile = this.profile();
+      if (profile && Model.roomHero(profile) !== heroId) {
+        const moved = Model.changeRoom(profile, heroId);
+        if (moved.ok) this.store.update(moved.profile);
+      }
       this.note('');
       this.render();
     }
@@ -19991,6 +20394,17 @@ button,input,textarea,select{color:inherit}
       if (!this.grid) return;
       const doc = this.doc;
       const fragment = doc.createDocumentFragment();
+      const itemState = item => {
+        const state = Model.shopCard(profile, item);
+        const setting = Model.settingState(profile, item);
+        if (setting) {
+          state.selected = setting.selected;
+          if (state.owned) state.tag = setting.selected
+            ? (item.cat === 'theme' ? 'Выбрано' : 'Включено')
+            : (item.cat === 'theme' ? 'Доступно' : 'Выключено');
+        }
+        return state;
+      };
       const victoryCard = item => {
         const state = profile ? Model.victoryState(profile, profile.heroId, item) : Model.shopCard(profile, item);
         return this.card(item, state);
@@ -20000,7 +20414,7 @@ button,input,textarea,select{color:inherit}
         // «Полезное»: советы отдельно, боевые эффекты — в подразделе «Finish Him».
         for (const item of list) {
           if (item.kind === 'victory') continue;
-          fragment.append(this.card(item, Model.shopCard(profile, item)));
+          fragment.append(this.card(item, itemState(item)));
         }
         const battles = list.filter(item => item.kind === 'victory');
         if (battles.length) {
@@ -20022,7 +20436,7 @@ button,input,textarea,select{color:inherit}
           // Цвета продаются на конкретного героя — в витрине только набор текущего героя,
           // иначе пять рядов одинаковых «Алых».
           if (item.cat === 'color' && profile && Number(item.heroId) !== Number(profile.heroId)) continue;
-          fragment.append(this.card(item, Model.shopCard(profile, item)));
+          fragment.append(this.card(item, itemState(item)));
         }
       }
       this.grid.replaceChildren(fragment);
@@ -20033,7 +20447,7 @@ button,input,textarea,select{color:inherit}
       const victory = item.kind === 'victory';
       const available = victory ? (state.native || state.owned) : state.owned;
       const card = doc.createElement('div');
-      card.className = 'item tile' + (available ? ' is-owned' : '') + (available && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '') + (victory && state.selected ? ' is-selected' : '');
+      card.className = 'item tile' + (available ? ' is-owned' : '') + (available && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '') + (state.selected ? ' is-selected' : '');
       card.dataset.itemId = item.id;
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
@@ -20089,7 +20503,21 @@ button,input,textarea,select{color:inherit}
         this.tapVictory(item);
         return;
       }
-      const state = Model.shopCard(this.profile(), item);
+      const profile = this.profile();
+      const setting = Model.settingState(profile, item);
+      if (setting && setting.owned) {
+        const switched = Model.toggleSetting(profile, item);
+        if (!switched.ok) { this.note(switched.reason); return; }
+        if (switched.changed) {
+          this.store.update(switched.profile);
+          this.note(item.cat === 'theme'
+            ? (switched.active ? 'Тема выбрана.' : 'Обычная тема.')
+            : (switched.active ? 'Эффект включён.' : 'Эффект выключен.'));
+        } else this.note('Уже выбрано.');
+        this.render();
+        return;
+      }
+      const state = Model.shopCard(profile, item);
       if (state.soon) {
         this.note('Появится позже.');
         return;
@@ -21919,7 +22347,7 @@ button,input,textarea,select{color:inherit}
     freeSpots() {
       const profile = this.profile();
       if (!profile) return [];
-      const map = this.rules().spotMap(profile.placed);
+      const map = this.rules().spotMap(this.rules().roomPlaced(profile));
       const out = [];
       for (let index = 0; index < map.length; index++) if (!map[index]) out.push(index);
       return out;
@@ -21961,13 +22389,18 @@ button,input,textarea,select{color:inherit}
         if (events && typeof events.on === 'function') this.unsubscribers.push(events.on(name, handler));
       };
       on('heroReaction', () => { if (this.step === 0) this.setStep(1); });
+      on('heroChosen', () => { if (this.step === 0) this.setStep(1); });
       on('purchase', info => {
         if (this.buying) return;
         if (this.step === 1 && info && info.itemId === FLAG_ID) this.setStep(2);
       });
       on('profileChanged', () => this.onProfile());
       on('dreamChanged', () => this.onProfile());
-      on('gameStart', () => { this.arenaDone = true; this.clearArenaTimer(); });
+      on('gameStart', () => {
+        this.arenaDone = true;
+        this.clearArenaTimer();
+        if (this.step === 0) this.setStep(1);
+      });
       on('gameResult', result => this.onGameResult(result));
       on('screenChanged', info => this.onScreen(info));
 
@@ -22011,6 +22444,29 @@ button,input,textarea,select{color:inherit}
       this.save();
       if (this.events && typeof this.events.emit === 'function') this.events.emit('tutorialStep', { step: target });
       this.enter();
+    }
+
+    reset() {
+      this.clearTimers();
+      this.unsubscribe();
+      this.clearHighlights();
+      this.removePanel();
+      this.glowHeroes(false);
+      this.step = 0;
+      this.done = false;
+      this.started = false;
+      this.active = false;
+      this.text = '';
+      this.outcome = '';
+      this.buying = false;
+      this.saving = false;
+      this.arenaDone = false;
+      this.drag = null;
+      return this;
+    }
+
+    restart() {
+      return this.reset().start();
     }
 
     finish() {
@@ -22159,7 +22615,7 @@ button,input,textarea,select{color:inherit}
       const count = this.rules().SPOT_COUNT;
       if (!Number.isInteger(target) || target < 0 || target >= count) return false;
       const profile = this.profile();
-      if (!profile || this.rules().itemAtSpot(profile.placed, target) !== null) return false;
+      if (!profile || this.rules().itemAtSpot(this.rules().roomPlaced(profile), target) !== null) return false;
       if (!this.buyFlag()) return false;
       if (!this.placeItem(target)) return false;
       this.setStep(2);
@@ -23979,6 +24435,23 @@ button,input,textarea,select{color:inherit}
       .filter(Boolean).slice(1);
   }
 
+  // Все ветки для просмотра: основная (наибольший вес) первой, затем остальные по порядку книги.
+  function variants(line) {
+    const branches = isPlain(line) && Array.isArray(line.branches) ? line.branches.filter(isPlain) : [];
+    if (!branches.length) return [];
+    let bestIndex = 0;
+    let bestWeight = -Infinity;
+    branches.forEach((branch, index) => {
+      const weight = Number(branch.weight) || 0;
+      if (weight > bestWeight) { bestWeight = weight; bestIndex = index; }
+    });
+    const ordered = [branches[bestIndex]].concat(branches.filter((branch, index) => index !== bestIndex));
+    return ordered.map(branch => ({
+      name: typeof branch.name === 'string' ? branch.name : '',
+      moves: Array.isArray(branch.moves) ? branch.moves.filter(san => typeof san === 'string' && san).slice(0, MAX_PLIES) : []
+    })).filter(branch => branch.moves.length);
+  }
+
   // Чей дебют: имя записывают в журнал по стороне (openingWhite / openingBlack).
   function ownOpening(record, color) {
     if (!isPlain(record)) return null;
@@ -24028,6 +24501,7 @@ button,input,textarea,select{color:inherit}
         san: main.moves,
         branchName: main.name,
         branches: branchNames(line),
+        variants: variants(line),
         idea: idea,
         sides: sides,
         heroId: pair,
@@ -24059,7 +24533,8 @@ button,input,textarea,select{color:inherit}
       this.onBack = typeof opts.back === 'function' ? opts.back : null;
       this.active = false;
       this.fold = 0;        // id развернутой карточки
-      this.ply = 0;        // сколько полуходов основной линии показано
+      this.variant = 0;     // выбранная ветка раскрытой карточки: 0 — основная
+      this.ply = 0;        // сколько полуходов линии показано
       this.auto = false;
       this.timer = null;
       this.cardCache = null;
@@ -24109,6 +24584,7 @@ button,input,textarea,select{color:inherit}
     close() {
       this.hide();
       this.fold = 0;
+      this.variant = 0;
       this.ply = 0;
       return this;
     }
@@ -24147,14 +24623,24 @@ button,input,textarea,select{color:inherit}
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    lineOf(card) {
+      const list = Array.isArray(card.variants) && card.variants.length
+        ? card.variants : [{ name: card.branchName, moves: card.san }];
+      const index = Math.max(0, Math.min(list.length - 1, toInt(this.variant, 0, MAX_PLIES, 0)));
+      const line = list[index] || list[0];
+      return { index: index, count: list.length, name: line.name, moves: Array.isArray(line.moves) ? line.moves : [] };
+    }
+
     boardHtml(card) {
       const Board = board({ C: this.C });
       if (!Board) return '<p class="note">' + TEXT.lineBroken + '</p>';
       const Chess = this.C && this.C.Chess ? this.C.Chess : null;
-      const built = Board.positions(Chess, card.san);
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const line = this.lineOf(card);
+      const moves = line.moves;
+      const built = Board.positions(Chess, moves);
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
       const position = built.list[Math.min(ply, built.list.length - 1)] || built.list[0];
-      const moveText = Board.lineText(card.san, ply);
+      const moveText = Board.lineText(moves, ply);
       const last = ply > 0 && built.list[ply] ? { from: built.list[ply].from, to: built.list[ply].to } : null;
       const label = card.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
       return Board.html({
@@ -24164,19 +24650,20 @@ button,input,textarea,select{color:inherit}
 
     foldControlsHtml(card) {
       const Board = board({ C: this.C });
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const moves = this.lineOf(card).moves;
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
       return '<div class="atlas-fold-controls">' +
         '<div class="atlas-fold-nav board-dock" role="group" aria-label="Управление линией">' +
         '<button class="btn round tiny" type="button" data-act="first" aria-label="В начало"' + (ply === 0 ? ' disabled' : '') + '>|‹</button>' +
         '<button class="btn round tiny" type="button" data-act="prev" aria-label="' + TEXT.prev + '"' +
         (ply === 0 ? ' disabled' : '') + '><span aria-hidden="true">‹</span></button>' +
         '<button class="btn round tiny" type="button" data-act="next" aria-label="' + TEXT.next + '"' +
-        (ply >= card.san.length ? ' disabled' : '') + '><span aria-hidden="true">›</span></button>' +
-        '<button class="btn round tiny" type="button" data-act="last" aria-label="В конец"' + (ply >= card.san.length ? ' disabled' : '') + '>›|</button>' +
+        (ply >= moves.length ? ' disabled' : '') + '><span aria-hidden="true">›</span></button>' +
+        '<button class="btn round tiny" type="button" data-act="last" aria-label="В конец"' + (ply >= moves.length ? ' disabled' : '') + '>›|</button>' +
         '<button class="btn tiny' + (this.auto ? ' sun' : '') + '" type="button" data-act="auto" aria-pressed="' +
         (this.auto ? 'true' : 'false') + '">' + (this.auto ? TEXT.autoStop : TEXT.auto) + '</button>' +
         '</div>' +
-        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + card.san.map((san, index) => {
+        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + moves.map((san, index) => {
           const plain = Board && typeof Board.plainMove === 'function' ? Board.plainMove(san) : '';
           return '<button class="btn tiny" type="button" data-act="ply" data-ply="' + (index + 1) + '" aria-pressed="' +
             (ply === index + 1) + '"' + (plain ? ' title="' + this.escape(plain) + '" aria-label="' + this.escape((Board ? Board.moveLabel(san, index) : san) + ' — ' + plain) + '"' : '') +
@@ -24187,13 +24674,20 @@ button,input,textarea,select{color:inherit}
 
     foldDetailsHtml(card) {
       const Board = board({ C: this.C });
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
-      const line = Board ? Board.lineText(card.san, ply) : '';
-      const extra = card.branches.slice(0, 2).map(name => '<li>' + this.escape(name) + '</li>').join('');
+      const active = this.lineOf(card);
+      const moves = active.moves;
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const line = Board ? Board.lineText(moves, ply) : '';
+      const variants = Array.isArray(card.variants) ? card.variants : [];
+      const branches = variants.length > 1
+        ? '<div class="atlas-branches" role="group" aria-label="Ветки дебюта"><b>' + TEXT.fold + '</b>' +
+          variants.map((variant, index) => '<button class="btn tiny" type="button" data-act="variant" data-variant="' + index +
+            '" aria-pressed="' + (this.variant === index) + '" aria-label="' + this.escape('Ветка: ' + variant.name) + '">' +
+            this.escape(index === 0 ? 'Основная' : variant.name) + '</button>').join('') + '</div>' : '';
       return '<div class="atlas-fold-cap"><span class="atlas-line">' + (line ? this.escape(line) : '—') + '</span>' +
-        '<span class="pill atlas-plies">' + ply + '/' + card.san.length + '</span></div>' +
-        (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(card.san[ply - 1])
-          ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(card.san[ply - 1])) + '</p>' : '') +
+        '<span class="pill atlas-plies">' + ply + '/' + moves.length + '</span></div>' +
+        (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(moves[ply - 1])
+          ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(moves[ply - 1])) + '</p>' : '') +
         '<p class="atlas-idea" role="note" aria-label="' + this.escape(TEXT.idea + ': ' + card.idea.full) + '">' +
         '<b>' + TEXT.idea + '</b>' + this.escape(card.idea.short) + '</p>' +
         (card.sides && card.sides.pro ? '<p class="atlas-pro" role="note" aria-label="' + this.escape(TEXT.sidesPro + ': ' + card.sides.pro) + '">' +
@@ -24201,8 +24695,7 @@ button,input,textarea,select{color:inherit}
         (card.sides && card.sides.con ? '<p class="atlas-con" role="note" aria-label="' + this.escape(TEXT.sidesCon + ': ' + card.sides.con) + '">' +
           '<b>' + TEXT.sidesCon + '</b>' + this.escape(card.sides.con) + '</p>' : '') +
         '<p class="atlas-caprice" role="note" aria-label="' + this.escape(TEXT.caprice + ': ' + card.caprice.full) + '">' +
-        '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' +
-        (extra ? '<ul class="atlas-branches"><b>' + TEXT.fold + '</b>' + extra + '</ul>' : '');
+        '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' + branches;
     }
 
     foldHtml(card) {
@@ -24272,6 +24765,7 @@ button,input,textarea,select{color:inherit}
       this.el.cards.innerHTML = markup;
       if (focus) {
         const selector = focus.act === 'ply' ? '[data-act="ply"][data-ply="' + Number(focus.ply) + '"]' :
+          focus.act === 'variant' ? '[data-act="variant"][data-variant="' + Number(focus.variant) + '"]' :
           focus.act ? '[data-act="' + focus.act + '"]' : '[data-atlas-fold="' + Number(focus.atlasFold) + '"]';
         const button = this.el.cards.querySelector(selector);
         if (button && !button.disabled) button.focus({ preventScroll: true });
@@ -24285,9 +24779,22 @@ button,input,textarea,select{color:inherit}
       const card = this.fold ? this.byId(this.fold) : null;
       if (!card) return this.ply;
       this.stopAuto();
-      this.ply = toInt(value, 0, card.san.length, this.ply);
+      this.ply = toInt(value, 0, this.lineOf(card).moves.length, this.ply);
       if (this.active) this.render();
       return this.ply;
+    }
+
+    setVariant(value) {
+      const card = this.fold ? this.byId(this.fold) : null;
+      if (!card) return this.variant;
+      const count = this.lineOf(card).count;
+      const next = Math.max(0, Math.min(count - 1, toInt(value, 0, count - 1, 0)));
+      if (next === this.variant) return this.variant;
+      this.stopAuto();
+      this.variant = next;
+      this.ply = 0;
+      if (this.active) this.render();
+      return this.variant;
     }
 
     step(delta) {
@@ -24305,7 +24812,7 @@ button,input,textarea,select{color:inherit}
     tick() {
       const card = this.fold ? this.byId(this.fold) : null;
       if (!card || !this.auto) { this.stopAuto(); return; }
-      if (this.ply >= card.san.length) { this.stopAuto(); if (this.active) this.render(); return; }
+      if (this.ply >= this.lineOf(card).moves.length) { this.stopAuto(); if (this.active) this.render(); return; }
       this.ply += 1;
       if (this.active) this.render();
       this.timer = this.timers.setTimeout(() => this.tick(), AUTO_MS);
@@ -24316,7 +24823,7 @@ button,input,textarea,select{color:inherit}
       if (!card) return false;
       if (this.auto) { this.stopAuto(); this.render(); return false; }
       this.auto = true;
-      if (this.ply >= card.san.length) this.ply = 0;
+      if (this.ply >= this.lineOf(card).moves.length) this.ply = 0;
       this.render();
       this.timer = this.timers.setTimeout(() => this.tick(), AUTO_MS);
       return true;
@@ -24326,6 +24833,7 @@ button,input,textarea,select{color:inherit}
       const card = this.byId(id);
       if (!card) return null;
       this.fold = card.id;
+      this.variant = 0;
       this.ply = 0;
       this.stopAuto();
       if (this.active) this.render();
@@ -24343,6 +24851,7 @@ button,input,textarea,select{color:inherit}
       if (!card) return this.fold;
       this.stopAuto();
       this.fold = this.fold === card.id ? 0 : card.id;
+      this.variant = 0;
       this.ply = 0;
       if (this.active) this.render();
       if (this.fold && this.el.cards) this.el.cards.scrollIntoView?.({ block: 'start' });
@@ -24362,11 +24871,12 @@ button,input,textarea,select{color:inherit}
       if (data.atlasOpen) { this.openCard(data.atlasOpen); return; }
       if (data.atlasFold) { this.toggleFold(data.atlasFold); return; }
       if (data.act === 'first') this.setPly(0);
-      else if (data.act === 'last') { const card = this.byId(this.fold); if (card) this.setPly(card.san.length); }
+      else if (data.act === 'last') { const card = this.byId(this.fold); if (card) this.setPly(this.lineOf(card).moves.length); }
       else if (data.act === 'ply') this.setPly(data.ply);
       else if (data.act === 'prev') this.step(-1);
       else if (data.act === 'next') this.step(1);
       else if (data.act === 'auto') this.toggleAuto();
+      else if (data.act === 'variant') this.setVariant(data.variant);
     }
   }
 
@@ -24374,7 +24884,7 @@ button,input,textarea,select{color:inherit}
   root.ChessKombat.Atlas = Atlas;
   root.ChessKombat.AtlasData = {
     TEXT: TEXT, IDEA: IDEA, SIDES: SIDES, CAPRICE: CAPRICE, AUTO_MS: AUTO_MS,
-    cards: cards, statOf: statOf, mainBranch: mainBranch, heroName: heroName, ownOpening: ownOpening
+    cards: cards, statOf: statOf, mainBranch: mainBranch, variants: variants, heroName: heroName, ownOpening: ownOpening
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = Atlas;
@@ -24772,7 +25282,7 @@ button,input,textarea,select{color:inherit}
     // Навесить удержание на любую кнопку-замок (на Базе, в настройках, на экране).
     bind(element) {
       if (!element || typeof element.addEventListener !== 'function') return false;
-      element.addEventListener('pointerdown', event => this.startHold(event));
+      element.addEventListener('pointerdown', event => this.startHold(event, element));
       element.addEventListener('pointermove', event => this.moveHold(event));
       element.addEventListener('pointerup', () => this.endHold());
       element.addEventListener('pointercancel', () => this.cancelHold());
@@ -24784,29 +25294,37 @@ button,input,textarea,select{color:inherit}
       // Клавиатура и читалка: удержание Enter/Space работает как касание.
       element.addEventListener('keydown', event => {
         if (event && (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') && !event.repeat) {
-          this.startHold({ clientX: 0, clientY: 0 });
+          this.startHold({ clientX: 0, clientY: 0 }, element);
         }
       });
       element.addEventListener('keyup', event => {
         if (event && (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar')) this.endHold();
       });
+      element.addEventListener('click', () => { if (this.unlocked) this.open(); });
+      return true;
+    }
+
+    open() {
+      if (!this.unlocked) return false;
+      this.requestScreen('lock');
       return true;
     }
 
     // --- удержание ---
 
-    startHold(event) {
+    startHold(event, element) {
       if (this.unlocked || this.hold) return false;
       const point = isPlain(event) ? event : {};
+      const source = element || this.el.button;
       this.hold = {
         at: this.now(), x: Number(point.clientX) || 0, y: Number(point.clientY) || 0,
-        timer: null, ticker: null
+        timer: null, ticker: null, element: source || null
       };
       this.hold.timer = this.timers.setTimeout(() => this.finishHold(), HOLD_MS);
       this.hold.ticker = this.timers.setInterval(() => this.paintProgress(), TICK_MS);
       this.paintProgress();
       this.setMessage(TEXT.hold);
-      if (this.el.button && this.el.button.classList) this.el.button.classList.add('is-holding');
+      if (source && source.classList) source.classList.add('is-holding');
       return true;
     }
 
@@ -24853,8 +25371,9 @@ button,input,textarea,select{color:inherit}
       if (hold.ticker !== null && hold.ticker !== undefined && typeof this.timers.clearInterval === 'function') {
         this.timers.clearInterval(hold.ticker);
       }
+      const element = hold.element || this.el.button;
       this.hold = null;
-      if (this.el.button && this.el.button.classList) this.el.button.classList.remove('is-holding');
+      if (element && element.classList) element.classList.remove('is-holding');
     }
 
     // --- состояние ---
@@ -24936,8 +25455,8 @@ button,input,textarea,select{color:inherit}
       if (state && 'textContent' in state) state.textContent = this.unlocked ? TEXT.open : TEXT.closed;
       if (state && state.setAttribute) state.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.closed);
       if (this.el.button && this.el.button.setAttribute) {
-        this.el.button.setAttribute('aria-disabled', this.unlocked ? 'true' : 'false');
-        this.el.button.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.hold);
+        this.el.button.setAttribute('aria-disabled', 'false');
+        this.el.button.setAttribute('aria-label', this.unlocked ? 'Взрослый слой открыт: открыть' : TEXT.hold);
       }
     }
 
@@ -24961,8 +25480,14 @@ button,input,textarea,select{color:inherit}
     }
 
     requestScreen(name) {
-      const wanted = String(name || '');
+      let wanted = String(name || '');
       if (!wanted) return false;
+      if (typeof this.opts.redirect === 'function') {
+        try {
+          const redirected = this.opts.redirect(wanted);
+          if (typeof redirected === 'string' && redirected) wanted = redirected;
+        } catch (error) { /* оставляем исходный экран */ }
+      }
       if (this.needs(wanted) && !this.isUnlocked()) {
         this.setMessage(TEXT.hint);
         return false;
@@ -25032,7 +25557,7 @@ button,input,textarea,select{color:inherit}
   // Шапки таблиц — короткие, как колонки ТЗ §5.4.
   const OPEN_HEADERS = ['Дебют', 'Мной', 'Верно', 'Побед', 'Ничьих', 'Пораж.', 'Соперник'];
   const GAME_HEADERS = ['Дата', 'Герой', 'Босс', 'Ярус', 'Цвет', 'Дебют бел.', 'Дебют чёр.',
-    'Итог', 'Звёзды', 'Монеты', 'Советы', 'Возвраты', 'Новые имена'];
+    'Итог', 'Звёзды', 'Монеты', 'Советы', 'Возвраты', 'Новые имена', 'Разбор'];
 
   function isPlain(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -25102,6 +25627,11 @@ button,input,textarea,select{color:inherit}
     return (Array.isArray(value) ? value : []).filter(name => typeof name === 'string' && name);
   }
 
+  function sanCount(value) {
+    if (Array.isArray(value)) return value.filter(san => typeof san === 'string' && san).length;
+    return String(value === undefined || value === null ? '' : value).trim().split(/\s+/).filter(Boolean).length;
+  }
+
   // Строка таблицы партий: все поля B-1 + бейдж «с возвратом».
   function gameRows(profile, options) {
     const opts = options || {};
@@ -25138,7 +25668,8 @@ button,input,textarea,select{color:inherit}
         returned: undos > 0,
         confused: !!record.confusedBoss,
         firstWin: !!record.firstWin,
-        firstDraw: !!record.firstDraw
+        firstDraw: !!record.firstDraw,
+        canAnalyze: sanCount(record.san) >= 4
       };
     });
   }
@@ -25361,6 +25892,10 @@ button,input,textarea,select{color:inherit}
         '<td>' + row.stars + '</td><td>' + row.coins + '</td><td>' + row.advices + '</td><td>' + row.undos + '</td>' +
         '<td>' + (row.newNames.length ? this.escape(String(row.newNames.length)) : TEXT.noName) +
         (row.returned ? '<span class="journal-badge">' + TEXT.undoBadge + '</span>' : '') + '</td>' +
+        '<td>' + (row.canAnalyze
+          ? '<button class="btn tiny journal-analyze" type="button" data-analyze-game="' + this.escape(row.id) +
+            '" aria-label="Разобрать партию ' + this.escape(row.date) + '">Разобрать</button>'
+          : TEXT.noName) + '</td>' +
         '</tr>';
     }
 
@@ -25466,6 +26001,11 @@ button,input,textarea,select{color:inherit}
       const target = event && event.target;
       const node = target && typeof target.closest === 'function' ? target.closest('[data-game]') : null;
       if (!node || !node.dataset) return;
+      const action = target && typeof target.closest === 'function' ? target.closest('[data-analyze-game]') : null;
+      if (action && action.dataset && action.dataset.analyzeGame) {
+        if (this.events) this.events.emit('journalAnalyze', { id: action.dataset.analyzeGame });
+        return;
+      }
       const id = node.dataset.game;
       if (!id) return;
       // Промотку открывает приложение: здесь только событие (B-2).
@@ -27178,7 +27718,7 @@ button,input,textarea,select{color:inherit}
         head: find('analysis-head'), title: find('analysis-title'), count: find('analysis-count'),
         back: find('analysis-back'), status: find('analysis-status'), skip: find('analysis-skip'),
         retry: find('analysis-retry'), kid: find('analysis-kid'), secret: find('analysis-secret'),
-        denied: find('analysis-denied'), adult: find('analysis-adult'), bar: find('analysis-bar'),
+        denied: find('analysis-denied'), unlock: find('analysis-unlock'), adult: find('analysis-adult'), bar: find('analysis-bar'),
         worst: find('analysis-worst'), accuracy: find('analysis-accuracy'),
         pgn: find('analysis-pgn'), open: find('analysis-open'), stage: find('analysis-stage')
       };
@@ -27775,6 +28315,10 @@ button,input,textarea,select{color:inherit}
         this.el.denied.hidden = allowed;
         if (!allowed && 'textContent' in this.el.denied) this.el.denied.textContent = TEXT.locked;
       }
+      if (this.el.unlock) {
+        this.el.unlock.hidden = allowed;
+        if (this.lock && typeof this.lock.isUnlocked === 'function' && typeof this.lock.paintState === 'function' && !allowed) this.lock.paintState();
+      }
       if (this.el.adult) this.el.adult.hidden = !allowed;
       if (this.el.bar) this.el.bar.innerHTML = shown ? this.barHtml(segments) : '';
       if (this.el.worst) this.el.worst.innerHTML = shown ? this.worstHtml(rows) : '';
@@ -27923,7 +28467,7 @@ button,input,textarea,select{color:inherit}
   const base = new C.Base({ store, events, audio, icon, fight: openFight });
   // Доска славы (2I): призы переставляются, раскладка — в profile.hall через store.update.
   const hall = new C.Hall({ store, events, audio, icon });
-  const wardrobe = new C.Wardrobe({ store, events, audio, icon, heroes: HEROES });
+  const wardrobe = new C.Wardrobe({ store, events, audio, icon, heroes: HEROES, confirm });
   const shopScreen = new C.ShopScreen({ store, events, audio, icon, base, confirm });
 
   // Тренировочный загон (работа 4E, docs/briefs/4e.md §4): экран задач на своей шине доски.
@@ -27941,7 +28485,10 @@ button,input,textarea,select{color:inherit}
 
   // Работа 4F-1 (docs/briefs/4f.md ч. 4F-1 п. 2–6): коллекции, взрослый слой за замком, промотка.
   // Состояние замка — только память страницы: после перезагрузки он снова закрыт.
-  const lock = new C.Lock({ store, events, screens, icon, back: () => screens.back() });
+  const lock = new C.Lock({
+    store, events, screens, icon, back: () => screens.back(),
+    redirect: name => name === 'replay' && !(replay && replay.record) ? 'journal' : name
+  });
   const atlas = new C.Atlas({ store, events, icon, heroes: HEROES, back: () => screens.back() });
   const album = new C.Album({ store, events, icon, back: () => screens.back() });
   const journal = new C.Journal({ store, events, icon, lock, heroes: HEROES, back: () => screens.back() });
@@ -28423,8 +28970,9 @@ button,input,textarea,select{color:inherit}
 
   function applyResultTexts(result) {
     const texts = resultTexts(result);
-    $('result-title').textContent = texts.title;
-    $('result-reason').textContent = texts.reason;
+    const allWon = result && result.summary && result.summary.result === 'win' && allBossesWon(loadProfile());
+    $('result-title').textContent = allWon ? 'Ты чемпион!' : texts.title;
+    $('result-reason').textContent = allWon ? 'Все боссы побеждены!' : texts.reason;
     const friend = $('result-friend');
     if (!friend) return;
     const isLoss = result.summary.result === 'loss';
@@ -28589,9 +29137,46 @@ button,input,textarea,select{color:inherit}
     }
   }
 
+  function allBossesWon(profile) {
+    return !!profile && Array.isArray(profile.trophies) && profile.trophies.length >= C.Bosses.slots.length;
+  }
+
+  function mapNextGoal(profile) {
+    const totalNames = C.Names && Number(C.Names.count) > 0 ? Number(C.Names.count) : 359;
+    const saved = p => (p && p.names && typeof p.names === 'object' ? p.names : {});
+    const names = saved(profile);
+    const ownedNames = Object.keys(names).filter(name => names[name]).length;
+    if (ownedNames < totalNames) {
+      return { text: 'Открыть все названия: ' + ownedNames + ' из ' + totalNames + '.', action: 'album', button: 'Альбом' };
+    }
+    const totalPuzzles = C.ZoneModel && Number(C.ZoneModel.PUZZLE_TOTAL) > 0 ? Number(C.ZoneModel.PUZZLE_TOTAL) : 90;
+    const solved = C.ZoneModel && typeof C.ZoneModel.progress === 'function' ? C.ZoneModel.progress(profile).solved : 0;
+    if (solved < totalPuzzles) {
+      return { text: 'Решить все задачи: ' + solved + ' из ' + totalPuzzles + '.', action: 'zone', button: 'Загон' };
+    }
+    return { text: 'Все цели пройдены! Можно переиграть любой бой.', action: '', button: '' };
+  }
+
   function renderMap(p) {
     const won = new Set(p.trophies);
     const next = C.Bosses.recommended(p.trophies);
+    const allWon = allBossesWon(p);
+    const finale = $('map-finale');
+    if (finale) {
+      finale.hidden = !allWon;
+      if (allWon) {
+        const stars = Object.keys(p.stars || {}).reduce((sum, id) => sum + Math.max(0, Math.min(3, Number(p.stars[id]) || 0)), 0);
+        const goal = mapNextGoal(p);
+        $('map-finale-text').textContent = 'Звёзды: ' + stars + ' из 150. ' + goal.text;
+        const go = $('map-finale-go');
+        go.hidden = !goal.action;
+        go.textContent = goal.button;
+        if (goal.action) go.dataset.go = goal.action; else delete go.dataset.go;
+      }
+    }
+    $('map-hint').textContent = allWon
+      ? 'Все боссы побеждены! Можно переиграть любого или выбрать новую цель.'
+      : 'Ярусы идут от простого к сложному. Прыгающий слот с красной точкой — следующий бой, который советует Молотуша.';
     const fragment = doc.createDocumentFragment();
     for (let tier = 1; tier <= 5; tier++) {
       const row = doc.createElement('div');
@@ -29300,7 +29885,14 @@ button,input,textarea,select{color:inherit}
     screens.show('faceoff');
   }
 
-  $('nav-back').addEventListener('click', () => { screens.back(); });
+  $('nav-back').addEventListener('click', () => {
+    if (screens.current === 'result') {
+      session.leaveResult();
+      screens.reset('map');
+      return;
+    }
+    screens.back();
+  });
   $('nav-settings').addEventListener('click', () => { screens.show('settings'); });
   // Работа 2H: на карту можно попасть с Базы отдельной кнопкой; «В бой!» по-прежнему ведёт на схватку.
   $('btn-map').addEventListener('click', () => { screens.show('map'); });
@@ -29321,6 +29913,10 @@ button,input,textarea,select{color:inherit}
       screens.show(target);
     });
   }
+  if ($('map-finale-go')) $('map-finale-go').addEventListener('click', () => {
+    const target = $('map-finale-go').dataset.go;
+    if (target) screens.show(target);
+  });
 
   $('map-rows').addEventListener('click', event => {    const button = event.target.closest ? event.target.closest('[data-slot-id]') : null;
     if (!button) return;
@@ -29351,9 +29947,13 @@ button,input,textarea,select{color:inherit}
 
   $('game-back').addEventListener('click', () => {
     const state = game.state;
+    const leave = () => {
+      if (state && state.phase === 'playing') game.abandon();
+      screens.back();
+    };
     if (state && state.phase === 'playing' && state.san.length) {
-      confirm('Выйти из боя?', 'Бой будет брошен.', () => { screens.back(); });
-    } else screens.back();
+      confirm('Выйти из боя?', 'Бой будет брошен.', leave, 'Остаться');
+    } else leave();
   });
 
   $('restart').addEventListener('click', () => {
@@ -29444,9 +30044,34 @@ button,input,textarea,select{color:inherit}
 
   // Работа 4F-1 (п. 6): замок на кнопке настроек, после разблокировки — экран взрослого слоя;
   // ссылки замка и клик по строке журнала открывают экраны через приложение.
+  function syncLockUi() {
+    const button = $('settings-lock');
+    if (!button) return;
+    const open = lock.isUnlocked();
+    button.setAttribute('aria-label', open ? 'Взрослый слой открыт: открыть' : 'Взрослый слой: держать 1,5 секунды');
+    const label = button.querySelector('.label');
+    if (label) label.textContent = open ? 'Открыть' : 'Держи 1,5 с';
+  }
   lock.bind($('settings-lock'));
-  events.on('unlocked', () => { screens.show('lock'); });
+  lock.bind($('analysis-unlock'));
+  events.on('screenChanged', info => { lock.onScreen(info); syncLockUi(); });
+  events.on('locked', syncLockUi);
+  events.on('unlocked', () => {
+    syncLockUi();
+    if (screens.current === 'settings') screens.show('lock');
+  });
   events.on('screenRequest', info => { if (info && TITLES[info.name]) screens.show(info.name); });
+  events.on('openShop', info => {
+    const item = info && C.Shop.byId(info.itemId);
+    if (item && C.Shop.TABS.some(tab => tab.id === item.tab)) shopScreen.tab = item.tab;
+    shopScreen.render();
+    screens.show('shop');
+    if (item) {
+      shopScreen.note('Вот твоя мечта!');
+      const card = doc.querySelector('#shop-grid [data-item-id="' + item.id + '"]');
+      if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'center' });
+    }
+  });
   events.on('journalReplay', payload => {
     const id = payload && payload.id ? String(payload.id) : '';
     const rows = Array.isArray(loadProfile().journal) ? loadProfile().journal : [];
@@ -29454,6 +30079,13 @@ button,input,textarea,select{color:inherit}
     if (!record) return;
     replay.open(record);
     screens.show('replay');
+  });
+  events.on('journalAnalyze', payload => {
+    const record = recordById(payload && payload.id);
+    if (!record || !analysisScreen) return;
+    analysisPersisted = false;
+    screens.show('analysis');
+    analysisScreen.open(record);
   });
 
   // Работа 4F-2: карточка разбора ведёт в промотку на свой полуход; PGN — скачивание текста партии.
@@ -29463,6 +30095,28 @@ button,input,textarea,select{color:inherit}
     if (!record) return;
     replay.open(record, Number.isInteger(info.ply) ? { ply: info.ply } : undefined);
     screens.show('replay');
+  });
+  events.on('albumOpen', info => {
+    const dialog = $('album-detail');
+    if (!dialog || !info) return;
+    const entry = C.Names && typeof C.Names.all === 'function'
+      ? C.Names.all().find(item => item && item.name === info.name) : null;
+    const moves = entry && Array.isArray(entry.moves) ? entry.moves : [];
+    const art = $('album-detail-art');
+    if (art) art.src = C.BaseModel.artSrc('boss-species-' + info.species) || '';
+    $('album-detail-eco').textContent = (entry && entry.eco) || info.eco || '';
+    $('album-detail-title').textContent = info.name;
+    const movesNode = $('album-detail-moves');
+    const plain = moves.map(san => C.ReplayBoard && typeof C.ReplayBoard.plainMove === 'function' ? C.ReplayBoard.plainMove(san) : san)
+      .filter(Boolean).join('; ');
+    movesNode.textContent = moves.length ? 'Ходы: ' + moves.join(' · ') : '';
+    if (plain && moves.length) movesNode.setAttribute('aria-label', 'Ходы: ' + moves.join(' · ') + '. ' + plain);
+    else movesNode.removeAttribute('aria-label');
+    openDialog(dialog);
+  });
+  if ($('album-detail-close')) $('album-detail-close').addEventListener('click', () => closeDialog($('album-detail')));
+  if ($('album-detail')) $('album-detail').addEventListener('click', event => {
+    if (event.target === $('album-detail')) closeDialog($('album-detail'));
   });
   events.on('atlasOpen', info => {
     if (!info) return;
@@ -29635,6 +30289,54 @@ button,input,textarea,select{color:inherit}
     });
   }
 
+  function applyProfileRuntime() {
+    clearSpeechQueue();
+    if (synth) { try { synth.cancel(); } catch (error) { /* синтезатор не мешает */ } }
+    if (dialogue) { try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* старый субтитр не мешает */ } }
+    for (const dialog of doc.querySelectorAll('dialog[open]')) closeDialog(dialog);
+    clearResultDelay();
+    if (victoryFx) victoryFx.clear();
+    stopPositionEval();
+    if (game.state && game.state.phase === 'playing') game.abandon();
+    session.leaveResult();
+    lastResult = null;
+    finishedShown = false;
+    resultRendered = false;
+    selectedSlot = null;
+    lastName = null;
+    lastDeviated = false;
+    lastSayAt = 0;
+    soundPly = 0;
+    moveSignal = false;
+    nameShownThisGame = false;
+    outOfBookSaid = false;
+    lastPhraseKey = '';
+    pendingPromotion = null;
+    promotionOwner = null;
+    lock.lock();
+    syncLockUi();
+    wardrobe.picked = null;
+    wardrobe.tryItem = null;
+    wardrobe.tryColor = null;
+    wardrobe.slot = 'head';
+    wardrobe.note('');
+    shopScreen.tab = 'hero';
+    shopScreen.note('');
+    atlas.close();
+    album.hide();
+    replay.close();
+    journal.hide();
+    zone.close();
+    tutorial.reset();
+    const profile = loadProfile();
+    audio.setEnabled(profile.settings.sound !== false);
+    audio.setVolume(profile.settings.volume === undefined ? 1 : profile.settings.volume);
+    renderProfile();
+    applyBackdrop('base');
+    screens.reset('base');
+    tutorial.start();
+  }
+
   $('settings-export').addEventListener('click', () => {
     try {
       const code = storage.export(loadProfile());
@@ -29648,19 +30350,30 @@ button,input,textarea,select{color:inherit}
   });
 
   $('settings-import').addEventListener('click', () => {
+    let imported = null;
     try {
-      saveProfile(storage.import($('settings-code').value));
-      setStatus('Сохранение загружено.');
+      imported = storage.import($('settings-code').value);
     } catch (error) {
       setStatus(error && error.message ? error.message : 'Код не подошёл.');
+      return;
     }
+    confirm('Загрузить сохранение?', 'Текущий прогресс заменится.', () => {
+      tutorial.reset();
+      saveProfile(imported);
+      applyProfileRuntime();
+      setStatus('Сохранение загружено.');
+      base.note('Сохранение загружено.');
+    }, 'Отмена');
   });
 
   $('settings-reset').addEventListener('click', () => {
     confirm('Сбросить прогресс?', 'Стереть всё.', () => {
+      tutorial.reset();
       saveProfile(C.State.defaults());
       $('settings-code').value = '';
+      applyProfileRuntime();
       setStatus('Прогресс сброшен.');
+      base.note('Прогресс сброшен.');
     }, 'Отмена');
   });
 

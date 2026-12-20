@@ -79,6 +79,17 @@
       if (!this.grid) return;
       const doc = this.doc;
       const fragment = doc.createDocumentFragment();
+      const itemState = item => {
+        const state = Model.shopCard(profile, item);
+        const setting = Model.settingState(profile, item);
+        if (setting) {
+          state.selected = setting.selected;
+          if (state.owned) state.tag = setting.selected
+            ? (item.cat === 'theme' ? 'Выбрано' : 'Включено')
+            : (item.cat === 'theme' ? 'Доступно' : 'Выключено');
+        }
+        return state;
+      };
       const victoryCard = item => {
         const state = profile ? Model.victoryState(profile, profile.heroId, item) : Model.shopCard(profile, item);
         return this.card(item, state);
@@ -88,7 +99,7 @@
         // «Полезное»: советы отдельно, боевые эффекты — в подразделе «Finish Him».
         for (const item of list) {
           if (item.kind === 'victory') continue;
-          fragment.append(this.card(item, Model.shopCard(profile, item)));
+          fragment.append(this.card(item, itemState(item)));
         }
         const battles = list.filter(item => item.kind === 'victory');
         if (battles.length) {
@@ -110,7 +121,7 @@
           // Цвета продаются на конкретного героя — в витрине только набор текущего героя,
           // иначе пять рядов одинаковых «Алых».
           if (item.cat === 'color' && profile && Number(item.heroId) !== Number(profile.heroId)) continue;
-          fragment.append(this.card(item, Model.shopCard(profile, item)));
+          fragment.append(this.card(item, itemState(item)));
         }
       }
       this.grid.replaceChildren(fragment);
@@ -121,7 +132,7 @@
       const victory = item.kind === 'victory';
       const available = victory ? (state.native || state.owned) : state.owned;
       const card = doc.createElement('div');
-      card.className = 'item tile' + (available ? ' is-owned' : '') + (available && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '') + (victory && state.selected ? ' is-selected' : '');
+      card.className = 'item tile' + (available ? ' is-owned' : '') + (available && !state.repeatable ? ' is-done' : '') + (state.soon ? ' is-soon' : '') + (state.selected ? ' is-selected' : '');
       card.dataset.itemId = item.id;
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
@@ -177,7 +188,21 @@
         this.tapVictory(item);
         return;
       }
-      const state = Model.shopCard(this.profile(), item);
+      const profile = this.profile();
+      const setting = Model.settingState(profile, item);
+      if (setting && setting.owned) {
+        const switched = Model.toggleSetting(profile, item);
+        if (!switched.ok) { this.note(switched.reason); return; }
+        if (switched.changed) {
+          this.store.update(switched.profile);
+          this.note(item.cat === 'theme'
+            ? (switched.active ? 'Тема выбрана.' : 'Обычная тема.')
+            : (switched.active ? 'Эффект включён.' : 'Эффект выключен.'));
+        } else this.note('Уже выбрано.');
+        this.render();
+        return;
+      }
+      const state = Model.shopCard(profile, item);
       if (state.soon) {
         this.note('Появится позже.');
         return;

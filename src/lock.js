@@ -96,7 +96,7 @@
     // Навесить удержание на любую кнопку-замок (на Базе, в настройках, на экране).
     bind(element) {
       if (!element || typeof element.addEventListener !== 'function') return false;
-      element.addEventListener('pointerdown', event => this.startHold(event));
+      element.addEventListener('pointerdown', event => this.startHold(event, element));
       element.addEventListener('pointermove', event => this.moveHold(event));
       element.addEventListener('pointerup', () => this.endHold());
       element.addEventListener('pointercancel', () => this.cancelHold());
@@ -108,29 +108,37 @@
       // Клавиатура и читалка: удержание Enter/Space работает как касание.
       element.addEventListener('keydown', event => {
         if (event && (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') && !event.repeat) {
-          this.startHold({ clientX: 0, clientY: 0 });
+          this.startHold({ clientX: 0, clientY: 0 }, element);
         }
       });
       element.addEventListener('keyup', event => {
         if (event && (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar')) this.endHold();
       });
+      element.addEventListener('click', () => { if (this.unlocked) this.open(); });
+      return true;
+    }
+
+    open() {
+      if (!this.unlocked) return false;
+      this.requestScreen('lock');
       return true;
     }
 
     // --- удержание ---
 
-    startHold(event) {
+    startHold(event, element) {
       if (this.unlocked || this.hold) return false;
       const point = isPlain(event) ? event : {};
+      const source = element || this.el.button;
       this.hold = {
         at: this.now(), x: Number(point.clientX) || 0, y: Number(point.clientY) || 0,
-        timer: null, ticker: null
+        timer: null, ticker: null, element: source || null
       };
       this.hold.timer = this.timers.setTimeout(() => this.finishHold(), HOLD_MS);
       this.hold.ticker = this.timers.setInterval(() => this.paintProgress(), TICK_MS);
       this.paintProgress();
       this.setMessage(TEXT.hold);
-      if (this.el.button && this.el.button.classList) this.el.button.classList.add('is-holding');
+      if (source && source.classList) source.classList.add('is-holding');
       return true;
     }
 
@@ -177,8 +185,9 @@
       if (hold.ticker !== null && hold.ticker !== undefined && typeof this.timers.clearInterval === 'function') {
         this.timers.clearInterval(hold.ticker);
       }
+      const element = hold.element || this.el.button;
       this.hold = null;
-      if (this.el.button && this.el.button.classList) this.el.button.classList.remove('is-holding');
+      if (element && element.classList) element.classList.remove('is-holding');
     }
 
     // --- состояние ---
@@ -260,8 +269,8 @@
       if (state && 'textContent' in state) state.textContent = this.unlocked ? TEXT.open : TEXT.closed;
       if (state && state.setAttribute) state.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.closed);
       if (this.el.button && this.el.button.setAttribute) {
-        this.el.button.setAttribute('aria-disabled', this.unlocked ? 'true' : 'false');
-        this.el.button.setAttribute('aria-label', this.unlocked ? TEXT.open : TEXT.hold);
+        this.el.button.setAttribute('aria-disabled', 'false');
+        this.el.button.setAttribute('aria-label', this.unlocked ? 'Взрослый слой открыт: открыть' : TEXT.hold);
       }
     }
 
@@ -285,8 +294,14 @@
     }
 
     requestScreen(name) {
-      const wanted = String(name || '');
+      let wanted = String(name || '');
       if (!wanted) return false;
+      if (typeof this.opts.redirect === 'function') {
+        try {
+          const redirected = this.opts.redirect(wanted);
+          if (typeof redirected === 'string' && redirected) wanted = redirected;
+        } catch (error) { /* оставляем исходный экран */ }
+      }
       if (this.needs(wanted) && !this.isUnlocked()) {
         this.setMessage(TEXT.hint);
         return false;

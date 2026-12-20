@@ -108,7 +108,7 @@
     freeSpots() {
       const profile = this.profile();
       if (!profile) return [];
-      const map = this.rules().spotMap(profile.placed);
+      const map = this.rules().spotMap(this.rules().roomPlaced(profile));
       const out = [];
       for (let index = 0; index < map.length; index++) if (!map[index]) out.push(index);
       return out;
@@ -150,13 +150,18 @@
         if (events && typeof events.on === 'function') this.unsubscribers.push(events.on(name, handler));
       };
       on('heroReaction', () => { if (this.step === 0) this.setStep(1); });
+      on('heroChosen', () => { if (this.step === 0) this.setStep(1); });
       on('purchase', info => {
         if (this.buying) return;
         if (this.step === 1 && info && info.itemId === FLAG_ID) this.setStep(2);
       });
       on('profileChanged', () => this.onProfile());
       on('dreamChanged', () => this.onProfile());
-      on('gameStart', () => { this.arenaDone = true; this.clearArenaTimer(); });
+      on('gameStart', () => {
+        this.arenaDone = true;
+        this.clearArenaTimer();
+        if (this.step === 0) this.setStep(1);
+      });
       on('gameResult', result => this.onGameResult(result));
       on('screenChanged', info => this.onScreen(info));
 
@@ -200,6 +205,29 @@
       this.save();
       if (this.events && typeof this.events.emit === 'function') this.events.emit('tutorialStep', { step: target });
       this.enter();
+    }
+
+    reset() {
+      this.clearTimers();
+      this.unsubscribe();
+      this.clearHighlights();
+      this.removePanel();
+      this.glowHeroes(false);
+      this.step = 0;
+      this.done = false;
+      this.started = false;
+      this.active = false;
+      this.text = '';
+      this.outcome = '';
+      this.buying = false;
+      this.saving = false;
+      this.arenaDone = false;
+      this.drag = null;
+      return this;
+    }
+
+    restart() {
+      return this.reset().start();
     }
 
     finish() {
@@ -348,7 +376,7 @@
       const count = this.rules().SPOT_COUNT;
       if (!Number.isInteger(target) || target < 0 || target >= count) return false;
       const profile = this.profile();
-      if (!profile || this.rules().itemAtSpot(profile.placed, target) !== null) return false;
+      if (!profile || this.rules().itemAtSpot(this.rules().roomPlaced(profile), target) !== null) return false;
       if (!this.buyFlag()) return false;
       if (!this.placeItem(target)) return false;
       this.setStep(2);

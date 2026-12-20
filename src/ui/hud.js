@@ -85,7 +85,8 @@
       this.el('active-foe').textContent = s.boss.name;
       this.el('player-color').textContent = s.playerColor === 'w' ? 'Белые фигуры' : 'Чёрные фигуры';
       this.el('confused').textContent = s.confused ? s.confusedRemaining ? 'Растерялся: ' + s.confusedRemaining : 'Без любимого дебюта' : 'Ярус ' + s.tier;
-      this.el('turn').textContent = reviewing ? 'Просмотр · ход ' + s.viewPly : !playing ? 'Бой завершён' : s.stuck ? 'Бой прерван' : s.busy ? 'Думаем…' : myTurn ? 'Твой ход' : 'Ход босса';
+      const ended = s.phase === 'finished' ? 'Бой завершён' : s.phase === 'abandoned' ? 'Бой брошен' : '';
+      this.el('turn').textContent = reviewing ? 'Просмотр · ход ' + s.viewPly : ended || (!playing ? 'Бой завершён' : s.stuck ? 'Бой прерван' : s.busy ? 'Думаем…' : myTurn ? 'Твой ход' : 'Ход босса');
       // 2D: лимит советов на партию приходит из state (слоты, накормленный герой, бонус вызова).
       const adviceLimit = Number.isFinite(Number(s.adviceLimit)) ? Number(s.adviceLimit) : this.limits.advices;
       this.el('advice-count').textContent = Math.max(0, adviceLimit - s.usedAdvices);

@@ -27,6 +27,7 @@
       this.audio = opts.audio || null;
       this.doc = opts.doc || root.document || null;
       this.icon = typeof opts.icon === 'function' ? opts.icon : Model.icon;
+      this.confirm = typeof opts.confirm === 'function' ? opts.confirm : null;
       this.shop = opts.shop || dependency('Shop', '../../shop.js');
       this.heroes = Array.isArray(opts.heroes) && opts.heroes.length
         ? opts.heroes
@@ -84,8 +85,7 @@
     // Пока героя не выбрали руками, показываем того, кто идёт в бой.
     heroId() {
       const profile = this.profile();
-      const fallback = profile && Number(profile.heroId) >= 1 && Number(profile.heroId) <= Model.HERO_COUNT ? Number(profile.heroId) : 1;
-      return this.picked || fallback;
+      return this.picked || Model.roomHero(profile);
     }
 
     hero(heroId) {
@@ -248,8 +248,8 @@
         button.className = 'victory-pick' + (state.available ? ' is-available' : ' is-locked') + (state.selected ? ' is-selected' : '');
         button.dataset.victoryId = item.id;
         button.setAttribute('aria-pressed', state.selected ? 'true' : 'false');
-        button.setAttribute('aria-label', item.name + (state.selected ? ', выбран' : state.native ? ', свой эффект' : state.owned ? ', куплен' : ', купить в Полезном за ' + item.price + ' монеток'));
-        const tag = state.selected ? 'Выбран' : state.native ? 'Свой' : state.owned ? 'Куплено' : 'В Полезном';
+        button.setAttribute('aria-label', item.name + (state.selected ? ', выбран' : state.native ? ', свой эффект' : state.owned ? ', куплен' : ', купить за ' + item.price + ' монеток'));
+        const tag = state.selected ? 'Выбран' : state.native ? 'Свой' : state.owned ? 'Куплено' : 'Купить · ' + item.price;
         button.innerHTML = '<span class="victory-art">' + Model.artHtml(item, this.icon) + '</span>' +
           '<span class="swatch-name">' + Model.escapeHtml(item.name) + '</span>' +
           '<span class="victory-tag">' + Model.escapeHtml(tag) + '</span>';
@@ -268,8 +268,20 @@
       const heroId = this.heroId();
       const state = Model.victoryState(profile, heroId, item);
       if (!state.available) {
-        this.note('Купи эффект в «Полезном».');
-        this.play('blocked');
+        const buy = () => {
+          const bought = this.store.buy(item);
+          if (!bought.ok) {
+            this.note(bought.reason);
+            this.play('blocked');
+            return;
+          }
+          const used = Model.useVictory(this.profile(), heroId, item);
+          if (used.ok && used.changed) this.store.update(used.profile);
+          this.note('Эффект выбран.');
+          this.render();
+        };
+        if (this.confirm) this.confirm(Model.confirmText(item), 'Он останется навсегда.', buy, 'Отмена');
+        else buy();
         return;
       }
       const result = Model.useVictory(profile, heroId, item);
@@ -331,6 +343,11 @@
       this.picked = heroId;
       this.tryItem = null;
       this.tryColor = null;
+      const profile = this.profile();
+      if (profile && Model.roomHero(profile) !== heroId) {
+        const moved = Model.changeRoom(profile, heroId);
+        if (moved.ok) this.store.update(moved.profile);
+      }
       this.note('');
       this.render();
     }

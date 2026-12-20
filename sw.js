@@ -1,6 +1,6 @@
 /* Chess Kombat — офлайн (работа 5A). Версия кэша привязана к сборке. */
 'use strict';
-const CACHE = 'ck3-app-3d22f18bdb94';
+const CACHE = 'ck3-app-8ade1ca026dd';
 const APP = new URL('index.html', self.location).href;
 const SCOPE_PATH = new URL('./', self.location).pathname;
 const APP_PATH = new URL(APP).pathname;

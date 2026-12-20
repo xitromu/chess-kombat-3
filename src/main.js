@@ -43,7 +43,7 @@
   const base = new C.Base({ store, events, audio, icon, fight: openFight });
   // Доска славы (2I): призы переставляются, раскладка — в profile.hall через store.update.
   const hall = new C.Hall({ store, events, audio, icon });
-  const wardrobe = new C.Wardrobe({ store, events, audio, icon, heroes: HEROES });
+  const wardrobe = new C.Wardrobe({ store, events, audio, icon, heroes: HEROES, confirm });
   const shopScreen = new C.ShopScreen({ store, events, audio, icon, base, confirm });
 
   // Тренировочный загон (работа 4E, docs/briefs/4e.md §4): экран задач на своей шине доски.
@@ -61,7 +61,10 @@
 
   // Работа 4F-1 (docs/briefs/4f.md ч. 4F-1 п. 2–6): коллекции, взрослый слой за замком, промотка.
   // Состояние замка — только память страницы: после перезагрузки он снова закрыт.
-  const lock = new C.Lock({ store, events, screens, icon, back: () => screens.back() });
+  const lock = new C.Lock({
+    store, events, screens, icon, back: () => screens.back(),
+    redirect: name => name === 'replay' && !(replay && replay.record) ? 'journal' : name
+  });
   const atlas = new C.Atlas({ store, events, icon, heroes: HEROES, back: () => screens.back() });
   const album = new C.Album({ store, events, icon, back: () => screens.back() });
   const journal = new C.Journal({ store, events, icon, lock, heroes: HEROES, back: () => screens.back() });
@@ -543,8 +546,9 @@
 
   function applyResultTexts(result) {
     const texts = resultTexts(result);
-    $('result-title').textContent = texts.title;
-    $('result-reason').textContent = texts.reason;
+    const allWon = result && result.summary && result.summary.result === 'win' && allBossesWon(loadProfile());
+    $('result-title').textContent = allWon ? 'Ты чемпион!' : texts.title;
+    $('result-reason').textContent = allWon ? 'Все боссы побеждены!' : texts.reason;
     const friend = $('result-friend');
     if (!friend) return;
     const isLoss = result.summary.result === 'loss';
@@ -709,9 +713,46 @@
     }
   }
 
+  function allBossesWon(profile) {
+    return !!profile && Array.isArray(profile.trophies) && profile.trophies.length >= C.Bosses.slots.length;
+  }
+
+  function mapNextGoal(profile) {
+    const totalNames = C.Names && Number(C.Names.count) > 0 ? Number(C.Names.count) : 359;
+    const saved = p => (p && p.names && typeof p.names === 'object' ? p.names : {});
+    const names = saved(profile);
+    const ownedNames = Object.keys(names).filter(name => names[name]).length;
+    if (ownedNames < totalNames) {
+      return { text: 'Открыть все названия: ' + ownedNames + ' из ' + totalNames + '.', action: 'album', button: 'Альбом' };
+    }
+    const totalPuzzles = C.ZoneModel && Number(C.ZoneModel.PUZZLE_TOTAL) > 0 ? Number(C.ZoneModel.PUZZLE_TOTAL) : 90;
+    const solved = C.ZoneModel && typeof C.ZoneModel.progress === 'function' ? C.ZoneModel.progress(profile).solved : 0;
+    if (solved < totalPuzzles) {
+      return { text: 'Решить все задачи: ' + solved + ' из ' + totalPuzzles + '.', action: 'zone', button: 'Загон' };
+    }
+    return { text: 'Все цели пройдены! Можно переиграть любой бой.', action: '', button: '' };
+  }
+
   function renderMap(p) {
     const won = new Set(p.trophies);
     const next = C.Bosses.recommended(p.trophies);
+    const allWon = allBossesWon(p);
+    const finale = $('map-finale');
+    if (finale) {
+      finale.hidden = !allWon;
+      if (allWon) {
+        const stars = Object.keys(p.stars || {}).reduce((sum, id) => sum + Math.max(0, Math.min(3, Number(p.stars[id]) || 0)), 0);
+        const goal = mapNextGoal(p);
+        $('map-finale-text').textContent = 'Звёзды: ' + stars + ' из 150. ' + goal.text;
+        const go = $('map-finale-go');
+        go.hidden = !goal.action;
+        go.textContent = goal.button;
+        if (goal.action) go.dataset.go = goal.action; else delete go.dataset.go;
+      }
+    }
+    $('map-hint').textContent = allWon
+      ? 'Все боссы побеждены! Можно переиграть любого или выбрать новую цель.'
+      : 'Ярусы идут от простого к сложному. Прыгающий слот с красной точкой — следующий бой, который советует Молотуша.';
     const fragment = doc.createDocumentFragment();
     for (let tier = 1; tier <= 5; tier++) {
       const row = doc.createElement('div');
@@ -1420,7 +1461,14 @@
     screens.show('faceoff');
   }
 
-  $('nav-back').addEventListener('click', () => { screens.back(); });
+  $('nav-back').addEventListener('click', () => {
+    if (screens.current === 'result') {
+      session.leaveResult();
+      screens.reset('map');
+      return;
+    }
+    screens.back();
+  });
   $('nav-settings').addEventListener('click', () => { screens.show('settings'); });
   // Работа 2H: на карту можно попасть с Базы отдельной кнопкой; «В бой!» по-прежнему ведёт на схватку.
   $('btn-map').addEventListener('click', () => { screens.show('map'); });
@@ -1441,6 +1489,10 @@
       screens.show(target);
     });
   }
+  if ($('map-finale-go')) $('map-finale-go').addEventListener('click', () => {
+    const target = $('map-finale-go').dataset.go;
+    if (target) screens.show(target);
+  });
 
   $('map-rows').addEventListener('click', event => {    const button = event.target.closest ? event.target.closest('[data-slot-id]') : null;
     if (!button) return;
@@ -1471,9 +1523,13 @@
 
   $('game-back').addEventListener('click', () => {
     const state = game.state;
+    const leave = () => {
+      if (state && state.phase === 'playing') game.abandon();
+      screens.back();
+    };
     if (state && state.phase === 'playing' && state.san.length) {
-      confirm('Выйти из боя?', 'Бой будет брошен.', () => { screens.back(); });
-    } else screens.back();
+      confirm('Выйти из боя?', 'Бой будет брошен.', leave, 'Остаться');
+    } else leave();
   });
 
   $('restart').addEventListener('click', () => {
@@ -1564,9 +1620,34 @@
 
   // Работа 4F-1 (п. 6): замок на кнопке настроек, после разблокировки — экран взрослого слоя;
   // ссылки замка и клик по строке журнала открывают экраны через приложение.
+  function syncLockUi() {
+    const button = $('settings-lock');
+    if (!button) return;
+    const open = lock.isUnlocked();
+    button.setAttribute('aria-label', open ? 'Взрослый слой открыт: открыть' : 'Взрослый слой: держать 1,5 секунды');
+    const label = button.querySelector('.label');
+    if (label) label.textContent = open ? 'Открыть' : 'Держи 1,5 с';
+  }
   lock.bind($('settings-lock'));
-  events.on('unlocked', () => { screens.show('lock'); });
+  lock.bind($('analysis-unlock'));
+  events.on('screenChanged', info => { lock.onScreen(info); syncLockUi(); });
+  events.on('locked', syncLockUi);
+  events.on('unlocked', () => {
+    syncLockUi();
+    if (screens.current === 'settings') screens.show('lock');
+  });
   events.on('screenRequest', info => { if (info && TITLES[info.name]) screens.show(info.name); });
+  events.on('openShop', info => {
+    const item = info && C.Shop.byId(info.itemId);
+    if (item && C.Shop.TABS.some(tab => tab.id === item.tab)) shopScreen.tab = item.tab;
+    shopScreen.render();
+    screens.show('shop');
+    if (item) {
+      shopScreen.note('Вот твоя мечта!');
+      const card = doc.querySelector('#shop-grid [data-item-id="' + item.id + '"]');
+      if (card && typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'center' });
+    }
+  });
   events.on('journalReplay', payload => {
     const id = payload && payload.id ? String(payload.id) : '';
     const rows = Array.isArray(loadProfile().journal) ? loadProfile().journal : [];
@@ -1574,6 +1655,13 @@
     if (!record) return;
     replay.open(record);
     screens.show('replay');
+  });
+  events.on('journalAnalyze', payload => {
+    const record = recordById(payload && payload.id);
+    if (!record || !analysisScreen) return;
+    analysisPersisted = false;
+    screens.show('analysis');
+    analysisScreen.open(record);
   });
 
   // Работа 4F-2: карточка разбора ведёт в промотку на свой полуход; PGN — скачивание текста партии.
@@ -1583,6 +1671,28 @@
     if (!record) return;
     replay.open(record, Number.isInteger(info.ply) ? { ply: info.ply } : undefined);
     screens.show('replay');
+  });
+  events.on('albumOpen', info => {
+    const dialog = $('album-detail');
+    if (!dialog || !info) return;
+    const entry = C.Names && typeof C.Names.all === 'function'
+      ? C.Names.all().find(item => item && item.name === info.name) : null;
+    const moves = entry && Array.isArray(entry.moves) ? entry.moves : [];
+    const art = $('album-detail-art');
+    if (art) art.src = C.BaseModel.artSrc('boss-species-' + info.species) || '';
+    $('album-detail-eco').textContent = (entry && entry.eco) || info.eco || '';
+    $('album-detail-title').textContent = info.name;
+    const movesNode = $('album-detail-moves');
+    const plain = moves.map(san => C.ReplayBoard && typeof C.ReplayBoard.plainMove === 'function' ? C.ReplayBoard.plainMove(san) : san)
+      .filter(Boolean).join('; ');
+    movesNode.textContent = moves.length ? 'Ходы: ' + moves.join(' · ') : '';
+    if (plain && moves.length) movesNode.setAttribute('aria-label', 'Ходы: ' + moves.join(' · ') + '. ' + plain);
+    else movesNode.removeAttribute('aria-label');
+    openDialog(dialog);
+  });
+  if ($('album-detail-close')) $('album-detail-close').addEventListener('click', () => closeDialog($('album-detail')));
+  if ($('album-detail')) $('album-detail').addEventListener('click', event => {
+    if (event.target === $('album-detail')) closeDialog($('album-detail'));
   });
   events.on('atlasOpen', info => {
     if (!info) return;
@@ -1755,6 +1865,54 @@
     });
   }
 
+  function applyProfileRuntime() {
+    clearSpeechQueue();
+    if (synth) { try { synth.cancel(); } catch (error) { /* синтезатор не мешает */ } }
+    if (dialogue) { try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* старый субтитр не мешает */ } }
+    for (const dialog of doc.querySelectorAll('dialog[open]')) closeDialog(dialog);
+    clearResultDelay();
+    if (victoryFx) victoryFx.clear();
+    stopPositionEval();
+    if (game.state && game.state.phase === 'playing') game.abandon();
+    session.leaveResult();
+    lastResult = null;
+    finishedShown = false;
+    resultRendered = false;
+    selectedSlot = null;
+    lastName = null;
+    lastDeviated = false;
+    lastSayAt = 0;
+    soundPly = 0;
+    moveSignal = false;
+    nameShownThisGame = false;
+    outOfBookSaid = false;
+    lastPhraseKey = '';
+    pendingPromotion = null;
+    promotionOwner = null;
+    lock.lock();
+    syncLockUi();
+    wardrobe.picked = null;
+    wardrobe.tryItem = null;
+    wardrobe.tryColor = null;
+    wardrobe.slot = 'head';
+    wardrobe.note('');
+    shopScreen.tab = 'hero';
+    shopScreen.note('');
+    atlas.close();
+    album.hide();
+    replay.close();
+    journal.hide();
+    zone.close();
+    tutorial.reset();
+    const profile = loadProfile();
+    audio.setEnabled(profile.settings.sound !== false);
+    audio.setVolume(profile.settings.volume === undefined ? 1 : profile.settings.volume);
+    renderProfile();
+    applyBackdrop('base');
+    screens.reset('base');
+    tutorial.start();
+  }
+
   $('settings-export').addEventListener('click', () => {
     try {
       const code = storage.export(loadProfile());
@@ -1768,19 +1926,30 @@
   });
 
   $('settings-import').addEventListener('click', () => {
+    let imported = null;
     try {
-      saveProfile(storage.import($('settings-code').value));
-      setStatus('Сохранение загружено.');
+      imported = storage.import($('settings-code').value);
     } catch (error) {
       setStatus(error && error.message ? error.message : 'Код не подошёл.');
+      return;
     }
+    confirm('Загрузить сохранение?', 'Текущий прогресс заменится.', () => {
+      tutorial.reset();
+      saveProfile(imported);
+      applyProfileRuntime();
+      setStatus('Сохранение загружено.');
+      base.note('Сохранение загружено.');
+    }, 'Отмена');
   });
 
   $('settings-reset').addEventListener('click', () => {
     confirm('Сбросить прогресс?', 'Стереть всё.', () => {
+      tutorial.reset();
       saveProfile(C.State.defaults());
       $('settings-code').value = '';
+      applyProfileRuntime();
       setStatus('Прогресс сброшен.');
+      base.note('Прогресс сброшен.');
     }, 'Отмена');
   });
 

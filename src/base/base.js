@@ -69,6 +69,11 @@
       this.trophyCount = byId('trophy-count');
       this.room = byId('room');
       this.heroesBox = byId('heroes');
+      this.roomFriends = byId('room-friends');
+      this.roomTitle = byId('room-title');
+      this.roomThemeName = byId('room-theme-name');
+      this.roomChange = byId('room-change');
+      this.roomOptions = byId('room-options');
       this.foodBox = byId('food-items');
       this.foodEmpty = byId('food-empty');
       this.decorBox = byId('decor-items');
@@ -94,6 +99,7 @@
 
       if (this.shelf) this.shelf.addEventListener('click', event => this.onShelfClick(event));
       if (this.heroesBox) this.heroesBox.addEventListener('click', event => this.onHeroesClick(event));
+      this.bindRooms();
       if (this.foodBox) this.foodBox.addEventListener('click', event => this.onFoodClick(event));
       if (this.dream) {
         this.dream.addEventListener('click', () => this.openPicker());
@@ -148,6 +154,78 @@
           this.revealLastTrophy();
         });
       }
+    }
+
+    bindRooms() {
+      if (this.roomFriends) {
+        for (const [heroId, card] of this.heroCards) {
+          const name = card.querySelector('.token').alt;
+          const button = this.doc.createElement('button');
+          button.type = 'button';
+          button.className = 'room-friend';
+          button.dataset.roomHero = String(heroId);
+          button.setAttribute('aria-label', 'В гости: ' + name);
+          button.setAttribute('aria-controls', 'room');
+          button.innerHTML = '<img src="' + Model.artSrc('hero-' + heroId) + '" alt=""><span>' + Model.escapeHtml(name.split(' ')[0]) + '</span>';
+          this.roomFriends.append(button);
+        }
+        this.roomFriends.addEventListener('click', event => {
+          const button = event.target.closest('[data-room-hero]');
+          if (button) this.selectRoom(Number(button.dataset.roomHero));
+        });
+      }
+      if (this.roomOptions) {
+        for (const theme of Model.ROOM_THEMES) {
+          const button = this.doc.createElement('button');
+          button.type = 'button';
+          button.className = 'room-option';
+          button.dataset.roomTheme = theme.id;
+          button.setAttribute('aria-controls', 'room');
+          button.innerHTML = '<span class="room-preview" data-theme="' + theme.id + '" aria-hidden="true"><i></i></span><span>' + Model.escapeHtml(theme.name) + '</span><small class="room-native"></small>';
+          this.roomOptions.append(button);
+        }
+        this.roomOptions.addEventListener('click', event => {
+          const button = event.target.closest('[data-room-theme]');
+          if (button) this.selectRoom(Model.roomHero(this.profile()), button.dataset.roomTheme);
+        });
+      }
+      if (this.roomChange) this.roomChange.addEventListener('click', () => {
+        this.roomOptions.hidden = !this.roomOptions.hidden;
+        this.roomChange.setAttribute('aria-expanded', String(!this.roomOptions.hidden));
+      });
+    }
+
+    selectRoom(heroId, theme) {
+      const profile = this.profile();
+      if (this.drag) { this.note('Сначала отпусти вещь.'); return; }
+      const result = Model.changeRoom(profile, heroId, theme);
+      if (!result.ok) { this.note(result.reason); return; }
+      if (Model.roomHero(profile) === heroId && Model.roomOf(profile).theme === Model.roomOf(result.profile).theme) return;
+      if (this.food) this.food.returnAll();
+      this.selectedFood = null;
+      this.thanks = null;
+      this.store.update(result.profile);
+      this.render();
+      this.note(theme === undefined ? 'Друзья пришли в гости.' : 'Комната выбрана.');
+    }
+
+    renderRoom(profile) {
+      const heroId = Model.roomHero(profile);
+      const room = Model.roomOf(profile);
+      const theme = Model.ROOM_THEMES.find(item => item.id === room.theme);
+      const card = this.heroCards.get(heroId);
+      const name = card ? card.querySelector('.token').alt : '';
+      if (this.room) this.room.dataset.theme = theme.id;
+      if (this.roomTitle) this.roomTitle.textContent = 'В гостях: ' + name;
+      if (this.roomThemeName) this.roomThemeName.textContent = theme.name;
+      if (this.roomFriends) for (const button of this.roomFriends.children) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.roomHero) === heroId));
+      }
+      if (this.roomOptions) for (const button of this.roomOptions.children) {
+        button.setAttribute('aria-pressed', String(button.dataset.roomTheme === theme.id));
+        button.querySelector('.room-native').textContent = button.dataset.roomTheme === Model.ROOM_THEMES[heroId - 1].id ? 'Родная' : 'Бесплатно';
+      }
+      for (const [id, hero] of this.heroCards) hero.classList.toggle('is-host', id === heroId);
     }
 
     // --- мелкие помощники ---
@@ -209,12 +287,13 @@
       if (Model.ownedCount(profile.owned, itemId) <= 0) return { ok: false, reason: 'Ещё не куплено.' };
 
       const toTray = index === null || index === undefined;
-      const result = toTray ? Model.toTray(profile.placed, itemId) : Model.placeAt(profile.placed, itemId, index);
+      const placed = Model.roomPlaced(profile);
+      const result = toTray ? Model.toTray(placed, itemId) : Model.placeAt(placed, itemId, index);
       if (!result.ok) return { ok: false, reason: result.reason };
 
-      const before = Model.spotMap(profile.placed).join('|');
+      const before = Model.spotMap(placed).join('|');
       const after = Model.spotMap(result.placed).join('|');
-      if (before !== after) this.store.update(Object.assign({}, profile, { placed: result.placed }));
+      if (before !== after) this.store.update(Model.withRoomPlaced(profile, result.placed));
       // Предмет на точке — «теперь в комнате», предмет в лотке — «ждёт в лотке» (в том числе если он уже стоял на этой точке).
       this.thank(item, !toTray);
       return { ok: true, reason: '' };
@@ -228,6 +307,7 @@
       if (this.drag && this.drag.moved) { this.dirty = true; return; }
       this.dirty = false;
       this.renderShelf(profile);
+      this.renderRoom(profile);
       this.renderSpots(profile);
       this.renderTrays(profile);
       this.renderHeroes(profile);
@@ -290,7 +370,7 @@
     }
 
     renderSpots(profile) {
-      const map = Model.spotMap(profile.placed);
+      const map = Model.spotMap(Model.roomPlaced(profile));
       for (const spot of this.spotNodes) {
         const index = Number(spot.dataset.spot);
         const itemId = map[index];
@@ -338,7 +418,7 @@
         if (this.foodEmpty) this.foodEmpty.hidden = food.length > 0;
       }
       if (this.decorBox) {
-        const tray = Model.trayItems(this.shop.items, profile.owned, profile.placed);
+        const tray = Model.trayItems(this.shop.items, profile.owned, Model.roomPlaced(profile));
         const fragment = doc.createDocumentFragment();
         for (const item of tray) {
           const chip = doc.createElement('div');
@@ -486,8 +566,9 @@
     onHeroFight(heroId) {
       const profile = this.profile();
       if (!this.heroCards.has(heroId) || !profile) return;
-      if (profile.heroId !== heroId) {
-        this.store.update(Object.assign({}, profile, { heroId: heroId }));
+      this.emit('heroChosen', { heroId: heroId });
+      if (profile.heroId !== heroId || Model.roomHero(profile) !== heroId) {
+        this.store.update(Object.assign({}, profile, { heroId: heroId, roomHeroId: heroId }));
         this.note('Идёт в бой.');
       } else {
         this.note('Уже в бою.');
@@ -546,6 +627,14 @@
     openPicker() {
       if (!this.dialogOptions) return;
       const profile = this.profile();
+      const dreamItem = profile && profile.dream ? this.shop.byId(profile.dream) : null;
+      const dreamInfo = Model.dreamInfo(profile, dreamItem);
+      if (dreamItem && dreamInfo.enough) {
+        this.play('tap');
+        this.note('');
+        this.emit('openShop', { itemId: dreamItem.id });
+        return;
+      }
       const doc = this.doc;
       const candidates = Model.dreamCandidates(this.shop.items, profile.owned, profile.heroId);
       const fragment = doc.createDocumentFragment();
@@ -583,7 +672,9 @@
     // --- «В бой!» ---
 
     onFight() {
-      const boss = this.bosses.recommended(this.profile().trophies);
+      const profile = this.profile();
+      if (profile) this.emit('heroChosen', { heroId: profile.heroId });
+      const boss = this.bosses.recommended(profile.trophies);
       if (this.fight) { this.fight(boss); return; }
       this.emit('fightRequested', { boss: boss });
     }

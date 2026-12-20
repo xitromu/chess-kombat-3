@@ -197,6 +197,23 @@
       .filter(Boolean).slice(1);
   }
 
+  // Все ветки для просмотра: основная (наибольший вес) первой, затем остальные по порядку книги.
+  function variants(line) {
+    const branches = isPlain(line) && Array.isArray(line.branches) ? line.branches.filter(isPlain) : [];
+    if (!branches.length) return [];
+    let bestIndex = 0;
+    let bestWeight = -Infinity;
+    branches.forEach((branch, index) => {
+      const weight = Number(branch.weight) || 0;
+      if (weight > bestWeight) { bestWeight = weight; bestIndex = index; }
+    });
+    const ordered = [branches[bestIndex]].concat(branches.filter((branch, index) => index !== bestIndex));
+    return ordered.map(branch => ({
+      name: typeof branch.name === 'string' ? branch.name : '',
+      moves: Array.isArray(branch.moves) ? branch.moves.filter(san => typeof san === 'string' && san).slice(0, MAX_PLIES) : []
+    })).filter(branch => branch.moves.length);
+  }
+
   // Чей дебют: имя записывают в журнал по стороне (openingWhite / openingBlack).
   function ownOpening(record, color) {
     if (!isPlain(record)) return null;
@@ -246,6 +263,7 @@
         san: main.moves,
         branchName: main.name,
         branches: branchNames(line),
+        variants: variants(line),
         idea: idea,
         sides: sides,
         heroId: pair,
@@ -277,7 +295,8 @@
       this.onBack = typeof opts.back === 'function' ? opts.back : null;
       this.active = false;
       this.fold = 0;        // id развернутой карточки
-      this.ply = 0;        // сколько полуходов основной линии показано
+      this.variant = 0;     // выбранная ветка раскрытой карточки: 0 — основная
+      this.ply = 0;        // сколько полуходов линии показано
       this.auto = false;
       this.timer = null;
       this.cardCache = null;
@@ -327,6 +346,7 @@
     close() {
       this.hide();
       this.fold = 0;
+      this.variant = 0;
       this.ply = 0;
       return this;
     }
@@ -365,14 +385,24 @@
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    lineOf(card) {
+      const list = Array.isArray(card.variants) && card.variants.length
+        ? card.variants : [{ name: card.branchName, moves: card.san }];
+      const index = Math.max(0, Math.min(list.length - 1, toInt(this.variant, 0, MAX_PLIES, 0)));
+      const line = list[index] || list[0];
+      return { index: index, count: list.length, name: line.name, moves: Array.isArray(line.moves) ? line.moves : [] };
+    }
+
     boardHtml(card) {
       const Board = board({ C: this.C });
       if (!Board) return '<p class="note">' + TEXT.lineBroken + '</p>';
       const Chess = this.C && this.C.Chess ? this.C.Chess : null;
-      const built = Board.positions(Chess, card.san);
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const line = this.lineOf(card);
+      const moves = line.moves;
+      const built = Board.positions(Chess, moves);
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
       const position = built.list[Math.min(ply, built.list.length - 1)] || built.list[0];
-      const moveText = Board.lineText(card.san, ply);
+      const moveText = Board.lineText(moves, ply);
       const last = ply > 0 && built.list[ply] ? { from: built.list[ply].from, to: built.list[ply].to } : null;
       const label = card.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
       return Board.html({
@@ -382,19 +412,20 @@
 
     foldControlsHtml(card) {
       const Board = board({ C: this.C });
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const moves = this.lineOf(card).moves;
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
       return '<div class="atlas-fold-controls">' +
         '<div class="atlas-fold-nav board-dock" role="group" aria-label="Управление линией">' +
         '<button class="btn round tiny" type="button" data-act="first" aria-label="В начало"' + (ply === 0 ? ' disabled' : '') + '>|‹</button>' +
         '<button class="btn round tiny" type="button" data-act="prev" aria-label="' + TEXT.prev + '"' +
         (ply === 0 ? ' disabled' : '') + '><span aria-hidden="true">‹</span></button>' +
         '<button class="btn round tiny" type="button" data-act="next" aria-label="' + TEXT.next + '"' +
-        (ply >= card.san.length ? ' disabled' : '') + '><span aria-hidden="true">›</span></button>' +
-        '<button class="btn round tiny" type="button" data-act="last" aria-label="В конец"' + (ply >= card.san.length ? ' disabled' : '') + '>›|</button>' +
+        (ply >= moves.length ? ' disabled' : '') + '><span aria-hidden="true">›</span></button>' +
+        '<button class="btn round tiny" type="button" data-act="last" aria-label="В конец"' + (ply >= moves.length ? ' disabled' : '') + '>›|</button>' +
         '<button class="btn tiny' + (this.auto ? ' sun' : '') + '" type="button" data-act="auto" aria-pressed="' +
         (this.auto ? 'true' : 'false') + '">' + (this.auto ? TEXT.autoStop : TEXT.auto) + '</button>' +
         '</div>' +
-        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + card.san.map((san, index) => {
+        '<div class="atlas-move-list" aria-label="Ходы дебюта">' + moves.map((san, index) => {
           const plain = Board && typeof Board.plainMove === 'function' ? Board.plainMove(san) : '';
           return '<button class="btn tiny" type="button" data-act="ply" data-ply="' + (index + 1) + '" aria-pressed="' +
             (ply === index + 1) + '"' + (plain ? ' title="' + this.escape(plain) + '" aria-label="' + this.escape((Board ? Board.moveLabel(san, index) : san) + ' — ' + plain) + '"' : '') +
@@ -405,13 +436,20 @@
 
     foldDetailsHtml(card) {
       const Board = board({ C: this.C });
-      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
-      const line = Board ? Board.lineText(card.san, ply) : '';
-      const extra = card.branches.slice(0, 2).map(name => '<li>' + this.escape(name) + '</li>').join('');
+      const active = this.lineOf(card);
+      const moves = active.moves;
+      const ply = Math.max(0, Math.min(moves.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const line = Board ? Board.lineText(moves, ply) : '';
+      const variants = Array.isArray(card.variants) ? card.variants : [];
+      const branches = variants.length > 1
+        ? '<div class="atlas-branches" role="group" aria-label="Ветки дебюта"><b>' + TEXT.fold + '</b>' +
+          variants.map((variant, index) => '<button class="btn tiny" type="button" data-act="variant" data-variant="' + index +
+            '" aria-pressed="' + (this.variant === index) + '" aria-label="' + this.escape('Ветка: ' + variant.name) + '">' +
+            this.escape(index === 0 ? 'Основная' : variant.name) + '</button>').join('') + '</div>' : '';
       return '<div class="atlas-fold-cap"><span class="atlas-line">' + (line ? this.escape(line) : '—') + '</span>' +
-        '<span class="pill atlas-plies">' + ply + '/' + card.san.length + '</span></div>' +
-        (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(card.san[ply - 1])
-          ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(card.san[ply - 1])) + '</p>' : '') +
+        '<span class="pill atlas-plies">' + ply + '/' + moves.length + '</span></div>' +
+        (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(moves[ply - 1])
+          ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(moves[ply - 1])) + '</p>' : '') +
         '<p class="atlas-idea" role="note" aria-label="' + this.escape(TEXT.idea + ': ' + card.idea.full) + '">' +
         '<b>' + TEXT.idea + '</b>' + this.escape(card.idea.short) + '</p>' +
         (card.sides && card.sides.pro ? '<p class="atlas-pro" role="note" aria-label="' + this.escape(TEXT.sidesPro + ': ' + card.sides.pro) + '">' +
@@ -419,8 +457,7 @@
         (card.sides && card.sides.con ? '<p class="atlas-con" role="note" aria-label="' + this.escape(TEXT.sidesCon + ': ' + card.sides.con) + '">' +
           '<b>' + TEXT.sidesCon + '</b>' + this.escape(card.sides.con) + '</p>' : '') +
         '<p class="atlas-caprice" role="note" aria-label="' + this.escape(TEXT.caprice + ': ' + card.caprice.full) + '">' +
-        '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' +
-        (extra ? '<ul class="atlas-branches"><b>' + TEXT.fold + '</b>' + extra + '</ul>' : '');
+        '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' + branches;
     }
 
     foldHtml(card) {
@@ -490,6 +527,7 @@
       this.el.cards.innerHTML = markup;
       if (focus) {
         const selector = focus.act === 'ply' ? '[data-act="ply"][data-ply="' + Number(focus.ply) + '"]' :
+          focus.act === 'variant' ? '[data-act="variant"][data-variant="' + Number(focus.variant) + '"]' :
           focus.act ? '[data-act="' + focus.act + '"]' : '[data-atlas-fold="' + Number(focus.atlasFold) + '"]';
         const button = this.el.cards.querySelector(selector);
         if (button && !button.disabled) button.focus({ preventScroll: true });
@@ -503,9 +541,22 @@
       const card = this.fold ? this.byId(this.fold) : null;
       if (!card) return this.ply;
       this.stopAuto();
-      this.ply = toInt(value, 0, card.san.length, this.ply);
+      this.ply = toInt(value, 0, this.lineOf(card).moves.length, this.ply);
       if (this.active) this.render();
       return this.ply;
+    }
+
+    setVariant(value) {
+      const card = this.fold ? this.byId(this.fold) : null;
+      if (!card) return this.variant;
+      const count = this.lineOf(card).count;
+      const next = Math.max(0, Math.min(count - 1, toInt(value, 0, count - 1, 0)));
+      if (next === this.variant) return this.variant;
+      this.stopAuto();
+      this.variant = next;
+      this.ply = 0;
+      if (this.active) this.render();
+      return this.variant;
     }
 
     step(delta) {
@@ -523,7 +574,7 @@
     tick() {
       const card = this.fold ? this.byId(this.fold) : null;
       if (!card || !this.auto) { this.stopAuto(); return; }
-      if (this.ply >= card.san.length) { this.stopAuto(); if (this.active) this.render(); return; }
+      if (this.ply >= this.lineOf(card).moves.length) { this.stopAuto(); if (this.active) this.render(); return; }
       this.ply += 1;
       if (this.active) this.render();
       this.timer = this.timers.setTimeout(() => this.tick(), AUTO_MS);
@@ -534,7 +585,7 @@
       if (!card) return false;
       if (this.auto) { this.stopAuto(); this.render(); return false; }
       this.auto = true;
-      if (this.ply >= card.san.length) this.ply = 0;
+      if (this.ply >= this.lineOf(card).moves.length) this.ply = 0;
       this.render();
       this.timer = this.timers.setTimeout(() => this.tick(), AUTO_MS);
       return true;
@@ -544,6 +595,7 @@
       const card = this.byId(id);
       if (!card) return null;
       this.fold = card.id;
+      this.variant = 0;
       this.ply = 0;
       this.stopAuto();
       if (this.active) this.render();
@@ -561,6 +613,7 @@
       if (!card) return this.fold;
       this.stopAuto();
       this.fold = this.fold === card.id ? 0 : card.id;
+      this.variant = 0;
       this.ply = 0;
       if (this.active) this.render();
       if (this.fold && this.el.cards) this.el.cards.scrollIntoView?.({ block: 'start' });
@@ -580,11 +633,12 @@
       if (data.atlasOpen) { this.openCard(data.atlasOpen); return; }
       if (data.atlasFold) { this.toggleFold(data.atlasFold); return; }
       if (data.act === 'first') this.setPly(0);
-      else if (data.act === 'last') { const card = this.byId(this.fold); if (card) this.setPly(card.san.length); }
+      else if (data.act === 'last') { const card = this.byId(this.fold); if (card) this.setPly(this.lineOf(card).moves.length); }
       else if (data.act === 'ply') this.setPly(data.ply);
       else if (data.act === 'prev') this.step(-1);
       else if (data.act === 'next') this.step(1);
       else if (data.act === 'auto') this.toggleAuto();
+      else if (data.act === 'variant') this.setVariant(data.variant);
     }
   }
 
@@ -592,7 +646,7 @@
   root.ChessKombat.Atlas = Atlas;
   root.ChessKombat.AtlasData = {
     TEXT: TEXT, IDEA: IDEA, SIDES: SIDES, CAPRICE: CAPRICE, AUTO_MS: AUTO_MS,
-    cards: cards, statOf: statOf, mainBranch: mainBranch, heroName: heroName, ownOpening: ownOpening
+    cards: cards, statOf: statOf, mainBranch: mainBranch, variants: variants, heroName: heroName, ownOpening: ownOpening
   };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = Atlas;
