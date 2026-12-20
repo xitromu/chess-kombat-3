@@ -52,6 +52,15 @@
   const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
   const PIECE_WORDS = { p: 'Пешка', n: 'Конь', b: 'Слон', r: 'Ладья', q: 'Ферзь', k: 'Король' };
   const HEROES = 5;
+  function normalizeDifficulty(value) {
+    if (!value || typeof value !== 'object' || !value.enabled) return null;
+    const int = (raw, min, max, fallback) => {
+      const number = Number(raw);
+      if (!Number.isFinite(number)) return fallback;
+      return Math.min(max, Math.max(min, Math.trunc(number)));
+    };
+    return { enabled: true, skill: int(value.skill, 0, 20, 10), depth: int(value.depth, 1, 20, 8), miss: int(value.miss, 0, 30, 5) };
+  }
   function squareText(index) { return 'abcdefgh'[index % 8] + (Math.floor(index / 8) + 1); }
   function plainMove(move) {
     if (!move) return '';
@@ -122,12 +131,13 @@
       const heroId = Math.min(HEROES, Math.max(1, toCount(options.heroId, 1)));
       const adviceLimit = Math.max(0, toCount(options.adviceLimit, LIMITS.advices));
       const seed = toCount(options.seed, 1);
+      const difficulty = normalizeDifficulty(options.difficulty);
       this.generation++;
       this.engine.stop();
       const chess = new this.Chess(fen);
       this.state = {
         chess, boss, tier, playerColor: boss.color === 'w' ? 'b' : 'w',
-        heroId, adviceLimit, seed, san: [], positions: [chess.fen()], facts: [],
+        heroId, adviceLimit, seed, difficulty, san: [], positions: [chess.fen()], facts: [],
         material0: materialOf(chess), miniIds: pickMiniGoals(seed), mini: [],
         confused: false, confusedRemaining: 0, usedAdvices: 0, usedUndos: 0, usedUndo: false,
         phase: 'playing', result: null, busy: false, stuck: false, viewPly: 0, hint: null,
@@ -375,6 +385,7 @@
           const legalMoves = s.chess.moves().map(move => move.uci);
           const result = await this.engine.go(s.chess.fen(), {
             tier: s.tier, seed: s.seed + s.san.length,
+            difficulty: s.difficulty,
             missMultiplier: this.Openings.confusion(s).missMultiplier,
             legalMoves: legalMoves,
             missPicker: legal => this.safeMissMoves(s.chess, legal)

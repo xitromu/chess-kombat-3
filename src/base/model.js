@@ -545,6 +545,40 @@
 
   // --- наряд героя: гардероб и перекраска (работа 2C-2) ---
 
+  // Посадка вещей на героя: x/y — центр в процентах поля жетона, w — ширина в процентах.
+  // Для каждого героя свои ориентиры головы, глаз, шеи и спины; у вещей — поправки по форме.
+  const WORN_BASE = Object.freeze({
+    1: Object.freeze({ head: [50, 12, 37], eyes: [50, 38, 47], neck: [50, 55, 27], back: [50, 55, 78] }),
+    2: Object.freeze({ head: [50, 11, 36], eyes: [49, 29, 50], neck: [50, 44, 28], back: [50, 54, 80] }),
+    3: Object.freeze({ head: [50, 11, 37], eyes: [51, 29, 45], neck: [51, 47, 27], back: [50, 56, 80] }),
+    4: Object.freeze({ head: [47, 10, 36], eyes: [43, 34, 44], neck: [43, 45, 26], back: [46, 55, 80] }),
+    5: Object.freeze({ head: [49, 9, 36], eyes: [47, 43, 60], neck: [48, 63, 25], back: [50, 60, 76] })
+  });
+  const WORN_ADJUST = Object.freeze({
+    'wardrobe-head-1': [0, 0.5, 1.03], 'wardrobe-head-2': [0, 1.5, 1.14], 'wardrobe-head-3': [1, 1.5, 0.96],
+    'wardrobe-head-4': [0, 1, 0.96], 'wardrobe-head-5': [0, -1, 0.72], 'wardrobe-head-6': [0, 1, 0.95], 'wardrobe-head-7': [0, 3, 0.98],
+    'wardrobe-neck-1': [0, 0, 1], 'wardrobe-neck-2': [0, 0, 1.12], 'wardrobe-neck-3': [0, 5, 0.48], 'wardrobe-neck-4': [0, -1, 1.10],
+    'wardrobe-eyes-1': [0, 0, 1], 'wardrobe-eyes-2': [0, 0, 1.02], 'wardrobe-eyes-3': [15, 6, 0.66],
+    'wardrobe-back-1': [0, 0, 1.20], 'wardrobe-back-2': [0, 1, 1.24], 'wardrobe-back-3': [0, 0, 1.22],
+    'wardrobe-back-4': [0, 1, 1.22], 'wardrobe-back-5': [0, -4, 1.38], 'wardrobe-back-6': [0, -5, 1.42]
+  });
+
+  function roundFit(value) {
+    return Math.round(value * 100) / 100;
+  }
+
+  // Геометрия надетой вещи для конкретного героя. Спина рисуется под героем, остальное — поверх.
+  function wornFit(heroId, item) {
+    const hero = toHeroId(heroId) || 1;
+    const slot = item && OUTFIT_SLOTS.indexOf(item.slot) >= 0 ? item.slot : 'head';
+    const base = WORN_BASE[hero][slot];
+    const adjust = item && WORN_ADJUST[item.id] ? WORN_ADJUST[item.id] : [0, 0, 1];
+    return {
+      heroId: hero, slot: slot, layer: slot === 'back' ? 'back' : 'front',
+      x: roundFit(base[0] + adjust[0]), y: roundFit(base[1] + adjust[1]), w: roundFit(base[2] * adjust[2])
+    };
+  }
+
   // Наряд героя без мусора: { head, neck, eyes, back, color } — только строковые значения.
   function getOutfit(profile, heroId) {
     const source = isPlain(profile) && isPlain(profile.outfits) ? profile.outfits[toHeroId(heroId)] : null;
@@ -983,6 +1017,9 @@
     purchaseEffect: purchaseEffect,
     applyPurchase: applyPurchase,
     getOutfit: getOutfit,
+    WORN_BASE: WORN_BASE,
+    WORN_ADJUST: WORN_ADJUST,
+    wornFit: wornFit,
     wear: wear,
     paint: paint,
     colorHue: colorHue,

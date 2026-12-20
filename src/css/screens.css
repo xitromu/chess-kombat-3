@@ -204,6 +204,7 @@ img.token{object-fit:contain}
 .faceoff-opening-note:empty{display:none}
 /* Демонстрация любимого дебюта врага: доска с основной линией и разбор идеи */
 .faceoff-demo{grid-column:1/-1;justify-self:center;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:14px;align-items:start;width:min(100%,860px);text-align:left}
+.faceoff-demo-stage{display:grid;gap:8px;min-width:0;align-content:start}
 .faceoff-demo-board{min-width:0;container-type:inline-size}
 .faceoff-demo-board .rb-board{max-width:none;margin:0}
 .faceoff-demo-info{display:grid;gap:8px;min-width:0;padding:14px 16px;background:var(--card);border:var(--outline) solid var(--ink);border-radius:18px;align-content:start}
@@ -218,7 +219,7 @@ img.token{object-fit:contain}
 .faceoff-demo-idea b{display:block;font-family:var(--font-display);font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);margin-bottom:2px}
 .faceoff-demo-pro b{color:var(--leaf-deep)}
 .faceoff-demo-con b{color:var(--coral-deep)}
-@media(max-width:700px){.faceoff-demo{grid-template-columns:minmax(0,1fr);width:min(100%,340px)}.faceoff-demo-info{padding:12px}}
+@media(max-width:700px){.faceoff-demo{grid-template-columns:minmax(0,1fr);width:min(100%,340px)}.faceoff-demo-info{padding:12px}.faceoff-demo-controls{gap:4px;padding:5px 6px}}
 /* Статус загрузки голоса: виден вне настроек, пока идёт скачивание 18 МБ или не сработал фолбэк. */
 .voice-status{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:70;pointer-events:none;
   font-size:12px;padding:5px 12px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
@@ -276,6 +277,25 @@ img.token{object-fit:contain}
 .volume{width:100%;min-height:44px;accent-color:var(--sun);cursor:pointer}
 .volume:disabled{opacity:.45;cursor:default}
 .volume-value{font:700 14px/1 var(--font-body);min-width:48px;text-align:right}
+.difficulty-tile{grid-column:1/-1;min-width:0}
+.difficulty-summary{font-size:14px;color:var(--ink-soft);margin:0 0 6px}
+.difficulty-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
+.difficulty-help{text-align:left;flex:1 1 260px;margin:0}
+.difficulty-matrix{min-width:0}
+.difficulty-table-wrap{max-height:min(58vh,560px);overflow:auto;border:2px solid var(--metal);border-radius:14px;background:var(--paper);-webkit-overflow-scrolling:touch}
+.difficulty-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.difficulty-table th,.difficulty-table td{padding:4px 6px;text-align:left;vertical-align:middle}
+.difficulty-table thead th{position:sticky;top:0;z-index:2;background:var(--paper-2);font-family:var(--font-display);font-size:12px;letter-spacing:0;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.difficulty-table thead th:not(:first-child){width:74px;text-align:center}
+.difficulty-table tbody th[scope="row"]{font-weight:700;line-height:1.2;overflow-wrap:break-word}
+.difficulty-table tbody tr:not(.difficulty-tier-row) th,.difficulty-table tbody tr:not(.difficulty-tier-row) td{border-bottom:2px solid #1d2b3a22}
+.difficulty-tier-row th{background:var(--card);font-family:var(--font-display);font-size:13px;color:var(--sun);padding:7px 8px;border-block:2px solid var(--metal)}
+.difficulty-tier-row th span{font-family:var(--font-body);font-weight:700;font-size:12px;color:var(--ink-soft);margin-left:6px}
+.diff-cell{width:74px;text-align:center!important;padding:3px 4px!important}
+.diff-input{width:100%;height:40px;min-height:40px;padding:0 2px;border:2px solid var(--metal);border-radius:10px;background:var(--card);color:var(--ink);font:800 15px/1 var(--font-body);text-align:center;-moz-appearance:textfield;appearance:textfield}
+.diff-input::-webkit-outer-spin-button,.diff-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.diff-input:disabled{opacity:.58;border-style:dashed;cursor:default}
+.diff-input:focus-visible{outline:3px solid var(--sky);outline-offset:1px;border-color:var(--ink)}
 .switch{width:84px;min-height:52px;border-radius:26px;border:var(--outline) solid var(--ink);background:var(--paper-2);position:relative;cursor:pointer;flex:none;padding:0}
 .switch::after{content:'';position:absolute;top:4px;left:4px;width:38px;height:38px;border-radius:50%;background:var(--card);border:var(--outline) solid var(--ink);transition:transform .15s}
 .switch[aria-checked=true]{background:var(--leaf)}
@@ -321,6 +341,13 @@ img.token{object-fit:contain}
   .trophy-card .token{width:78px}
   .result-head{gap:8px}
   .result-head .token{width:48px}
+  .difficulty-table{font-size:13px}
+  .difficulty-table th,.difficulty-table td{padding:4px}
+  .difficulty-table thead th{font-size:11px}
+  .difficulty-table thead th:not(:first-child),.diff-cell{width:64px;padding-inline:2px!important}
+  .diff-input{font-size:14px;height:40px}
+  .difficulty-tier-row th{padding:6px;font-size:12px}
+  .difficulty-tier-row th span{display:block;margin-left:0;margin-top:2px}
   #result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;width:100%;position:sticky;bottom:8px;z-index:2}
   #result-actions .btn{min-width:0;width:100%;min-height:64px;font-size:20px;padding:8px 4px;flex-direction:column;gap:4px;white-space:normal;overflow-wrap:break-word}
   #result-actions .icon{flex:none}

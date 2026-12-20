@@ -1,5 +1,63 @@
 (function(root) {
   'use strict';
+  const MATERIAL_TYPES = ['q', 'r', 'b', 'n', 'p'];
+  const MATERIAL_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+  const PIECE_SHAPES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen' };
+  const PIECE_WORDS = {
+    q: ['ферзь', 'ферзя', 'ферзей'],
+    r: ['ладья', 'ладьи', 'ладей'],
+    b: ['слон', 'слона', 'слонов'],
+    n: ['конь', 'коня', 'коней'],
+    p: ['пешка', 'пешки', 'пешек']
+  };
+  function pieceWord(type, count) {
+    const forms = PIECE_WORDS[type] || ['фигура', 'фигуры', 'фигур'];
+    const n = Math.abs(Math.trunc(Number(count) || 0));
+    const mod100 = n % 100;
+    const mod10 = n % 10;
+    const form = mod100 >= 11 && mod100 <= 19 ? 2 : mod10 === 1 ? 0 : mod10 >= 2 && mod10 <= 4 ? 1 : 2;
+    return n === 1 ? forms[0] : n + ' ' + forms[form];
+  }
+
+  function countsFromFen(fen) {
+    const counts = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
+    const board = String(fen || '').split(' ')[0];
+    let pieces = 0;
+    for (const char of board) {
+      const lower = char.toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(MATERIAL_VALUES, lower)) continue;
+      const color = char === char.toUpperCase() ? 'w' : 'b';
+      counts[color][lower] += 1;
+      pieces += 1;
+    }
+    return { counts: counts, pieces: pieces };
+  }
+
+  function materialSum(counts) {
+    return MATERIAL_TYPES.reduce((sum, type) => sum + counts[type] * MATERIAL_VALUES[type], 0);
+  }
+
+  function surplusOf(own, other) {
+    const list = [];
+    for (const type of MATERIAL_TYPES) {
+      const diff = (own[type] || 0) - (other[type] || 0);
+      if (diff > 0) list.push({ type: type, count: diff });
+    }
+    return list;
+  }
+
+  function piecesHtml(list, color) {
+    const tone = color === 'w' ? 'white' : 'black';
+    return list.map(item => '<span class="material-piece" title="' + pieceWord(item.type, item.count) + '">' +
+      '<svg class="material-icon is-' + tone + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+      '<use href="#c-' + (PIECE_SHAPES[item.type] || item.type) + '"/></svg>' +
+      (item.count > 1 ? '<span class="material-count">×' + item.count + '</span>' : '') + '</span>').join('');
+  }
+
+  function piecesWords(list) {
+    return list.length ? list.map(item => pieceWord(item.type, item.count)).join(', ') : '';
+  }
+
   class HUD {
     constructor(events, canUndo, reasonTexts, limits, undoCost) {
       this.events = events; this.canUndo = canUndo; this.reasonTexts = reasonTexts; this.limits = limits;
@@ -68,24 +126,41 @@
         const fact = facts[Math.min(ply, facts.length) - 1];
         if (fact && fact.material) material = fact.material;
       }
-      const w = Math.max(0, Number(material.w) || 0);
-      const b = Math.max(0, Number(material.b) || 0);
+      const positions = Array.isArray(state.positions) ? state.positions : [];
+      const fen = positions.length ? positions[Math.min(ply, positions.length - 1)] : '';
+      const parsed = countsFromFen(fen);
+      const hasCounts = parsed.pieces > 0;
       const player = state.playerColor === 'b' ? 'b' : 'w';
+      const foeColor = player === 'w' ? 'b' : 'w';
+      let w = Math.max(0, Number(material.w) || 0);
+      let b = Math.max(0, Number(material.b) || 0);
+      let mineSurplus = [];
+      let foeSurplus = [];
+      if (hasCounts) {
+        w = materialSum(parsed.counts.w);
+        b = materialSum(parsed.counts.b);
+        mineSurplus = surplusOf(parsed.counts[player], parsed.counts[foeColor]);
+        foeSurplus = surplusOf(parsed.counts[foeColor], parsed.counts[player]);
+      }
       const mine = player === 'w' ? w : b;
       const foe = player === 'w' ? b : w;
       const diff = mine - foe;
-      const total = Math.max(1, mine + foe);
-      const share = Math.max(0, Math.min(100, Math.round(mine / total * 100)));
-      const mineValue = this.el('material-mine-value');
-      const foeValue = this.el('material-foe-value');
-      const mineBar = this.el('material-mine-bar');
-      if (mineValue) mineValue.textContent = String(mine);
-      if (foeValue) foeValue.textContent = String(foe);
-      if (mineBar) mineBar.style.width = share + '%';
+      const mineBox = this.el('material-mine-pieces');
+      const foeBox = this.el('material-foe-pieces');
+      if (mineBox) mineBox.innerHTML = hasCounts ? piecesHtml(mineSurplus, player) : '';
+      if (foeBox) foeBox.innerHTML = hasCounts ? piecesHtml(foeSurplus, foeColor) : '';
       diffEl.textContent = diff === 0 ? 'Ровно' : (diff > 0 ? '+' + diff : '−' + Math.abs(diff));
       diffEl.className = 'position-diff ' + (diff > 0 ? 'is-ahead' : diff < 0 ? 'is-behind' : 'is-even');
-      const label = 'Баланс фигур: у тебя ' + mine + ', у босса ' + foe +
-        (diff > 0 ? ', ты впереди на ' + diff : diff < 0 ? ', босс впереди на ' + Math.abs(diff) : ', поровну');
+      let label;
+      if (hasCounts && (mineSurplus.length || foeSurplus.length)) {
+        const diffText = diff === 0 ? 'поровну' : diff > 0 ? 'ты впереди на ' + diff : 'босс впереди на ' + Math.abs(diff);
+        label = 'Разница в фигурах. У тебя: ' + (piecesWords(mineSurplus) || 'лишних фигур нет') +
+          '. У босса: ' + (piecesWords(foeSurplus) || 'лишних фигур нет') +
+          '. Перевес: ' + diffText + '.';
+      } else {
+        const diffText = diff === 0 ? 'поровну' : diff > 0 ? 'ты впереди на ' + diff : 'босс впереди на ' + Math.abs(diff);
+        label = 'Разница в фигурах: ' + diffText + '.';
+      }
       balance.setAttribute('aria-label', label);
       balance.title = label;
     }

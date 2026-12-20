@@ -193,15 +193,17 @@ img.icon.art-img{display:block;object-fit:contain}
 
 /* Надетые вещи на своих местах: голова, шея, глаза, спина. Значки-заглушки до этапа 3. */
 .stage-token{position:relative;display:inline-grid;place-items:center}
+.stage-token>.token{position:relative;z-index:2}
 .worn-layer{position:absolute;inset:0;pointer-events:none}
-.worn{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);font-size:clamp(16px,2vw,26px);line-height:1}
-.worn .icon{width:1em;height:1em}
-.worn.is-trying{opacity:.6}
-.worn-head{left:50%;top:3%}
-.worn-eyes{left:50%;top:32%}
-.worn-neck{left:50%;top:57%}
-.worn-back{left:92%;top:52%}
-.screen.wardrobe .worn{font-size:34px}
+.worn-layer-back{z-index:1}
+.worn-layer-front{z-index:3}
+.worn{position:absolute;display:block;left:50%;top:50%;width:30%;transform:translate(-50%,-50%);line-height:0;pointer-events:none;
+  filter:drop-shadow(0 3px 4px #00000066)}
+.worn .icon,.worn img.icon.art-img{display:block;width:100%;height:auto;max-width:none;object-fit:contain}
+.worn.is-trying{opacity:.66}
+.screen.base .hero-token>.token{position:relative;z-index:2}
+.screen.base .hero-token .worn-layer-back{z-index:1}
+.screen.base .hero-token .worn-layer-front{z-index:3}
 
 /* Выбор героя в гардеробе */
 .screen.wardrobe .heroes-picker{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 12px 14px;background:var(--card);border-top:var(--outline) solid var(--ink)}
@@ -284,7 +286,6 @@ img.icon.art-img{display:block;object-fit:contain}
   /* Гардероб и магазин на телефоне: сцена компактнее, карточки в две колонки */
   .screen.wardrobe .stage{min-height:230px}
   .screen.wardrobe .stage .token{width:140px}
-  .screen.wardrobe .worn{font-size:26px}
   .screen.wardrobe .pick{min-width:48px;min-height:48px}
   .screen.wardrobe .pick .token{width:32px}
   .screen.wardrobe .items,.screen.shop .shop-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}

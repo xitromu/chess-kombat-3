@@ -765,10 +765,10 @@
   }
 
   // Знакомство перед боем: возглас, выход врага, имя и характер, разбор любимого дебюта.
-  const BRIEF_PAUSE_MS = 850;
+  const BRIEF_PAUSE_MS = 1060;
   const BRIEF_FALLBACK_MS = 1900;
-  const DEMO_START_MS = 900;
-  const DEMO_STEP_MS = 1100;
+  const DEMO_START_MS = 1125;
+  const DEMO_STEP_MS = 1375;
   let briefTimers = [];
   let briefToken = 0;
   let stopActiveDemo = null;
@@ -970,18 +970,20 @@
     const orientation = config.orientation || 'w';
     const title = config.title || ('Любимый дебют: ' + opening.name);
     box.innerHTML =
-      '<div class="faceoff-demo-board" id="faceoff-demo-board"></div>' +
-      '<div class="faceoff-demo-info">' +
-        '<h3 class="faceoff-demo-title">' + escHtml(title) + '</h3>' +
-        (main && main.name ? '<p class="faceoff-demo-branch">' + escHtml(main.name) + '</p>' : '') +
-        '<p class="faceoff-demo-moves" id="faceoff-demo-moves"></p>' +
-        '<div class="faceoff-demo-controls" role="group" aria-label="Промотка дебюта">' +
+      '<div class="faceoff-demo-stage">' +
+        '<div class="faceoff-demo-board" id="faceoff-demo-board"></div>' +
+        '<div class="faceoff-demo-controls board-dock" role="group" aria-label="Промотка дебюта">' +
           '<button class="btn round tiny" type="button" data-demo="prev" aria-label="Предыдущий ход"><span aria-hidden="true">‹</span></button>' +
           '<button class="btn tiny" type="button" data-demo="auto" aria-pressed="true">Пауза</button>' +
           '<button class="btn round tiny" type="button" data-demo="next" aria-label="Следующий ход"><span aria-hidden="true">›</span></button>' +
           '<button class="btn tiny" type="button" data-demo="repeat">Повторить</button>' +
           '<span class="pill faceoff-demo-count" id="faceoff-demo-count" role="status"></span>' +
         '</div>' +
+      '</div>' +
+      '<div class="faceoff-demo-info">' +
+        '<h3 class="faceoff-demo-title">' + escHtml(title) + '</h3>' +
+        (main && main.name ? '<p class="faceoff-demo-branch">' + escHtml(main.name) + '</p>' : '') +
+        '<p class="faceoff-demo-moves" id="faceoff-demo-moves"></p>' +
         (idea && idea.full ? '<p class="faceoff-demo-idea"><b>Идея</b>' + escHtml(idea.full) + '</p>' : '') +
         (sides && sides.pro ? '<p class="faceoff-demo-idea faceoff-demo-pro"><b>Сильные стороны</b>' + escHtml(sides.pro) + '</p>' : '') +
         (sides && sides.con ? '<p class="faceoff-demo-idea faceoff-demo-con"><b>Слабые стороны</b>' + escHtml(sides.con) + '</p>' : '') +
@@ -1199,14 +1201,14 @@
       { stage: 'brief', line: about, minMs: 2400 },
       { stage: 'brief', line: hints, minMs: 1600 },
       {
-        stage: 'opening', line: openingLine, minMs: Math.max(4200, main.moves.length * DEMO_STEP_MS + DEMO_START_MS),
+        stage: 'opening', line: openingLine, minMs: Math.max(5250, main.moves.length * DEMO_STEP_MS + DEMO_START_MS),
         prepare: () => startOpeningDemo({ opening: opening, main: main, idea: idea, sides: openingSides(opening), orientation: boss.color })
       }
     ];
     if (friendOpening && friendOpeningLine) {
       steps.push({
         stage: 'friend-opening', line: friendOpeningLine,
-        minMs: Math.max(4200, friendMain.moves.length * DEMO_STEP_MS + DEMO_START_MS),
+        minMs: Math.max(5250, friendMain.moves.length * DEMO_STEP_MS + DEMO_START_MS),
         prepare: () => startOpeningDemo({
           opening: friendOpening, main: friendMain, idea: friendIdea, sides: friendSides, orientation: playerColor,
           title: 'Любимый дебют друга: ' + friendOpening.name
@@ -1233,6 +1235,105 @@
     showFaceoffStage('ready');
   }
 
+  const DIFF_LEVELS_FALLBACK = [null,
+    { skill: 5, depth: 6, miss: 0.10 }, { skill: 10, depth: 8, miss: 0.06 },
+    { skill: 14, depth: 10, miss: 0.03 }, { skill: 18, depth: 13, miss: 0.01 }, { skill: 20, depth: 15, miss: 0 }];
+  const DIFF_FIELDS = [
+    { key: 'skill', label: 'Ум', title: 'Ум босса', min: 0, max: 20 },
+    { key: 'depth', label: 'Глубина', title: 'Глубина расчёта', min: 1, max: 20 },
+    { key: 'miss', label: 'Ошибки', title: 'Ошибки босса, %', min: 0, max: 30 }
+  ];
+
+  function difficultyLevel(tier) {
+    const levels = (C && C.LEVELS) || (root.ChessKombat && root.ChessKombat.LEVELS) || DIFF_LEVELS_FALLBACK;
+    return levels[tier] || DIFF_LEVELS_FALLBACK[tier] || DIFF_LEVELS_FALLBACK[1];
+  }
+
+  function difficultyDefaults(tier) {
+    const level = difficultyLevel(tier);
+    return { skill: level.skill, depth: level.depth, miss: Math.round((Number(level.miss) || 0) * 100) };
+  }
+
+  function difficultyClamp(value, min, max, fallback) {
+    if (value === undefined || value === null || value === '') return fallback;
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.trunc(number)));
+  }
+
+  function bossDifficultyValues(p, boss) {
+    const def = difficultyDefaults(boss && boss.tier);
+    const d = p && p.settings && p.settings.difficulty;
+    const row = d && d.bosses && typeof d.bosses === 'object' && boss ? d.bosses[String(boss.id)] : null;
+    return {
+      skill: difficultyClamp(row && row.skill, 0, 20, def.skill),
+      depth: difficultyClamp(row && row.depth, 1, 20, def.depth),
+      miss: difficultyClamp(row && row.miss, 0, 30, def.miss)
+    };
+  }
+
+  function changedDifficultyCount(p) {
+    const slots = C.Bosses && Array.isArray(C.Bosses.slots) ? C.Bosses.slots : [];
+    const d = p && p.settings && p.settings.difficulty;
+    if (!d || !d.bosses || typeof d.bosses !== 'object') return 0;
+    let count = 0;
+    for (const boss of slots) {
+      if (!d.bosses[String(boss.id)]) continue;
+      const def = difficultyDefaults(boss.tier);
+      const values = bossDifficultyValues(p, boss);
+      if (values.skill !== def.skill || values.depth !== def.depth || values.miss !== def.miss) count += 1;
+    }
+    return count;
+  }
+
+  function renderDifficultyMatrix(p) {
+    const box = $('difficulty-matrix');
+    if (!box) return;
+    const slots = C.Bosses && Array.isArray(C.Bosses.slots) ? C.Bosses.slots : [];
+    if (!slots.length) {
+      box.innerHTML = '<p class="note">Список боссов пока недоступен.</p>';
+      return;
+    }
+    const custom = !!(p.settings && p.settings.difficulty && p.settings.difficulty.enabled);
+    let body = '';
+    for (let tier = 1; tier <= 5; tier += 1) {
+      const def = difficultyDefaults(tier);
+      const group = slots.filter(slot => Number(slot.tier) === tier);
+      if (!group.length) continue;
+      body += '<tr class="difficulty-tier-row"><th colspan="4" scope="rowgroup">Ярус ' + tier +
+        ' <span>по умолчанию: ум ' + def.skill + ' · глубина ' + def.depth + ' · ошибки ' + def.miss + '%</span></th></tr>';
+      for (const boss of group) {
+        const values = custom ? bossDifficultyValues(p, boss) : def;
+        body += '<tr data-diff-boss="' + boss.id + '"><th scope="row">' + escHtml(boss.name) + '</th>';
+        for (const field of DIFF_FIELDS) {
+          body += '<td class="diff-cell"><input class="diff-input" type="number" inputmode="numeric" pattern="[0-9]*" step="1" min="' +
+            field.min + '" max="' + field.max + '" value="' + values[field.key] + '" data-boss="' + boss.id +
+            '" data-field="' + field.key + '" aria-label="' + escHtml(field.title + ': ' + boss.name) + '"' +
+            (custom ? '' : ' disabled') + '></td>';
+        }
+        body += '</tr>';
+      }
+    }
+    box.innerHTML = '<div class="difficulty-table-wrap"><table class="difficulty-table"><thead><tr><th scope="col">Босс</th>' +
+      DIFF_FIELDS.map(field => '<th scope="col" title="' + escHtml(field.title + ' (' + field.min + '–' + field.max + ')') + '">' +
+        escHtml(field.label) + '</th>').join('') +
+      '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function renderDifficultySummary(p) {
+    const d = p && p.settings && p.settings.difficulty;
+    const custom = !!(d && d.enabled);
+    const changed = changedDifficultyCount(p);
+    if ($('difficulty-summary')) {
+      $('difficulty-summary').textContent = custom
+        ? (changed
+          ? 'Сейчас: своя матрица — изменено боссов: ' + changed + ' из 50.'
+          : 'Сейчас: своя матрица — все значения как по умолчанию.')
+        : 'Сейчас: обычная, по ярусам — ум 5→20, глубина 6→15, ошибки 10%→0%.';
+    }
+    if ($('difficulty-reset')) $('difficulty-reset').disabled = changed === 0;
+  }
+
   function renderSettings(p) {
     $('set-voice').setAttribute('aria-checked', p.settings.voice ? 'true' : 'false');
     $('set-sound').setAttribute('aria-checked', p.settings.sound ? 'true' : 'false');
@@ -1245,6 +1346,14 @@
     $('game-pieces').checked = !!p.settings.uglyPieces;
     $('set-backdrops').setAttribute('aria-checked', p.settings.randomBackdrops ? 'true' : 'false');
     if ($('set-eval')) $('set-eval').setAttribute('aria-checked', p.settings.showEval !== false ? 'true' : 'false');
+    const d = Object.assign({ enabled: false, bosses: {} }, p.settings.difficulty || {});
+    const custom = !!d.enabled;
+    if ($('set-custom-diff')) $('set-custom-diff').setAttribute('aria-checked', custom ? 'true' : 'false');
+    const matrix = $('difficulty-matrix');
+    const active = doc.activeElement;
+    const editing = matrix && active && typeof matrix.contains === 'function' && matrix.contains(active);
+    if (matrix && !editing) renderDifficultyMatrix(p);
+    renderDifficultySummary(p);
   }
 
   // --- фоны экранов (работа 3B-2): арены по ярусу, База, «разные фоны» из шести ---
@@ -1577,6 +1686,74 @@
       if (line) line.hidden = true;
     }
   });
+
+  // Своя сложность: матрица по боссам. Выключено — действует обычная таблица по ярусам;
+  // включено — для каждого босса можно поправить ум, глубину и ошибки (остальные поля — по умолчанию).
+  function saveBossDifficulty(bossId, field, value) {
+    const p = loadProfile();
+    const boss = C.Bosses && typeof C.Bosses.byId === 'function' ? C.Bosses.byId(Number(bossId)) : null;
+    if (!boss) return null;
+    const current = bossDifficultyValues(p, boss);
+    if (current[field] === value) return current;
+    const next = Object.assign({}, current, { [field]: value });
+    const def = difficultyDefaults(boss.tier);
+    const bosses = Object.assign({}, (p.settings.difficulty && p.settings.difficulty.bosses) || {});
+    if (next.skill === def.skill && next.depth === def.depth && next.miss === def.miss) delete bosses[String(boss.id)];
+    else bosses[String(boss.id)] = next;
+    p.settings.difficulty = Object.assign({}, p.settings.difficulty || {}, { bosses: bosses });
+    saveProfile(p);
+    return next;
+  }
+  if ($('set-custom-diff')) $('set-custom-diff').addEventListener('click', () => {
+    const p = loadProfile();
+    const d = Object.assign({ enabled: false, bosses: {} }, p.settings.difficulty || {});
+    p.settings.difficulty = Object.assign({}, d, { enabled: !d.enabled });
+    saveProfile(p);
+    renderSettings(loadProfile());
+  });
+  if ($('difficulty-reset')) $('difficulty-reset').addEventListener('click', () => {
+    const p = loadProfile();
+    p.settings.difficulty = Object.assign({}, p.settings.difficulty || {}, { bosses: {} });
+    saveProfile(p);
+    renderSettings(loadProfile());
+  });
+  const diffMatrix = $('difficulty-matrix');
+  if (diffMatrix) {
+    const readDiffInput = target => {
+      const input = target && typeof target.closest === 'function' ? target.closest('.diff-input') : null;
+      if (!input || !input.dataset) return null;
+      const field = DIFF_FIELDS.find(item => item.key === input.dataset.field);
+      const bossId = Number(input.dataset.boss);
+      return field && bossId ? { input: input, field: field, bossId: bossId } : null;
+    };
+    diffMatrix.addEventListener('input', event => {
+      const info = readDiffInput(event.target);
+      if (!info) return;
+      if (String(info.input.value).trim() === '') return;
+      let number = Number(info.input.value);
+      if (!Number.isFinite(number)) return;
+      number = Math.min(info.field.max, Math.max(info.field.min, Math.trunc(number)));
+      if (String(number) !== info.input.value) info.input.value = String(number);
+      saveBossDifficulty(info.bossId, info.field.key, number);
+      renderDifficultySummary(loadProfile());
+    });
+    diffMatrix.addEventListener('change', event => {
+      const info = readDiffInput(event.target);
+      if (!info) return;
+      const p = loadProfile();
+      const boss = C.Bosses && typeof C.Bosses.byId === 'function' ? C.Bosses.byId(info.bossId) : null;
+      const current = boss ? bossDifficultyValues(p, boss) : null;
+      let number = Number(info.input.value);
+      if (String(info.input.value).trim() === '' || !Number.isFinite(number)) {
+        number = current ? current[info.field.key] : info.field.min;
+      }
+      number = Math.min(info.field.max, Math.max(info.field.min, Math.trunc(number)));
+      info.input.value = String(number);
+      if (current && current[info.field.key] === number) return;
+      saveBossDifficulty(info.bossId, info.field.key, number);
+      renderDifficultySummary(loadProfile());
+    });
+  }
 
   $('settings-export').addEventListener('click', () => {
     try {

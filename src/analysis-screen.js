@@ -819,17 +819,21 @@
       }
       const markers = '<defs><marker id="analysis-arrow-played" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#d63c2b"/></marker>' +
         '<marker id="analysis-arrow-best" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#15855a"/></marker></defs>';
-      stage.innerHTML = '<div class="analysis-board-wrap">' + Board.html({ fen, orientation: this.playerColor(), coords: true, last, label }) +
+      stage.innerHTML = '<div class="analysis-board-col">' +
+        '<div class="analysis-board-wrap">' + Board.html({ fen, orientation: this.playerColor(), coords: true, last, label }) +
         '<svg class="analysis-arrows" viewBox="0 0 8 8" aria-hidden="true">' + markers + arrows + '</svg></div>' +
-        '<div class="analysis-comparison"><h3>' + escape(label) + '</h3><div class="analysis-position-nav">' +
+        '<div class="analysis-position-nav board-dock" role="group" aria-label="Ходы разбора">' +
         '<button type="button" class="btn tiny" data-compare-action="prev"' + (index <= 0 ? ' disabled' : '') + '>Назад</button>' +
         '<button type="button" class="btn tiny" data-compare-action="next"' + (index < 0 || index >= moves.length - 1 ? ' disabled' : '') + '>Дальше</button></div>' +
+        '<div class="analysis-move-list" aria-label="Твои ходы">' + moves.map(move => '<button type="button" class="btn tiny" data-ply="' + move.ply +
+          '" aria-pressed="' + (move.ply === this.focused) + '">' + escape(Math.floor((move.ply - 1) / 2) + 1 + (move.ply % 2 ? '.' : '…') + move.move) + '</button>').join('') + '</div>' +
+        '</div>' +
+        '<div class="analysis-comparison"><h3>' + escape(label) + '</h3>' +
         button('before', 'До хода', false) + button('played', 'Сыграно: ' + name(position.played), false) +
         button('best', best ? 'Лучше: ' + name(best) : 'Лучший ход', !best) +
         '<p class="analysis-compare-reason">' + escape(hint) + '</p><p class="note" role="status">' + escape(bestStatus) + '</p>' +
         (this.comparisonMoves.has(this.focused) && !best ? '<button type="button" class="btn tiny" data-compare-action="retry">Повторить оценку</button>' : '') +
-        '<div class="analysis-move-list" aria-label="Твои ходы">' + moves.map(move => '<button type="button" class="btn tiny" data-ply="' + move.ply +
-          '" aria-pressed="' + (move.ply === this.focused) + '">' + escape(Math.floor((move.ply - 1) / 2) + 1 + (move.ply % 2 ? '.' : '…') + move.move) + '</button>').join('') + '</div></div>';
+        '</div>';
       if (focused) {
         const selector = focused.action ? '[data-compare-action="' + focused.action + '"]' : '[data-ply="' + Number(focused.ply) + '"]';
         const button = stage.querySelector(selector);

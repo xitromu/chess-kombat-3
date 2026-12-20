@@ -49,6 +49,7 @@
       const byId = id => doc.getElementById(id);
 
       this.token = byId('wardrobe-hero');
+      this.wornBack = byId('wardrobe-worn-back');
       this.worn = byId('wardrobe-worn');
       this.picker = byId('wardrobe-heroes');
       this.slotsBox = byId('wardrobe-slots');
@@ -133,17 +134,22 @@
         this.token.style.setProperty('--hue', Model.colorRotation(colorItem, hero.color) + 'deg');
         this.token.classList.toggle('is-trying', !!this.tryColor);
       }
-      if (!this.worn) return;
+      if (!this.worn && !this.wornBack) return;
       const tried = this.tryItem ? this.shop.byId(this.tryItem) : null;
-      let html = '';
+      let back = '';
+      let front = '';
       for (const slot of Model.OUTFIT_SLOTS) {
         const trying = !!tried && tried.slot === slot;
         const itemId = trying ? tried.id : outfit[slot];
         const item = itemId ? this.shop.byId(itemId) : null;
         if (!item) continue;
-        html += '<span class="worn worn-' + slot + (trying ? ' is-trying' : '') + '">' + Model.artHtml(item, this.icon) + '</span>';
+        const fit = Model.wornFit(hero.id, item);
+        const html = '<span class="worn worn-' + slot + (trying ? ' is-trying' : '') + '" data-item="' + Model.escapeHtml(item.id) +
+          '" style="left:' + fit.x + '%;top:' + fit.y + '%;width:' + fit.w + '%">' + Model.artHtml(item, this.icon) + '</span>';
+        if (fit.layer === 'back') back += html; else front += html;
       }
-      this.worn.innerHTML = html;
+      if (this.wornBack) this.wornBack.innerHTML = back;
+      if (this.worn) this.worn.innerHTML = front;
     }
 
     renderPicker(hero) {

@@ -135,6 +135,32 @@
       return LIMITS.advices + (Number(profile.adviceSlots) || 0) + fed + this.adviceBonus;
     }
 
+    // Своя сложность из настроек: общая таблица по ярусам + правки матрицы для конкретного босса.
+    // Возвращает параметры только для ходов босса этого боя; подсказки и разбор их не используют.
+    fightDifficulty(boss) {
+      const settings = this.store && this.store.profile && this.store.profile.settings;
+      const d = settings && settings.difficulty;
+      if (!d || !d.enabled) return null;
+      const info = boss || {};
+      const id = Math.trunc(Number(info.id) || 0);
+      const tier = Math.min(5, Math.max(1, Math.trunc(Number(info.tier) || 1)));
+      let LEVELS = null;
+      try { LEVELS = dependency('LEVELS', './engine.js'); } catch (error) { LEVELS = null; }
+      const base = LEVELS && LEVELS[tier] ? LEVELS[tier] : { skill: 10, depth: 8, miss: 0.05 };
+      const row = d.bosses && typeof d.bosses === 'object' ? d.bosses[String(id)] : null;
+      const pick = (key, fallback) => {
+        const raw = row && row[key];
+        const number = Number(raw);
+        return raw !== undefined && raw !== null && Number.isFinite(number) ? Math.trunc(number) : fallback;
+      };
+      return {
+        enabled: true,
+        skill: pick('skill', base.skill),
+        depth: pick('depth', base.depth),
+        miss: pick('miss', Math.round((Number(base.miss) || 0) * 100))
+      };
+    }
+
     startFight(boss, opts) {
       const options = opts || {};
       const bonus = Number(options.adviceBonus);
@@ -153,7 +179,8 @@
       this.game.start(boss, boss.tier, undefined, {
         heroId: this.store.profile.heroId,
         adviceLimit: this.currentLimit(),
-        seed: seedValue
+        seed: seedValue,
+        difficulty: this.fightDifficulty(boss)
       });
       return this.game.state;
     }

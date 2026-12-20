@@ -5,6 +5,7 @@
   const VERSION = 1;
   const JOURNAL_MAX = 200;
   const HEROES = 5;
+  const BOSSES_TOTAL = 50;
   const DEFAULT_NAME = 'Гость';
 
   function defaults() {
@@ -28,7 +29,8 @@
       journal: [],
       daily: { day: 'YYYY-MM-DD', chest: false, zonePaid: 0, zoneMaintain: 0, task: false },
       zone: {},
-      settings: { voice: false, sound: true, volume: 1, uglyPieces: false, randomBackdrops: false, showEval: true, boardTheme: 'confetti', trail: null, firework: null, finale: null },
+      settings: { voice: false, sound: true, volume: 1, uglyPieces: false, randomBackdrops: false, showEval: true, boardTheme: 'confetti', trail: null, firework: null, finale: null,
+        difficulty: { enabled: false, bosses: {} } },
       tutorial: { step: 0, done: false },
       stats: { games: 0 }
     };
@@ -229,6 +231,25 @@
     settings.trail = toIdOrNull(settings.trail);
     settings.firework = toIdOrNull(settings.firework);
     settings.finale = toIdOrNull(settings.finale);
+    const difficulty = isPlain(settings.difficulty) ? settings.difficulty : {};
+    const rawBosses = isPlain(difficulty.bosses) ? difficulty.bosses : {};
+    const bosses = {};
+    for (const key of Object.keys(rawBosses)) {
+      if (!/^\d+$/.test(key)) continue;
+      const id = Number(key);
+      if (!(id >= 1 && id <= BOSSES_TOTAL)) continue;
+      const row = rawBosses[key];
+      if (!isPlain(row)) continue;
+      const clean = {};
+      if (row.skill !== undefined && row.skill !== null && Number.isFinite(Number(row.skill))) clean.skill = toInt(row.skill, 0, 20, 10);
+      if (row.depth !== undefined && row.depth !== null && Number.isFinite(Number(row.depth))) clean.depth = toInt(row.depth, 1, 20, 8);
+      if (row.miss !== undefined && row.miss !== null && Number.isFinite(Number(row.miss))) clean.miss = toInt(row.miss, 0, 30, 5);
+      if (Object.keys(clean).length) bosses[String(id)] = clean;
+    }
+    settings.difficulty = {
+      enabled: toBool(difficulty.enabled, false),
+      bosses: bosses
+    };
     out.settings = settings;
 
     const tutorial = isPlain(out.tutorial) ? out.tutorial : {};

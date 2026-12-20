@@ -59,8 +59,18 @@
 /* Баланс фигур и сила позиции: компактные полоски в духе шахматных сайтов. */
 .position-info{display:grid;gap:4px;min-width:0}
 .material-balance,.eval-line{display:grid;align-items:center;gap:6px;min-width:0;padding:3px 8px;background:var(--card);border:2px solid var(--ink);border-radius:12px;font-size:12px;line-height:1.15}
-.material-balance{grid-template-columns:auto minmax(0,1fr) auto auto}
+.material-balance{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);min-height:34px}
 .eval-line{grid-template-columns:auto minmax(0,1fr) auto}
+.material-side{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.material-mine{justify-content:flex-start}
+.material-foe{justify-content:flex-end}
+.material-who{font-family:var(--font-display);font-size:12px;color:var(--ink-soft);white-space:nowrap}
+.material-pieces{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap;min-height:24px}
+.material-piece{display:inline-flex;align-items:center;gap:1px}
+.material-icon{width:24px;height:24px;display:block;flex:none}
+.material-icon.is-white{color:#fff6df;--piece-outline:#243346;--piece-detail:#243346;filter:drop-shadow(0 1px 0 #24334666)}
+.material-icon.is-black{color:#243346;--piece-outline:#f6ead2;--piece-detail:#f6ead2;filter:drop-shadow(0 1px 0 #11192388)}
+.material-count{font-family:var(--font-display);font-size:13px;font-weight:800;line-height:1}
 .position-side{white-space:nowrap;font-family:var(--font-display);font-size:12px;color:var(--ink-soft)}
 .position-side b{font-size:13px;color:var(--ink)}
 .position-bar{display:flex;min-width:0;height:10px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--coral)}

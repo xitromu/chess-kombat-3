@@ -368,28 +368,37 @@
       }
     }
 
-    // Надетые вещи на герое в комнате — значки-заглушки на своих местах (голова, шея, глаза, спина).
-    // Настоящий арт — этап 3; цвет героя ставит main.js через --hue на токене.
+    // Надетые вещи в комнате: спина — под героем, голова/шея/глаза — поверх, с посадкой по фигуре.
     renderWorn(card, profile, heroId) {
       const box = card.querySelector('.hero-token');
       if (!box) return;
-      let layer = box.querySelector('.worn-layer');
-      if (!layer) {
-        layer = this.doc.createElement('div');
-        layer.className = 'worn-layer';
-        layer.setAttribute('aria-hidden', 'true');
-        // Слой надетых вещей — поверх жетона: у .token[data-hero] фильтр hue-rotate создаёт свой контекст наложения,
-        // и вставленный перед картинкой слой оказывается под ней (ревью 3F, D-1).
-        box.append(layer);
+      let backLayer = box.querySelector('.worn-layer-back');
+      let frontLayer = box.querySelector('.worn-layer-front');
+      if (!backLayer) {
+        backLayer = this.doc.createElement('div');
+        backLayer.className = 'worn-layer worn-layer-back';
+        backLayer.setAttribute('aria-hidden', 'true');
+        box.append(backLayer);
+      }
+      if (!frontLayer) {
+        frontLayer = this.doc.createElement('div');
+        frontLayer.className = 'worn-layer worn-layer-front';
+        frontLayer.setAttribute('aria-hidden', 'true');
+        box.append(frontLayer);
       }
       const outfit = Model.getOutfit(profile, heroId);
-      let html = '';
+      let back = '';
+      let front = '';
       for (const slot of Model.OUTFIT_SLOTS) {
         const item = outfit[slot] ? this.shop.byId(outfit[slot]) : null;
         if (!item) continue;
-        html += '<span class="worn worn-' + slot + '">' + Model.artHtml(item, this.icon) + '</span>';
+        const fit = Model.wornFit(heroId, item);
+        const html = '<span class="worn worn-' + slot + '" data-item="' + Model.escapeHtml(item.id) +
+          '" style="left:' + fit.x + '%;top:' + fit.y + '%;width:' + fit.w + '%">' + Model.artHtml(item, this.icon) + '</span>';
+        if (fit.layer === 'back') back += html; else front += html;
       }
-      if (layer.innerHTML !== html) layer.innerHTML = html;
+      if (backLayer.innerHTML !== back) backLayer.innerHTML = back;
+      if (frontLayer.innerHTML !== front) frontLayer.innerHTML = front;
     }
 
     renderDream(profile) {

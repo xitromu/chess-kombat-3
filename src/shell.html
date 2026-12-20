@@ -250,9 +250,9 @@
         <div class="trim"></div>
         <div class="stage">
           <div class="stage-token" id="wardrobe-token-box">
+            <div class="worn-layer worn-layer-back" id="wardrobe-worn-back" aria-hidden="true"></div>
             <img class="token" id="wardrobe-hero" data-hero="1" alt="Герой" role="img" aria-label="Герой">
-            <!-- Надетые вещи на своих местах: значки-заглушки до этапа 3 -->
-            <div class="worn-layer" id="wardrobe-worn" aria-hidden="true"></div>
+            <div class="worn-layer worn-layer-front" id="wardrobe-worn" aria-hidden="true"></div>
           </div>
         </div>
         <div class="heroes-picker" id="wardrobe-heroes" role="group" aria-label="Выбери героя"></div>
@@ -359,11 +359,10 @@
           </div>
         </div>
         <div class="position-info" id="position-info">
-          <div class="material-balance" id="material-balance" role="status" aria-live="polite" aria-label="Баланс фигур">
-            <span class="position-side">Ты <b id="material-mine-value">39</b></span>
-            <div class="position-bar" aria-hidden="true"><i id="material-mine-bar"></i></div>
-            <span class="position-side"><b id="material-foe-value">39</b> Босс</span>
+          <div class="material-balance" id="material-balance" role="status" aria-live="polite" aria-label="Разница в фигурах">
+            <span class="material-side material-mine"><b class="material-who">Ты</b><span class="material-pieces" id="material-mine-pieces"></span></span>
             <b class="position-diff is-even" id="material-diff">Ровно</b>
+            <span class="material-side material-foe"><span class="material-pieces" id="material-foe-pieces"></span><b class="material-who">Босс</b></span>
           </div>
           <div class="eval-line" id="eval-line" role="status" aria-live="polite" aria-label="Сила позиции" hidden>
             <span class="position-side">Сила</span>
@@ -438,6 +437,19 @@
           <div class="setting"><span id="set-ugly-label">Фантастические фигуры</span><button class="switch" id="set-ugly" type="button" role="switch" aria-checked="true" aria-labelledby="set-ugly-label"></button></div>
           <div class="setting"><span id="set-backdrops-label">Разные фоны</span><button class="switch" id="set-backdrops" type="button" role="switch" aria-checked="false" aria-labelledby="set-backdrops-label"></button></div>
           <div class="setting"><span id="set-eval-label">Сила позиции</span><button class="switch" id="set-eval" type="button" role="switch" aria-checked="true" aria-labelledby="set-eval-label"></button></div>
+        </div>
+      </div>
+      <div class="tile difficulty-tile">
+        <div class="trim"></div>
+        <div class="body">
+          <h2>Сложность боссов</h2>
+          <p class="difficulty-summary" id="difficulty-summary">Сейчас: обычная, по ярусам.</p>
+          <div class="setting"><span id="set-custom-diff-label">Своя сложность</span><button class="switch" id="set-custom-diff" type="button" role="switch" aria-checked="false" aria-labelledby="set-custom-diff-label"></button></div>
+          <div class="difficulty-tools">
+            <p class="note difficulty-help">Выключено — обычная сложность по ярусам. Включи «Свою сложность» и правь в таблице ум, глубину и ошибки любого босса; значения применятся в новом бою.</p>
+            <button class="btn tiny" id="difficulty-reset" type="button" disabled>Сбросить к обычным</button>
+          </div>
+          <div class="difficulty-matrix" id="difficulty-matrix" role="group" aria-label="Сложность боссов по ярусам"></div>
         </div>
       </div>
       <div class="tile">
@@ -532,7 +544,7 @@
       <div class="replay-layout">
         <div class="replay-stage">
           <div class="replay-board" id="replay-board" role="group" aria-label="Доска партии"></div>
-          <div class="replay-nav">
+          <div class="replay-nav board-dock">
             <button class="btn round" id="replay-first" type="button" aria-label="Начало партии"><span aria-hidden="true">‹‹</span></button>
             <button class="btn round" id="replay-prev" type="button" aria-label="Предыдущий ход"><span aria-hidden="true">‹</span></button>
             <button class="btn" id="replay-auto" type="button" aria-pressed="false">Само</button>

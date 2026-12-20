@@ -13,7 +13,8 @@
 /* Статус: «Считаю ходы 4/12», «Разбор не вышел. Попробовать?» — числа не слова (ТЗ F-8). */
 #analysis-status{font-family:var(--font-display);font-size:16px;text-align:center;min-height:22px}
 .analysis-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,320px);gap:12px;align-items:start}
-.analysis-board-wrap{position:relative;inline-size:min(100%,calc(100dvh - 170px));max-width:none;aspect-ratio:1;justify-self:center;container-type:inline-size}
+.analysis-board-col{--analysis-board-size:min(100%,calc(100dvh - 170px));display:grid;gap:8px;min-width:0;width:var(--analysis-board-size);max-width:100%;justify-self:center;align-content:start}
+.analysis-board-wrap{position:relative;inline-size:100%;max-width:none;aspect-ratio:1;justify-self:center;container-type:inline-size}
 .analysis-stage .rb-board{max-width:none;margin:0}
 .analysis-board-wrap .rb-board.rb-md{font-size:clamp(18px,3.4vw,34px);font-size:clamp(16px,8.4cqw,78px)}
 .analysis-arrows{position:absolute;inset:3px;inline-size:calc(100% - 6px);block-size:calc(100% - 6px);pointer-events:none;overflow:visible}
@@ -26,10 +27,10 @@
 .analysis-choice.best{border-color:var(--leaf-deep)}
 .analysis-choice[aria-pressed="true"]{background:var(--sun)}
 .analysis-compare-reason{font-size:16px;line-height:1.35}
-.analysis-move-list{display:flex;gap:6px;flex-wrap:wrap;max-height:220px;overflow:auto;padding:4px}
-.analysis-move-list .btn{min-height:44px;padding:4px 8px;font-size:13px}
+.analysis-move-list{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;width:100%;padding:2px 2px 6px;scrollbar-width:thin}
+.analysis-move-list .btn{flex:none;min-height:44px;padding:4px 8px;font-size:13px}
 .analysis-move-list .btn[aria-pressed="true"]{background:var(--sun)}
-@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-wrap{inline-size:min(100%,calc(100dvh - 160px))}}
+@media(max-width:700px){.analysis-stage{grid-template-columns:minmax(0,1fr)}.analysis-board-col{--analysis-board-size:min(100%,calc(100dvh - 160px))}}
 .analysis-kid:empty,.analysis-secret:empty{display:none}
 .analysis-kid-title{font-family:var(--font-display);font-size:18px;text-align:center;line-height:1.25}
 .analysis-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}

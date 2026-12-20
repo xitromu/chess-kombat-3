@@ -6,7 +6,7 @@
   // Данные собирают чистые функции (cards, statOf, ideaOf) — их проверяет tests/screens/atlas.test.js.
   // Клик по карточке ничего не меняет в профиле: только событие atlasOpen, куда вести — решает main.js.
 
-  const AUTO_MS = 700;          // автопрокрутка основной линии
+  const AUTO_MS = 875;          // автопрокрутка основной линии (+25% к прежним 700 мс)
   const MAX_PLIES = 12;         // длиннее основной линии в книге нет
   const CARDS_TOTAL = 10;
 
@@ -380,15 +380,11 @@
       });
     }
 
-    foldHtml(card) {
+    foldControlsHtml(card) {
       const Board = board({ C: this.C });
       const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
-      const line = Board ? Board.lineText(card.san, ply) : '';
-      const extra = card.branches.slice(0, 2).map(name => '<li>' + this.escape(name) + '</li>').join('');
-      return '<div class="atlas-fold">' +
-        '<div class="atlas-fold-cap"><span class="atlas-line">' + (line ? this.escape(line) : '—') + '</span>' +
-        '<span class="pill atlas-plies">' + ply + '/' + card.san.length + '</span></div>' +
-        '<div class="atlas-fold-nav">' +
+      return '<div class="atlas-fold-controls">' +
+        '<div class="atlas-fold-nav board-dock" role="group" aria-label="Управление линией">' +
         '<button class="btn round tiny" type="button" data-act="first" aria-label="В начало"' + (ply === 0 ? ' disabled' : '') + '>|‹</button>' +
         '<button class="btn round tiny" type="button" data-act="prev" aria-label="' + TEXT.prev + '"' +
         (ply === 0 ? ' disabled' : '') + '><span aria-hidden="true">‹</span></button>' +
@@ -404,6 +400,16 @@
             (ply === index + 1) + '"' + (plain ? ' title="' + this.escape(plain) + '" aria-label="' + this.escape((Board ? Board.moveLabel(san, index) : san) + ' — ' + plain) + '"' : '') +
             '>' + this.escape(Board ? Board.moveLabel(san, index) : san) + '</button>';
         }).join('') + '</div>' +
+        '</div>';
+    }
+
+    foldDetailsHtml(card) {
+      const Board = board({ C: this.C });
+      const ply = Math.max(0, Math.min(card.san.length, toInt(this.ply, 0, MAX_PLIES, 0)));
+      const line = Board ? Board.lineText(card.san, ply) : '';
+      const extra = card.branches.slice(0, 2).map(name => '<li>' + this.escape(name) + '</li>').join('');
+      return '<div class="atlas-fold-cap"><span class="atlas-line">' + (line ? this.escape(line) : '—') + '</span>' +
+        '<span class="pill atlas-plies">' + ply + '/' + card.san.length + '</span></div>' +
         (ply > 0 && Board && typeof Board.plainMove === 'function' && Board.plainMove(card.san[ply - 1])
           ? '<p class="atlas-plain" role="note">Ход словами: ' + this.escape(Board.plainMove(card.san[ply - 1])) + '</p>' : '') +
         '<p class="atlas-idea" role="note" aria-label="' + this.escape(TEXT.idea + ': ' + card.idea.full) + '">' +
@@ -414,8 +420,11 @@
           '<b>' + TEXT.sidesCon + '</b>' + this.escape(card.sides.con) + '</p>' : '') +
         '<p class="atlas-caprice" role="note" aria-label="' + this.escape(TEXT.caprice + ': ' + card.caprice.full) + '">' +
         '<b>' + TEXT.caprice + '</b>' + this.escape(card.caprice.short) + '</p>' +
-        (extra ? '<ul class="atlas-branches"><b>' + TEXT.fold + '</b>' + extra + '</ul>' : '') +
-        '</div>';
+        (extra ? '<ul class="atlas-branches"><b>' + TEXT.fold + '</b>' + extra + '</ul>' : '');
+    }
+
+    foldHtml(card) {
+      return '<div class="atlas-fold">' + this.foldControlsHtml(card) + this.foldDetailsHtml(card) + '</div>';
     }
 
     cardHtml(card) {
@@ -449,7 +458,13 @@
         (open ? 'true' : 'false') + '">' + (open ? TEXT.foldOff : 'Разобрать') + '</button>' +
         '</div>';
       return '<article class="atlas-card' + (open ? ' is-open' : '') + '" data-card="' + card.id + '">' +
-        (open ? '<div class="atlas-board-view">' + this.boardHtml(card) + '</div><div class="atlas-details">' + content + this.foldHtml(card) + '</div>' : content) +
+        (open
+          ? '<div class="atlas-board-col">' +
+              '<div class="atlas-board-view">' + this.boardHtml(card) + '</div>' +
+              this.foldControlsHtml(card) +
+            '</div>' +
+            '<div class="atlas-details">' + content + this.foldDetailsHtml(card) + '</div>'
+          : content) +
         '</article>';
     }
 

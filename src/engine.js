@@ -19,16 +19,31 @@
     n = Math.imul(n ^ n >>> 15, 0x735a2d97);
     return ((n ^ n >>> 15) >>> 0) / 4294967296;
   }
+  function boundedInt(value, min, max, fallback) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(max, Math.max(min, Math.trunc(number)));
+  }
+  function customDifficulty(opts) {
+    if (!opts || opts.advice) return null;
+    const value = opts.difficulty;
+    return value && typeof value === 'object' && value.enabled ? value : null;
+  }
   function parameters(tier, opts = {}) {
     if (opts.analysis) {
       const depth = Number(opts.depth);
       return { skill: 20, depth: Number.isFinite(depth) && depth > 0 ? Math.min(20, Math.trunc(depth)) : 12, miss: false };
     }
     if (!LEVELS[tier]) throw new RangeError('Не тот ярус.');
+    const custom = customDifficulty(opts);
     const next = opts.advice ? LEVELS[Math.min(5, tier + 1)] : LEVELS[tier];
-    const miss = !opts.advice && random(opts.seed) < Math.min(1, next.miss * (opts.missMultiplier || 1));
+    const skill = custom ? boundedInt(custom.skill, 0, 20, next.skill) : next.skill;
+    const depth = custom ? boundedInt(custom.depth, 1, 20, next.depth) : next.depth;
+    const rawMiss = custom ? Number(custom.miss) : next.miss * 100;
+    const missChance = custom && !Number.isFinite(rawMiss) ? next.miss : Math.min(1, Math.max(0, rawMiss / 100));
+    const miss = !opts.advice && random(opts.seed) < Math.min(1, missChance * (opts.missMultiplier || 1));
     // При промахе движок не зовётся: ход выбирается случайно в pump() (решение владельца 2026-12-15).
-    return { skill: next.skill, depth: next.depth + (opts.advice && tier === 5 ? 1 : 0), miss };
+    return { skill, depth: depth + (opts.advice && tier === 5 ? 1 : 0), miss };
   }
   class Engine {
     constructor(events, config = {}) {
