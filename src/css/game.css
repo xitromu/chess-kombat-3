@@ -97,8 +97,8 @@
 .screen.game #board{min-width:0;width:100%}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;min-width:352px;border-radius:6px;overflow:hidden}
 .square{border:0;border-radius:0;min-block-size:0;min-inline-size:0;position:relative;z-index:0;padding:0;display:flex;align-items:center;justify-content:center;aspect-ratio:1;
-  font-size:0;line-height:1;background:var(--sq-light);color:#10251f;touch-action:manipulation}
-.square.dark{background:var(--sq-dark)}
+  font-size:0;line-height:1;background:var(--sq-light-bg,var(--sq-light));color:#10251f;touch-action:manipulation}
+.square.dark{background:var(--sq-dark-bg,var(--sq-dark))}
 .square.white-piece{color:#fffdf3;text-shadow:1px 1px 0 #263d34,-1px -1px 0 #263d34,1px -1px 0 #263d34,-1px 1px 0 #263d34,0 2px 0 #263d34}
 .square.black-piece{color:#182e29;text-shadow:0 1px 0 #e9ecd6,0 -1px 0 #e9ecd6,1px 0 0 #e9ecd6,-1px 0 0 #e9ecd6}
 .square.selected{box-shadow:inset 0 0 0 5px var(--coral)}
@@ -115,6 +115,12 @@
 .standard-piece{width:86%;height:86%;display:block;position:relative;z-index:1;pointer-events:none;flex:none}
 .standard-piece.is-white{color:#fff6df;--piece-outline:#243346;--piece-detail:#243346;filter:drop-shadow(0 1px 0 #24334666)}
 .standard-piece.is-black{color:#243346;--piece-outline:#f6ead2;--piece-detail:#f6ead2;filter:drop-shadow(0 1px 0 #11192388)}
+.standard-piece.style-wood.is-white{color:#e8bf7c;--piece-outline:#4a2c16;--piece-detail:#9a6533;filter:drop-shadow(0 2px 0 rgba(40,20,8,.42))}
+.standard-piece.style-wood.is-black{color:#74472a;--piece-outline:#2a160b;--piece-detail:#d9ad78;filter:drop-shadow(0 2px 0 rgba(20,10,4,.45))}
+.standard-piece.style-stone.is-white{color:#ece8de;--piece-outline:#5b6367;--piece-detail:#9aa1a3;filter:drop-shadow(0 2px 0 rgba(40,48,50,.32))}
+.standard-piece.style-stone.is-black{color:#5c656b;--piece-outline:#1e2629;--piece-detail:#cfd5d6;filter:drop-shadow(0 2px 0 rgba(10,14,16,.4))}
+.standard-piece.style-volume.is-white{color:#fff8e6;--piece-outline:#243346;--piece-detail:#243346;filter:drop-shadow(0 3px 2px rgba(29,43,58,.38))}
+.standard-piece.style-volume.is-black{color:#30455a;--piece-outline:#121c26;--piece-detail:#f6ead2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.42))}
 .square.is-fantastic>.standard-piece{display:none}
 .coord{position:absolute;bottom:3px;left:4px;font-size:10px;line-height:1;font-family:var(--font-body);color:#1d2b3acc;font-weight:800}
 .rank{top:3px;bottom:auto}

@@ -1542,18 +1542,22 @@
     const current = BoardStyle.resolveTheme(settings.boardTheme);
     const styleId = BoardStyle.pieceStyle(settings.pieceStyle);
 
-    const options = BoardStyle.THEMES.map(theme => ({ value: theme.id, name: theme.name, light: theme.light, dark: theme.dark }));
+    const options = BoardStyle.THEMES.map(theme => {
+      const resolved = BoardStyle.resolveTheme(theme.id);
+      return { value: theme.id, name: theme.name, light: resolved.light, dark: resolved.dark, lightBg: resolved.lightBg, darkBg: resolved.darkBg };
+    });
     const shopItems = C.Shop && Array.isArray(C.Shop.items) ? C.Shop.items : [];
     const owned = p && p.owned ? p.owned : {};
     for (const item of shopItems) {
       if (!item || item.cat !== 'theme') continue;
       if (!C.BaseModel || C.BaseModel.ownedCount(owned, item.id) <= 0) continue;
       const resolved = BoardStyle.resolveTheme(item.id);
-      options.push({ value: item.id, name: item.name, light: resolved.light, dark: resolved.dark });
+      options.push({ value: item.id, name: item.name, light: resolved.light, dark: resolved.dark, lightBg: resolved.lightBg, darkBg: resolved.darkBg });
     }
     themesBox.innerHTML = options.map(opt =>
       '<button class="style-option theme-option" type="button" data-board-theme="' + escHtml(opt.value) + '" aria-pressed="' + (opt.value === current.value) + '" aria-label="Поле: ' + escHtml(opt.name) + '">' +
-      '<span class="theme-swatch" style="--sw-light:' + escHtml(opt.light) + ';--sw-dark:' + escHtml(opt.dark) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="theme-swatch" style="--sw-light:' + escHtml(opt.light) + ';--sw-dark:' + escHtml(opt.dark) +
+      ';--sw-light-bg:' + escHtml(opt.lightBg) + ';--sw-dark-bg:' + escHtml(opt.darkBg) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
       '<span class="style-name">' + escHtml(opt.name) + '</span></button>'
     ).join('');
 

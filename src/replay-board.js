@@ -160,7 +160,8 @@
     const BoardStyle = root.ChessKombat && root.ChessKombat.BoardStyle;
     const active = BoardStyle && typeof BoardStyle.activeColors === 'function' ? BoardStyle.activeColors() : null;
     const theme = active
-      ? ' data-theme="' + escapeHtml(active.key) + '" style="--sq-light:' + escapeHtml(active.light) + ';--sq-dark:' + escapeHtml(active.dark) + '"'
+      ? ' data-theme="' + escapeHtml(active.key) + '" style="--sq-light:' + escapeHtml(active.light) + ';--sq-dark:' + escapeHtml(active.dark) +
+        ';--sq-light-bg:' + escapeHtml(active.lightBg || active.light) + ';--sq-dark-bg:' + escapeHtml(active.darkBg || active.dark) + '"'
       : '';
     return '<div class="rb-board rb-' + escapeHtml(size) + '"' + theme + ' role="img" aria-label="' + escapeHtml(label) + '">' +
       cells(options) + '</div>';

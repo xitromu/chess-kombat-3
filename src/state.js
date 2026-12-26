@@ -262,7 +262,7 @@
     settings.randomBackdrops = toBool(settings.randomBackdrops, false);
     settings.showEval = toBool(settings.showEval, true);
     settings.boardTheme = toText(settings.boardTheme, 'confetti');
-    settings.pieceStyle = ['classic', 'soft', 'strict'].indexOf(settings.pieceStyle) >= 0 ? settings.pieceStyle : 'classic';
+    settings.pieceStyle = ['classic', 'soft', 'wood', 'stone', 'volume'].indexOf(settings.pieceStyle) >= 0 ? settings.pieceStyle : 'classic';
     settings.trail = toIdOrNull(settings.trail);
     settings.firework = toIdOrNull(settings.firework);
     settings.finale = toIdOrNull(settings.finale);

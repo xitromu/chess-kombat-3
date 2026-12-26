@@ -441,13 +441,13 @@ img.icon.art-img{display:block;object-fit:contain}
 
 /* ===== Общая просмотрочная доска (атлас + промотка) ===== */
 .rb-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;width:100%;
-  border:var(--outline) solid var(--ink);border-radius:12px;overflow:hidden;background:var(--sq-light);
+  border:var(--outline) solid var(--ink);border-radius:12px;overflow:hidden;background:var(--sq-light-bg,var(--sq-light));
   font-family:'Segoe UI Symbol','DejaVu Sans',serif}
 .rb-board.rb-md{max-width:min(100%,420px);margin-inline:auto;font-size:clamp(18px,3.4vw,34px)}
 .rb-board.rb-sm{max-width:min(100%,268px);font-size:clamp(13px,2vw,21px)}
 .rb-cell{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;line-height:1;
-  background:var(--sq-light);color:#10251f;font-weight:400}
-.rb-cell.is-dark{background:var(--sq-dark)}
+  background:var(--sq-light-bg,var(--sq-light));color:#10251f;font-weight:400}
+.rb-cell.is-dark{background:var(--sq-dark-bg,var(--sq-dark))}
 .rb-cell.is-last{background:#ffd98a}
 .rb-cell.is-dark.is-last{background:#7fc4b0}
 .rb-cell.is-hint{box-shadow:inset 0 0 0 4px var(--sky)}
@@ -1001,8 +1001,8 @@ img.icon.art-img{display:block;object-fit:contain}
 .screen.game #board{min-width:0;width:100%}
 #board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;min-width:352px;border-radius:6px;overflow:hidden}
 .square{border:0;border-radius:0;min-block-size:0;min-inline-size:0;position:relative;z-index:0;padding:0;display:flex;align-items:center;justify-content:center;aspect-ratio:1;
-  font-size:0;line-height:1;background:var(--sq-light);color:#10251f;touch-action:manipulation}
-.square.dark{background:var(--sq-dark)}
+  font-size:0;line-height:1;background:var(--sq-light-bg,var(--sq-light));color:#10251f;touch-action:manipulation}
+.square.dark{background:var(--sq-dark-bg,var(--sq-dark))}
 .square.white-piece{color:#fffdf3;text-shadow:1px 1px 0 #263d34,-1px -1px 0 #263d34,1px -1px 0 #263d34,-1px 1px 0 #263d34,0 2px 0 #263d34}
 .square.black-piece{color:#182e29;text-shadow:0 1px 0 #e9ecd6,0 -1px 0 #e9ecd6,1px 0 0 #e9ecd6,-1px 0 0 #e9ecd6}
 .square.selected{box-shadow:inset 0 0 0 5px var(--coral)}
@@ -1019,6 +1019,12 @@ img.icon.art-img{display:block;object-fit:contain}
 .standard-piece{width:86%;height:86%;display:block;position:relative;z-index:1;pointer-events:none;flex:none}
 .standard-piece.is-white{color:#fff6df;--piece-outline:#243346;--piece-detail:#243346;filter:drop-shadow(0 1px 0 #24334666)}
 .standard-piece.is-black{color:#243346;--piece-outline:#f6ead2;--piece-detail:#f6ead2;filter:drop-shadow(0 1px 0 #11192388)}
+.standard-piece.style-wood.is-white{color:#e8bf7c;--piece-outline:#4a2c16;--piece-detail:#9a6533;filter:drop-shadow(0 2px 0 rgba(40,20,8,.42))}
+.standard-piece.style-wood.is-black{color:#74472a;--piece-outline:#2a160b;--piece-detail:#d9ad78;filter:drop-shadow(0 2px 0 rgba(20,10,4,.45))}
+.standard-piece.style-stone.is-white{color:#ece8de;--piece-outline:#5b6367;--piece-detail:#9aa1a3;filter:drop-shadow(0 2px 0 rgba(40,48,50,.32))}
+.standard-piece.style-stone.is-black{color:#5c656b;--piece-outline:#1e2629;--piece-detail:#cfd5d6;filter:drop-shadow(0 2px 0 rgba(10,14,16,.4))}
+.standard-piece.style-volume.is-white{color:#fff8e6;--piece-outline:#243346;--piece-detail:#243346;filter:drop-shadow(0 3px 2px rgba(29,43,58,.38))}
+.standard-piece.style-volume.is-black{color:#30455a;--piece-outline:#121c26;--piece-detail:#f6ead2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.42))}
 .square.is-fantastic>.standard-piece{display:none}
 .coord{position:absolute;bottom:3px;left:4px;font-size:10px;line-height:1;font-family:var(--font-body);color:#1d2b3acc;font-weight:800}
 .rank{top:3px;bottom:auto}
@@ -1718,9 +1724,9 @@ button,input,textarea,select{color:inherit}
 .board-style-layout{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:18px;align-items:start}
 .board-style-preview-col{display:grid;gap:6px;justify-items:center;min-width:0}
 .board-style-caption{font-family:var(--font-display);font-size:13px;color:var(--ink-soft);margin:0}
-.board-style-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,240px);aspect-ratio:1;border:var(--outline) solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 5px 0 var(--ink);background:var(--sq-light)}
-.preview-cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:var(--sq-light)}
-.preview-cell.is-dark{background:var(--sq-dark)}
+.board-style-preview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,240px);aspect-ratio:1;border:var(--outline) solid var(--ink);border-radius:14px;overflow:hidden;box-shadow:0 5px 0 var(--ink);background:var(--sq-light-bg,var(--sq-light))}
+.preview-cell{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:var(--sq-light-bg,var(--sq-light))}
+.preview-cell.is-dark{background:var(--sq-dark-bg,var(--sq-dark))}
 .preview-cell .standard-piece{width:86%;height:86%;display:block;pointer-events:none}
 .board-style-options{display:grid;gap:8px;min-width:0}
 .board-style-options h3{font-family:var(--font-display);font-size:16px;margin:2px 0 0}
@@ -1733,8 +1739,8 @@ button,input,textarea,select{color:inherit}
 .style-name{font-family:var(--font-display);font-size:13px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .theme-swatch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;width:46px;height:46px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;flex:none}
 .theme-swatch i{display:block}
-.theme-swatch i:nth-child(1),.theme-swatch i:nth-child(4){background:var(--sw-light)}
-.theme-swatch i:nth-child(2),.theme-swatch i:nth-child(3){background:var(--sw-dark)}
+.theme-swatch i:nth-child(1),.theme-swatch i:nth-child(4){background:var(--sw-light-bg,var(--sw-light))}
+.theme-swatch i:nth-child(2),.theme-swatch i:nth-child(3){background:var(--sw-dark-bg,var(--sw-dark))}
 .piece-swatch{display:flex;align-items:center;justify-content:center;gap:2px;height:46px}
 .piece-swatch .standard-piece{width:34px;height:34px;display:block;flex:none;position:relative;z-index:1}
 @media(max-width:700px){.board-style-layout{grid-template-columns:minmax(0,1fr)}.board-style-preview{width:min(100%,210px)}.style-options{grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}}
@@ -1938,12 +1944,24 @@ button,input,textarea,select{color:inherit}
     <symbol id="m-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10H19V15H22V10H26V15H29V10H34V18C32 21 32 21 32 23V37H16V23C16 21 16 21 14 18Z"/><rect x="11" y="37" width="26" height="6" rx="3"/><path d="M19 25H29" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="2"/></g></symbol>
     <symbol id="m-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="2.6"/><circle cx="18" cy="7" r="2.6"/><circle cx="24" cy="5" r="2.6"/><circle cx="30" cy="7" r="2.6"/><circle cx="37" cy="11" r="2.6"/><path d="M11 13C14 19 16 24 18 28H30C32 24 34 19 37 13C34 12 31 15 30 18C29 12 26 10 24 16C22 10 19 12 18 18C17 15 14 12 11 13Z"/><path d="M18 28C21 32 18 36 14 38H34C30 36 27 32 30 28Z"/><rect x="11" y="37" width="26" height="6" rx="3"/></g></symbol>
     <symbol id="m-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3H27V8H32V14H27V18H21V14H16V8H21Z"/><path d="M16 18C13 22 15 28 20 30H28C33 28 35 22 32 18C29 17 27 19 24 21C21 19 19 17 16 18Z"/><path d="M19 30C22 33 19 36 15 38H33C29 36 26 33 29 30Z"/><rect x="11" y="37" width="26" height="6" rx="3"/><path d="M18 40H30" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.8"/></g></symbol>
-    <symbol id="a-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="14" r="6"/><path d="M18 22H30L34 38H14Z"/><rect x="11" y="38" width="26" height="4" rx="1"/><path d="M19 26H29" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.4"/></g></symbol>
-    <symbol id="a-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 38L15 27L22 21L20 14L26 7C34 10 38 19 36 38Z"/><rect x="10" y="38" width="28" height="4" rx="1"/><circle cx="23" cy="15" r="1.4" fill="var(--piece-detail,#1d2b3a)" stroke="none"/><path d="M26 22L34 26" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.5"/></g></symbol>
-    <symbol id="a-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="7" r="2.4"/><path d="M24 10L34 24L24 33L14 24Z"/><path d="M20 33H28L32 38H16Z"/><rect x="10" y="38" width="28" height="4" rx="1"/><path d="M20 24H28" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.4"/></g></symbol>
-    <symbol id="a-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10H18V15H22V10H26V15H30V10H35V19L32 23H16L13 19Z"/><path d="M16 23H32V38H16Z"/><rect x="11" y="38" width="26" height="4" rx="1"/><path d="M20 28H28" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.4"/></g></symbol>
-    <symbol id="a-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14L16 27H32L38 14L31 19L27 10L24 18L21 10L17 19Z"/><path d="M18 27H30L34 38H14Z"/><rect x="10" y="38" width="28" height="4" rx="1"/><path d="M19 32H29" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.4"/></g></symbol>
-    <symbol id="a-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H26V8H31V12H26V17H22V12H17V8H22Z"/><path d="M24 17L35 23H13Z"/><path d="M18 23H30L34 38H14Z"/><rect x="10" y="38" width="28" height="4" rx="1"/><path d="M20 28H28" fill="none" stroke="var(--piece-detail,#1d2b3a)" stroke-width="1.4"/></g></symbol>
+    <symbol id="w-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-pawn"/><path d="M14 40H34" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1.1"/><path d="M20 27C21 31 20 35 18 39M28 28C27 32 28 35 30 39" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".65"/></g></symbol>
+    <symbol id="w-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-knight"/><path d="M26 12C31 18 32 27 29 35" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1"/><path d="M15 31C18 31 21 32 23 34" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".7"/></g></symbol>
+    <symbol id="w-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-bishop"/><path d="M18 18C16 22 18 25 21 26" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".65"/><path d="M12 41H36" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1.1"/></g></symbol>
+    <symbol id="w-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-rook"/><path d="M16 24C18 27 18 32 16 36M32 24C30 27 30 32 32 36" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".6"/><path d="M12 41H36" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1.1"/></g></symbol>
+    <symbol id="w-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-queen"/><path d="M17 24H31" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1"/><path d="M19 30C20 33 19 36 17 38M29 30C28 33 29 36 31 38" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".6"/></g></symbol>
+    <symbol id="w-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-king"/><path d="M17 23H31" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width="1"/><path d="M20 30C21 33 20 36 18 38M28 30C27 33 28 36 30 38" fill="none" stroke="var(--piece-detail,#9a6533)" stroke-width=".9" opacity=".6"/></g></symbol>
+    <symbol id="s-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-pawn"/><path d="M18.5 26L22 24L25 28L21 31Z" fill="#ffffff" opacity=".2" stroke="none"/><circle cx="19" cy="35" r=".9" fill="var(--piece-detail)" stroke="none"/><circle cx="29" cy="36" r=".8" fill="var(--piece-detail)" stroke="none"/><path d="M27 13L30 16" fill="none" stroke="var(--piece-detail)" stroke-width="1" opacity=".6"/></g></symbol>
+    <symbol id="s-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-knight"/><path d="M24 12L31 16L30 25L25 28Z" fill="#ffffff" opacity=".16" stroke="none"/><circle cx="16" cy="30" r="1" fill="var(--piece-detail)" stroke="none"/><circle cx="32" cy="34" r=".9" fill="var(--piece-detail)" stroke="none"/><path d="M22 30L27 38" fill="none" stroke="var(--piece-detail)" stroke-width="1" opacity=".55"/></g></symbol>
+    <symbol id="s-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-bishop"/><path d="M24 13L29 21L24 28L20 22Z" fill="#ffffff" opacity=".18" stroke="none"/><circle cx="18" cy="33" r=".9" fill="var(--piece-detail)" stroke="none"/><circle cx="31" cy="36" r=".8" fill="var(--piece-detail)" stroke="none"/></g></symbol>
+    <symbol id="s-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-rook"/><path d="M15 20H23V34H16Z" fill="#ffffff" opacity=".15" stroke="none"/><circle cx="28" cy="28" r="1" fill="var(--piece-detail)" stroke="none"/><circle cx="32" cy="35" r=".8" fill="var(--piece-detail)" stroke="none"/></g></symbol>
+    <symbol id="s-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-queen"/><path d="M22 15L29 16L27 27L22 25Z" fill="#ffffff" opacity=".17" stroke="none"/><circle cx="17" cy="32" r=".9" fill="var(--piece-detail)" stroke="none"/><circle cx="31" cy="34" r=".9" fill="var(--piece-detail)" stroke="none"/></g></symbol>
+    <symbol id="s-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#c-king"/><path d="M24 14L30 18L27 28L22 27Z" fill="#ffffff" opacity=".16" stroke="none"/><circle cx="18" cy="34" r="1" fill="var(--piece-detail)" stroke="none"/><circle cx="31" cy="35" r=".8" fill="var(--piece-detail)" stroke="none"/></g></symbol>
+    <symbol id="v-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-pawn"/><ellipse cx="20.5" cy="11.5" rx="3.4" ry="2.2" fill="#ffffff" opacity=".45" stroke="none" transform="rotate(-28 20.5 11.5)"/><path d="M27 25C30 29 30 34 29 38" fill="none" stroke="#000000" opacity=".16" stroke-width="2.2"/><ellipse cx="24" cy="41" rx="10" ry="1.5" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
+    <symbol id="v-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-knight"/><path d="M22 9C24 8 27 8 29 9L30 12C27 11 24 12 22 14Z" fill="#ffffff" opacity=".32" stroke="none"/><path d="M31 17C35 23 35 31 32 37" fill="none" stroke="#000000" opacity=".16" stroke-width="2.5"/><ellipse cx="24" cy="41" rx="11" ry="1.5" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
+    <symbol id="v-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-bishop"/><ellipse cx="22" cy="17" rx="2.4" ry="4.2" fill="#ffffff" opacity=".4" stroke="none" transform="rotate(28 22 17)"/><path d="M30 29C32 33 30 36 28 38" fill="none" stroke="#000000" opacity=".16" stroke-width="2.2"/><ellipse cx="24" cy="41" rx="10" ry="1.4" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
+    <symbol id="v-rook" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-rook"/><path d="M17 20V35" fill="none" stroke="#ffffff" opacity=".38" stroke-width="3" stroke-linecap="round"/><path d="M30 22V35" fill="none" stroke="#000000" opacity=".16" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="41" rx="10" ry="1.4" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
+    <symbol id="v-queen" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-queen"/><path d="M18 30C19 32 18 35 16 37" fill="none" stroke="#ffffff" opacity=".36" stroke-width="2.6" stroke-linecap="round"/><path d="M30 30C29 32 30 35 32 37" fill="none" stroke="#000000" opacity=".15" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="24" cy="41" rx="10" ry="1.5" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
+    <symbol id="v-king" viewBox="0 0 48 48"><g fill="currentColor" stroke="var(--piece-outline,#1d2b3a)" stroke-linecap="round" stroke-linejoin="round"><use href="#m-king"/><path d="M19 22C20 25 19 27 18 29" fill="none" stroke="#ffffff" opacity=".36" stroke-width="2.6" stroke-linecap="round"/><path d="M31 24C31 28 30 31 31 35" fill="none" stroke="#000000" opacity=".15" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="24" cy="41" rx="10" ry="1.5" fill="#000000" opacity=".18" stroke="none"/></g></symbol>
     <symbol id="p-pawn" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a"><use href="#c-pawn"/><path d="M20 33L22 35L24 33L26 35L28 33" fill="none" stroke-width="1.2"/></g></symbol>
     <symbol id="p-knight" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a"><use href="#c-knight"/><path d="M30 11L35 9L35 15L39 15L37 21" stroke-width="1.4" stroke-linejoin="round"/><path d="M18 29L23 31" fill="none" stroke-width="1.2"/></g></symbol>
     <symbol id="p-bishop" viewBox="0 0 48 48"><g fill="currentColor" stroke="#1d2b3a"><use href="#c-bishop"/><path d="M17 35L24 37L31 35" fill="none" stroke-width="1.4"/></g></symbol>
@@ -2597,7 +2615,7 @@ button,input,textarea,select{color:inherit}
 (function(root) {
   'use strict';
   // Единая версия игры для интерфейса (экран «Настройки», верхняя строка).
-  const VERSION = '1.8.1';
+  const VERSION = '1.8.2';
   root.ChessKombat = root.ChessKombat || {};
   root.ChessKombat.Version = VERSION;
   if (typeof module !== 'undefined' && module.exports) module.exports = VERSION;
@@ -2887,7 +2905,7 @@ button,input,textarea,select{color:inherit}
     settings.randomBackdrops = toBool(settings.randomBackdrops, false);
     settings.showEval = toBool(settings.showEval, true);
     settings.boardTheme = toText(settings.boardTheme, 'confetti');
-    settings.pieceStyle = ['classic', 'soft', 'strict'].indexOf(settings.pieceStyle) >= 0 ? settings.pieceStyle : 'classic';
+    settings.pieceStyle = ['classic', 'soft', 'wood', 'stone', 'volume'].indexOf(settings.pieceStyle) >= 0 ? settings.pieceStyle : 'classic';
     settings.trail = toIdOrNull(settings.trail);
     settings.firework = toIdOrNull(settings.firework);
     settings.finale = toIdOrNull(settings.finale);
@@ -12038,25 +12056,39 @@ button,input,textarea,select{color:inherit}
 <script>
 (function(root) {
   'use strict';
-  // Палитры поля и наборы фигур (настройки → «Доска и фигуры»).
-  // Спокойные схемы по мотивам Lichess/Chess.com: зелёная, дерево, синяя, турнирная, морская, графит, олива.
-  // Модуль чистый: цвета, выбор и применение CSS-переменных к любой доске; без DOM-обязательств.
+  // Палитры и текстуры поля + наборы фигур (настройки → «Доска и фигуры»).
+  // Цветные схемы по мотивам Lichess/Chess.com, плюс материалы: дерево, мрамор, камень, кожа.
+  // Модуль чистый: данные, выбор и применение CSS-переменных к любой доске.
+
+  const WOOD_LIGHT = 'repeating-linear-gradient(94deg, rgba(120,72,36,.14) 0 2px, transparent 2px 9px), repeating-linear-gradient(2deg, rgba(255,255,255,.12) 0 2px, transparent 2px 13px), linear-gradient(135deg,#f1d9ae,#e3c084)';
+  const WOOD_DARK = 'repeating-linear-gradient(92deg, rgba(45,22,8,.20) 0 2px, transparent 2px 8px), repeating-linear-gradient(-2deg, rgba(255,214,150,.10) 0 2px, transparent 2px 12px), linear-gradient(135deg,#b98252,#915731)';
+  const MARBLE_LIGHT = 'repeating-linear-gradient(115deg, rgba(130,140,150,.16) 0 1px, transparent 1px 17px), radial-gradient(ellipse at 25% 30%, rgba(255,255,255,.85), transparent 55%), linear-gradient(135deg,#f7f5ee,#e5e1d7)';
+  const MARBLE_DARK = 'repeating-linear-gradient(110deg, rgba(255,255,255,.16) 0 1px, transparent 1px 19px), radial-gradient(ellipse at 70% 65%, rgba(180,220,205,.22), transparent 55%), linear-gradient(135deg,#4b7168,#34544d)';
+  const STONE_LIGHT = 'repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, rgba(40,48,50,.10) 0 1px, transparent 1px 6px), linear-gradient(135deg,#e4e2da,#cdcac1)';
+  const STONE_DARK = 'repeating-linear-gradient(45deg, rgba(255,255,255,.08) 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, rgba(15,20,22,.22) 0 1px, transparent 1px 6px), linear-gradient(135deg,#8b9290,#676f6e)';
+  const LEATHER_LIGHT = 'repeating-linear-gradient(35deg, rgba(120,80,50,.06) 0 2px, transparent 2px 6px), repeating-linear-gradient(-35deg, rgba(255,255,255,.14) 0 1px, transparent 1px 5px), linear-gradient(135deg,#f3e6d2,#e4d2b4)';
+  const LEATHER_DARK = 'repeating-linear-gradient(35deg, rgba(40,12,8,.14) 0 2px, transparent 2px 6px), repeating-linear-gradient(-35deg, rgba(255,200,170,.08) 0 1px, transparent 1px 5px), linear-gradient(135deg,#9b5647,#7a3d31)';
 
   const THEMES = Object.freeze([
     Object.freeze({ id: 'confetti', name: 'Мятная', light: '#ffe9b0', dark: '#3f9c8f' }),
     Object.freeze({ id: 'green', name: 'Зелёная', light: '#eeeed2', dark: '#769656' }),
-    Object.freeze({ id: 'wood', name: 'Дерево', light: '#f0d9b5', dark: '#b58863' }),
+    Object.freeze({ id: 'wood', name: 'Дерево', light: '#edd2a4', dark: '#b17a4b', lightBg: WOOD_LIGHT, darkBg: WOOD_DARK, texture: true }),
     Object.freeze({ id: 'blue', name: 'Синяя', light: '#dee3e6', dark: '#8ca2ad' }),
     Object.freeze({ id: 'tournament', name: 'Турнирная', light: '#e9edf2', dark: '#7d95ab' }),
     Object.freeze({ id: 'icysea', name: 'Морская', light: '#dfeef5', dark: '#7aa9c7' }),
     Object.freeze({ id: 'graphite', name: 'Графит', light: '#e8e8e8', dark: '#8f969e' }),
-    Object.freeze({ id: 'olive', name: 'Олива', light: '#e8e4c9', dark: '#8a9a5b' })
+    Object.freeze({ id: 'olive', name: 'Олива', light: '#e8e4c9', dark: '#8a9a5b' }),
+    Object.freeze({ id: 'marble', name: 'Мрамор', light: '#f1efe8', dark: '#3e625a', lightBg: MARBLE_LIGHT, darkBg: MARBLE_DARK, texture: true }),
+    Object.freeze({ id: 'stone', name: 'Камень', light: '#d9d7d0', dark: '#7e8584', lightBg: STONE_LIGHT, darkBg: STONE_DARK, texture: true }),
+    Object.freeze({ id: 'leather', name: 'Кожа', light: '#efe0c8', dark: '#8b4a3c', lightBg: LEATHER_LIGHT, darkBg: LEATHER_DARK, texture: true })
   ]);
 
   const PIECE_STYLES = Object.freeze([
     Object.freeze({ id: 'classic', name: 'Классика' }),
     Object.freeze({ id: 'soft', name: 'Мягкие' }),
-    Object.freeze({ id: 'strict', name: 'Строгие' })
+    Object.freeze({ id: 'wood', name: 'Деревянные' }),
+    Object.freeze({ id: 'stone', name: 'Каменные' }),
+    Object.freeze({ id: 'volume', name: '3D-игрушки' })
   ]);
 
   let active = null;
@@ -12082,22 +12114,34 @@ button,input,textarea,select{color:inherit}
     const raw = value === undefined || value === null ? '' : String(value).trim();
     const key = raw.replace(/^theme-/, '');
     const free = freeTheme(key);
-    if (free) return { key: free.id, value: free.id, name: free.name, light: free.light, dark: free.dark, free: true };
+    if (free) {
+      return {
+        key: free.id, value: free.id, name: free.name,
+        light: free.light, dark: free.dark,
+        lightBg: free.lightBg || free.light, darkBg: free.darkBg || free.dark,
+        texture: free.texture === true, free: true
+      };
+    }
     const Shop = shopModule();
     const colors = Shop && Shop.THEME_COLORS && typeof Shop.THEME_COLORS === 'object' ? Shop.THEME_COLORS : null;
     if (colors && colors[key] && typeof colors[key] === 'object' && colors[key].light && colors[key].dark) {
       const item = Shop && typeof Shop.byId === 'function' ? Shop.byId('theme-' + key) : null;
+      const light = String(colors[key].light);
+      const dark = String(colors[key].dark);
       return {
         key: key,
         value: item ? item.id : 'theme-' + key,
         name: item && item.name ? item.name : key,
-        light: String(colors[key].light),
-        dark: String(colors[key].dark),
+        light, dark, lightBg: light, darkBg: dark, texture: false,
         free: false
       };
     }
     const fallback = THEMES[0];
-    return { key: fallback.id, value: fallback.id, name: fallback.name, light: fallback.light, dark: fallback.dark, free: true };
+    return {
+      key: fallback.id, value: fallback.id, name: fallback.name,
+      light: fallback.light, dark: fallback.dark,
+      lightBg: fallback.light, darkBg: fallback.dark, texture: false, free: true
+    };
   }
 
   function pieceStyle(value) {
@@ -12112,7 +12156,7 @@ button,input,textarea,select{color:inherit}
     return style ? style.name : 'Классика';
   }
 
-  // Применить палитру к элементу доски (боевая, загон, просмотр, предпросмотр).
+  // Применить палитру/текстуру к элементу доски (боевая, загон, просмотр, предпросмотр).
   function applyTo(element, value) {
     const resolved = resolveTheme(value);
     if (!element) return resolved;
@@ -12120,6 +12164,8 @@ button,input,textarea,select{color:inherit}
     if (element.style && typeof element.style.setProperty === 'function') {
       element.style.setProperty('--sq-light', resolved.light);
       element.style.setProperty('--sq-dark', resolved.dark);
+      element.style.setProperty('--sq-light-bg', resolved.lightBg);
+      element.style.setProperty('--sq-dark-bg', resolved.darkBg);
     }
     return resolved;
   }
@@ -21007,14 +21053,17 @@ button,input,textarea,select{color:inherit}
   const SYMBOLS = Object.freeze([
     'c-pawn', 'c-knight', 'c-bishop', 'c-rook', 'c-queen', 'c-king',
     'm-pawn', 'm-knight', 'm-bishop', 'm-rook', 'm-queen', 'm-king',
-    'a-pawn', 'a-knight', 'a-bishop', 'a-rook', 'a-queen', 'a-king',
+    'w-pawn', 'w-knight', 'w-bishop', 'w-rook', 'w-queen', 'w-king',
+    's-pawn', 's-knight', 's-bishop', 's-rook', 's-queen', 's-king',
+    'v-pawn', 'v-knight', 'v-bishop', 'v-rook', 'v-queen', 'v-king',
     'p-pawn', 'p-knight', 'p-bishop', 'p-rook', 'p-queen', 'p-king',
     'face-1', 'face-2', 'face-3', 'face-4', 'face-5', 'face-6', 'face-7', 'face-8', 'face-9', 'face-10'
   ]);
 
-  // Наборы фигур для настроек: классика (c-*), мягкие (m-*), строгие (a-*).
-  const STYLE_PREFIX = Object.freeze({ classic: 'c', soft: 'm', strict: 'a' });
-  const STYLES = Object.freeze(['classic', 'soft', 'strict']);
+  // Наборы фигур для настроек: классика (c-*), мягкие (m-*), деревянные (w-*),
+  // каменные (s-*), 3D-игрушки (v-*).
+  const STYLE_PREFIX = Object.freeze({ classic: 'c', soft: 'm', wood: 'w', stone: 's', volume: 'v' });
+  const STYLES = Object.freeze(['classic', 'soft', 'wood', 'stone', 'volume']);
   let currentStyle = 'classic';
 
   function styleOf(value) {
@@ -21057,7 +21106,8 @@ button,input,textarea,select{color:inherit}
     if (!shape) return '';
     const id = styleOf(style === undefined ? currentStyle : style);
     const type = shape.slice(2);
-    return '<svg class="standard-piece ' + (color === 'w' ? 'is-white' : 'is-black') + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
+    const styleClass = id === 'classic' ? '' : ' style-' + id;
+    return '<svg class="standard-piece ' + (color === 'w' ? 'is-white' : 'is-black') + styleClass + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
       '<use href="#' + STYLE_PREFIX[id] + '-' + type + '"/></svg>';
   }
 
@@ -24565,7 +24615,8 @@ button,input,textarea,select{color:inherit}
     const BoardStyle = root.ChessKombat && root.ChessKombat.BoardStyle;
     const active = BoardStyle && typeof BoardStyle.activeColors === 'function' ? BoardStyle.activeColors() : null;
     const theme = active
-      ? ' data-theme="' + escapeHtml(active.key) + '" style="--sq-light:' + escapeHtml(active.light) + ';--sq-dark:' + escapeHtml(active.dark) + '"'
+      ? ' data-theme="' + escapeHtml(active.key) + '" style="--sq-light:' + escapeHtml(active.light) + ';--sq-dark:' + escapeHtml(active.dark) +
+        ';--sq-light-bg:' + escapeHtml(active.lightBg || active.light) + ';--sq-dark-bg:' + escapeHtml(active.darkBg || active.dark) + '"'
       : '';
     return '<div class="rb-board rb-' + escapeHtml(size) + '"' + theme + ' role="img" aria-label="' + escapeHtml(label) + '">' +
       cells(options) + '</div>';
@@ -30408,18 +30459,22 @@ button,input,textarea,select{color:inherit}
     const current = BoardStyle.resolveTheme(settings.boardTheme);
     const styleId = BoardStyle.pieceStyle(settings.pieceStyle);
 
-    const options = BoardStyle.THEMES.map(theme => ({ value: theme.id, name: theme.name, light: theme.light, dark: theme.dark }));
+    const options = BoardStyle.THEMES.map(theme => {
+      const resolved = BoardStyle.resolveTheme(theme.id);
+      return { value: theme.id, name: theme.name, light: resolved.light, dark: resolved.dark, lightBg: resolved.lightBg, darkBg: resolved.darkBg };
+    });
     const shopItems = C.Shop && Array.isArray(C.Shop.items) ? C.Shop.items : [];
     const owned = p && p.owned ? p.owned : {};
     for (const item of shopItems) {
       if (!item || item.cat !== 'theme') continue;
       if (!C.BaseModel || C.BaseModel.ownedCount(owned, item.id) <= 0) continue;
       const resolved = BoardStyle.resolveTheme(item.id);
-      options.push({ value: item.id, name: item.name, light: resolved.light, dark: resolved.dark });
+      options.push({ value: item.id, name: item.name, light: resolved.light, dark: resolved.dark, lightBg: resolved.lightBg, darkBg: resolved.darkBg });
     }
     themesBox.innerHTML = options.map(opt =>
       '<button class="style-option theme-option" type="button" data-board-theme="' + escHtml(opt.value) + '" aria-pressed="' + (opt.value === current.value) + '" aria-label="Поле: ' + escHtml(opt.name) + '">' +
-      '<span class="theme-swatch" style="--sw-light:' + escHtml(opt.light) + ';--sw-dark:' + escHtml(opt.dark) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="theme-swatch" style="--sw-light:' + escHtml(opt.light) + ';--sw-dark:' + escHtml(opt.dark) +
+      ';--sw-light-bg:' + escHtml(opt.lightBg) + ';--sw-dark-bg:' + escHtml(opt.darkBg) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
       '<span class="style-name">' + escHtml(opt.name) + '</span></button>'
     ).join('');
 
