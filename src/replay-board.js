@@ -30,6 +30,33 @@
 
   function toColor(value) { return value === 'b' ? 'b' : 'w'; }
 
+  // Клетка короля проигравшей стороны, если позиция — мат (для красной подсветки и «упавшего» короля).
+  function chessClass() {
+    const ns = root.ChessKombat;
+    if (ns && typeof ns.Chess === 'function') return ns.Chess;
+    if (typeof require === 'function') {
+      try {
+        const loaded = require('./chess/chess.js');
+        if (loaded && typeof loaded.Chess === 'function') return loaded.Chess;
+      } catch (error) { /* без движка просто не подсвечиваем */ }
+    }
+    return null;
+  }
+
+  function mateKingSquare(fen) {
+    if (typeof fen !== 'string' || !fen) return -1;
+    const Chess = chessClass();
+    if (!Chess) return -1;
+    try {
+      const chess = new Chess(fen);
+      const outcome = chess.outcome();
+      if (!outcome || outcome.type !== 'mate') return -1;
+      const loser = outcome.winner === 'w' ? 'b' : 'w';
+      const target = loser === 'w' ? 'K' : 'k';
+      return Array.isArray(chess.board) ? chess.board.indexOf(target) : -1;
+    } catch (error) { return -1; }
+  }
+
   // Стартовая доска как массив 64 (индекс = ранг × 8 + файл, 0 — a1).
   function startBoard() {
     const board = new Array(64).fill(null);
@@ -96,6 +123,7 @@
     const board = Array.isArray(opts.board) ? opts.board : parseFen(opts.fen).board;
     const orientation = toColor(opts.orientation);
     const last = opts.last || null;
+    const mateSq = opts.mateSquare !== undefined ? Number(opts.mateSquare) : (typeof opts.fen === 'string' ? mateKingSquare(opts.fen) : -1);
     const parts = [];
     for (let row = 0; row < 8; row += 1) {
       for (let col = 0; col < 8; col += 1) {
@@ -106,6 +134,7 @@
         const classes = ['rb-cell', (rank + file) % 2 === 0 ? 'is-dark' : 'is-light'];
         if (last && (last.from === square || last.to === square)) classes.push('is-last');
         if (opts.hint && (opts.hint.from === square || opts.hint.to === square)) classes.push('is-hint');
+        if (piece && square === mateSq) classes.push('mate-king');
         let inner = '';
         if (piece) {
           const white = piece === piece.toUpperCase();
@@ -128,7 +157,12 @@
     const options = opts || {};
     const size = options.size === 'sm' ? 'sm' : 'md';
     const label = options.label || 'Шахматная доска';
-    return '<div class="rb-board rb-' + escapeHtml(size) + '" role="img" aria-label="' + escapeHtml(label) + '">' +
+    const BoardStyle = root.ChessKombat && root.ChessKombat.BoardStyle;
+    const active = BoardStyle && typeof BoardStyle.activeColors === 'function' ? BoardStyle.activeColors() : null;
+    const theme = active
+      ? ' data-theme="' + escapeHtml(active.key) + '" style="--sq-light:' + escapeHtml(active.light) + ';--sq-dark:' + escapeHtml(active.dark) + '"'
+      : '';
+    return '<div class="rb-board rb-' + escapeHtml(size) + '"' + theme + ' role="img" aria-label="' + escapeHtml(label) + '">' +
       cells(options) + '</div>';
   }
 
@@ -217,6 +251,7 @@
   root.ChessKombat = root.ChessKombat || {};
   root.ChessKombat.ReplayBoard = {
     GLYPHS: GLYPHS,
+    mateKingSquare: mateKingSquare,
     START_FEN: START_FEN,
     escapeHtml: escapeHtml,
     squareName: squareName,

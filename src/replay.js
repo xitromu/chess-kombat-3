@@ -268,7 +268,7 @@
       const plain = this.ply > 0 && typeof Board.plainMove === 'function' ? Board.plainMove(this.san[this.ply - 1]) : '';
       const label = (moveText || 'начало партии') + (plain ? ' (' + plain + ')' : '') + ', ' + Board.describe(position, { move: moveText });
       return Board.html({
-        board: position.board, orientation: this.playerColor(), last: last, label: label, size: 'md', coords: true
+        board: position.board, fen: position.fen, orientation: this.playerColor(), last: last, label: label, size: 'md', coords: true
       });
     }
 

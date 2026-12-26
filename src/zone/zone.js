@@ -204,6 +204,11 @@
       if (!el) return;
       const profile = this.store && this.store.profile ? this.store.profile : {};
       const raw = String((profile.settings && profile.settings.boardTheme) || '').replace(/^theme-/, '');
+      const BoardStyle = root.ChessKombat && root.ChessKombat.BoardStyle;
+      if (BoardStyle && typeof BoardStyle.applyTo === 'function') {
+        BoardStyle.applyTo(el, profile.settings && profile.settings.boardTheme);
+        return;
+      }
       el.dataset.theme = THEMES.indexOf(raw) >= 0 ? raw : 'confetti';
     }
 

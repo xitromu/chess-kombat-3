@@ -39,13 +39,16 @@
       this.render(s);
     }
     highlight(squares) { this.highlights = squares; if (this.state) this.render(this.state); }
+    invalidate() { this.positionKey = ''; }
     render(state) {
       this.state = state;
       const fen = state.positions[state.viewPly];
-      const samePosition = this.positionKey === fen && this.viewPly === state.viewPly && this.playerColor === state.playerColor;
+      const mateKey = state.phase === 'finished' && state.result ? String(state.result.reason || '') : '';
+      const samePosition = this.positionKey === fen && this.viewPly === state.viewPly && this.playerColor === state.playerColor && this.mateKey === mateKey;
       const animateMove = state.viewPly === state.san.length && this.sanCount === state.san.length - 1 &&
         this.viewPly === state.viewPly - 1 && this.positionKey === state.positions[state.viewPly - 1];
       if (this.positionKey !== fen) { this.positionKey = fen; this.selected = null; this.highlights = []; }
+      this.mateKey = mateKey;
       this.viewPly = state.viewPly;
       this.sanCount = state.san.length;
       this.playerColor = state.playerColor;
@@ -61,6 +64,13 @@
         return;
       }
       const chess = new this.Chess(fen);
+      // Финальная позиция после мата: король проигравшей стороны остаётся на доске,
+      // клетка подсвечивается красным, а фигура «падает» (класс mate-king, стили в game.css).
+      let mateKing = -1;
+      if (state.phase === 'finished' && state.result && state.result.reason === 'mate' && state.viewPly === state.san.length) {
+        const mated = state.result.result === 'win' ? (state.playerColor === 'w' ? 'b' : 'w') : state.playerColor;
+        mateKing = chess.board.indexOf(mated === 'w' ? 'K' : 'k');
+      }
       const fragment = document.createDocumentFragment();
       const lastMove = state.viewPly > 0 ? state.chess.history[state.viewPly - 1] : null;
       for (let row = 0; row < 8; row++) {
@@ -73,12 +83,14 @@
           button.className = 'square' + ((rank + file) % 2 === 0 ? ' dark' : '');
           button.dataset.square = square;
           if (piece) button.dataset.piece = piece;
-          button.setAttribute('aria-label', squareName(square) + (piece ? ' ' + NAMES[piece.toLowerCase()] + (piece === piece.toUpperCase() ? ' белая' : ' чёрная') : ' пусто'));
+          const isMateKing = !!piece && square === mateKing;
+          button.setAttribute('aria-label', squareName(square) + (piece ? ' ' + NAMES[piece.toLowerCase()] + (piece === piece.toUpperCase() ? ' белая' : ' чёрная') : ' пусто') + (isMateKing ? ', мат' : ''));
           if (piece) {
             button.textContent = GLYPHS[piece.toLowerCase()];
             const white = piece === piece.toUpperCase();
             button.insertAdjacentHTML('beforeend', root.ChessKombat.Pieces.standardHtml(GLYPHS[piece.toLowerCase()], white ? 'w' : 'b'));
             button.classList.add(white ? 'white-piece' : 'black-piece');
+            if (isMateKing) button.classList.add('mate-king');
             // Работа 2S: «фантастические фигуры» красят фигуры босса (см. src/css/game.css).
             if ((white ? 'w' : 'b') !== state.playerColor) button.classList.add('foe-piece');
           }

@@ -38,7 +38,7 @@
       journal: [],
       daily: { day: 'YYYY-MM-DD', chest: false, zonePaid: 0, zoneMaintain: 0, task: false },
       zone: {},
-      settings: { voice: false, sound: true, volume: 1, uglyPieces: false, randomBackdrops: false, showEval: true, boardTheme: 'confetti', trail: null, firework: null, finale: null,
+      settings: { voice: false, sound: true, volume: 1, uglyPieces: false, randomBackdrops: false, showEval: true, boardTheme: 'confetti', pieceStyle: 'classic', trail: null, firework: null, finale: null,
         difficulty: { enabled: false, bosses: {} } },
       tutorial: { step: 0, done: false },
       stats: { games: 0 }
@@ -262,6 +262,7 @@
     settings.randomBackdrops = toBool(settings.randomBackdrops, false);
     settings.showEval = toBool(settings.showEval, true);
     settings.boardTheme = toText(settings.boardTheme, 'confetti');
+    settings.pieceStyle = ['classic', 'soft', 'strict'].indexOf(settings.pieceStyle) >= 0 ? settings.pieceStyle : 'classic';
     settings.trail = toIdOrNull(settings.trail);
     settings.firework = toIdOrNull(settings.firework);
     settings.finale = toIdOrNull(settings.finale);

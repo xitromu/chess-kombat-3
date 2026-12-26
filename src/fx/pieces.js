@@ -25,9 +25,31 @@
 
   const SYMBOLS = Object.freeze([
     'c-pawn', 'c-knight', 'c-bishop', 'c-rook', 'c-queen', 'c-king',
+    'm-pawn', 'm-knight', 'm-bishop', 'm-rook', 'm-queen', 'm-king',
+    'a-pawn', 'a-knight', 'a-bishop', 'a-rook', 'a-queen', 'a-king',
     'p-pawn', 'p-knight', 'p-bishop', 'p-rook', 'p-queen', 'p-king',
     'face-1', 'face-2', 'face-3', 'face-4', 'face-5', 'face-6', 'face-7', 'face-8', 'face-9', 'face-10'
   ]);
+
+  // Наборы фигур для настроек: классика (c-*), мягкие (m-*), строгие (a-*).
+  const STYLE_PREFIX = Object.freeze({ classic: 'c', soft: 'm', strict: 'a' });
+  const STYLES = Object.freeze(['classic', 'soft', 'strict']);
+  let currentStyle = 'classic';
+
+  function styleOf(value) {
+    const id = value === undefined || value === null ? '' : String(value).trim();
+    return Object.prototype.hasOwnProperty.call(STYLE_PREFIX, id) ? id : 'classic';
+  }
+
+  // Смена стиля фигур для новых отрисовок. Возвращает true, если стиль изменился.
+  function setStyle(value) {
+    const next = styleOf(value);
+    const changed = next !== currentStyle;
+    currentStyle = next;
+    return changed;
+  }
+
+  function getStyle() { return currentStyle; }
 
   // Глиф → 'p-pawn' … 'p-king' (или null, если это не шахматный символ).
   function pieceKey(glyph) {
@@ -49,11 +71,13 @@
     return PALETTE[speciesIdOf(speciesId)];
   }
 
-  function standardHtml(glyph, color) {
+  function standardHtml(glyph, color, style) {
     const shape = pieceKey(glyph);
     if (!shape) return '';
+    const id = styleOf(style === undefined ? currentStyle : style);
+    const type = shape.slice(2);
     return '<svg class="standard-piece ' + (color === 'w' ? 'is-white' : 'is-black') + '" viewBox="0 0 48 48" aria-hidden="true" focusable="false">' +
-      '<use href="#' + shape.replace('p-', 'c-') + '"/></svg>';
+      '<use href="#' + STYLE_PREFIX[id] + '-' + type + '"/></svg>';
   }
 
   function faceTransform(shape) {
@@ -190,10 +214,15 @@
     SHAPES: SHAPES,
     SYMBOLS: SYMBOLS,
     SPECIES_COUNT: SPECIES_COUNT,
+    STYLE_PREFIX: STYLE_PREFIX,
+    STYLES: STYLES,
     pieceKey: pieceKey,
     faceKey: faceKey,
     colorOf: colorOf,
     speciesIdOf: speciesIdOf,
+    styleOf: styleOf,
+    setStyle: setStyle,
+    getStyle: getStyle,
     standardHtml: standardHtml,
     pieceHtml: pieceHtml,
     decorateCell: decorateCell,

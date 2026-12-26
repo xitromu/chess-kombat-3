@@ -75,7 +75,7 @@
   let analysisPersisted = false;
   let analysisAutoReturn = false;   // разбор открыт сам после мата: «Пропустить»/«Назад» ведут на итог
   let savedGame = null;             // сохранённая незавершённая партия (отдельный ключ хранилища)
-  const AUTO_ANALYSIS_PAUSE_MS = 1400;
+  const AUTO_ANALYSIS_PAUSE_MS = 2200;
   const analysisScreen = C.AnalysisScreen ? new C.AnalysisScreen({
     store, events, icon, lock, back: () => analysisGoBack(),
     analysisRunner: params => {
@@ -797,12 +797,23 @@
     wardrobe.render();
     shopScreen.render();
     $('board').classList.toggle('fantastic', !!p.settings.uglyPieces);
-    // 3C: тема доски из настроек (купленная в магазине), по умолчанию «конфетти».
-    // В настройках лежит id позиции магазина («theme-space»), ключ темы — без приставки («space»).
-    const theme = String((p.settings && p.settings.boardTheme) || '').replace(/^theme-/, '');
-    $('board').dataset.theme = C.Shop.THEME_COLORS[theme] ? theme : 'confetti';
+    // Палитра поля и стиль фигур: настройки → любая доска (бой, загон, просмотр, предпросмотр).
+    const BoardStyle = C.BoardStyle;
+    const settings = p.settings || {};
+    const boardEl = $('board');
+    if (boardEl) {
+      if (BoardStyle) BoardStyle.applyTo(boardEl, settings.boardTheme);
+      else boardEl.dataset.theme = 'confetti';
+    }
+    if (BoardStyle) BoardStyle.setActiveTheme(settings.boardTheme);
+    const styleId = BoardStyle ? BoardStyle.pieceStyle(settings.pieceStyle) : 'classic';
+    const styleChanged = C.Pieces && typeof C.Pieces.setStyle === 'function' ? C.Pieces.setStyle(styleId) : false;
     // 3D: переключатель «фантастические фигуры» применяется к уже нарисованной доске без перезагрузки.
     paintBoard(game.state);
+    if (styleChanged && game.state && boardEl) {
+      if (typeof board.invalidate === 'function') board.invalidate();
+      board.render(game.state);
+    }
   }
 
   // Цвет героя (перекраска из гардероба) — hue-rotate через CSS-переменную --hue на жетоне-спрайте.
@@ -1176,7 +1187,7 @@
         const moveText = demoLineText(san, index);
         const label = opening.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
         boardBox.innerHTML = Board.html({
-          board: position.board, orientation: orientation, last: last, label: label, size: 'md', coords: true
+          board: position.board, fen: position.fen, orientation: orientation, last: last, label: label, size: 'md', coords: true
         });
       }
       if (movesBox) movesBox.textContent = demoLineText(san, ply) || 'Начало партии';
@@ -1514,6 +1525,60 @@
     const editing = matrix && active && typeof matrix.contains === 'function' && matrix.contains(active);
     if (matrix && !editing) renderDifficultyMatrix(p);
     renderDifficultySummary(p);
+    renderBoardStyleSettings(p);
+  }
+
+  // Настройки → «Доска и фигуры»: свободные спокойные палитры, купленные темы магазина,
+  // три набора фигур и живой предпросмотр, который меняется сразу по нажатию.
+  function renderBoardStyleSettings(p) {
+    const BoardStyle = C.BoardStyle;
+    const themesBox = $('board-theme-options');
+    const piecesBox = $('piece-style-options');
+    const preview = $('board-style-preview');
+    if (!BoardStyle || !themesBox || !piecesBox) return;
+    const settings = p && p.settings ? p.settings : {};
+    const current = BoardStyle.resolveTheme(settings.boardTheme);
+    const styleId = BoardStyle.pieceStyle(settings.pieceStyle);
+
+    const options = BoardStyle.THEMES.map(theme => ({ value: theme.id, name: theme.name, light: theme.light, dark: theme.dark }));
+    const shopItems = C.Shop && Array.isArray(C.Shop.items) ? C.Shop.items : [];
+    const owned = p && p.owned ? p.owned : {};
+    for (const item of shopItems) {
+      if (!item || item.cat !== 'theme') continue;
+      if (!C.BaseModel || C.BaseModel.ownedCount(owned, item.id) <= 0) continue;
+      const resolved = BoardStyle.resolveTheme(item.id);
+      options.push({ value: item.id, name: item.name, light: resolved.light, dark: resolved.dark });
+    }
+    themesBox.innerHTML = options.map(opt =>
+      '<button class="style-option theme-option" type="button" data-board-theme="' + escHtml(opt.value) + '" aria-pressed="' + (opt.value === current.value) + '" aria-label="Поле: ' + escHtml(opt.name) + '">' +
+      '<span class="theme-swatch" style="--sw-light:' + escHtml(opt.light) + ';--sw-dark:' + escHtml(opt.dark) + '" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="style-name">' + escHtml(opt.name) + '</span></button>'
+    ).join('');
+
+    piecesBox.innerHTML = BoardStyle.PIECE_STYLES.map(style =>
+      '<button class="style-option piece-option" type="button" data-piece-style="' + escHtml(style.id) + '" aria-pressed="' + (style.id === styleId) + '" aria-label="Фигуры: ' + escHtml(style.name) + '">' +
+      '<span class="piece-swatch" aria-hidden="true">' + C.Pieces.standardHtml('♞', 'b', style.id) + C.Pieces.standardHtml('♚', 'w', style.id) + '</span>' +
+      '<span class="style-name">' + escHtml(style.name) + '</span></button>'
+    ).join('');
+
+    if (preview) {
+      BoardStyle.applyTo(preview, settings.boardTheme);
+      const rows = [['r', 'n', 'b', 'q'], ['p', 'p', 'p', 'p'], ['P', 'P', 'P', 'P'], ['R', 'N', 'B', 'Q']];
+      const glyphs = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+      let html = '';
+      for (let row = 0; row < 4; row += 1) {
+        for (let col = 0; col < 4; col += 1) {
+          const piece = rows[row][col];
+          const white = piece === piece.toUpperCase();
+          html += '<span class="preview-cell' + ((row + col) % 2 === 1 ? ' is-dark' : '') + '">' +
+            C.Pieces.standardHtml(glyphs[piece.toLowerCase()], white ? 'w' : 'b', styleId) + '</span>';
+        }
+      }
+      preview.innerHTML = html;
+      preview.setAttribute('aria-label', 'Предпросмотр: поле «' + current.name + '», фигуры «' + BoardStyle.pieceStyleName(styleId) + '»');
+    }
+    const note = $('board-style-note');
+    if (note) note.textContent = current.name + ' · ' + BoardStyle.pieceStyleName(styleId);
   }
 
   // --- фоны экранов (работа 3B-2): арены по ярусу, База, «разные фоны» из шести ---
@@ -1920,6 +1985,35 @@
     const p = loadProfile();
     p.settings.randomBackdrops = !p.settings.randomBackdrops;
     saveProfile(p);
+  });
+
+  // Настройки → «Доска и фигуры»: выбор палитры поля и набора фигур с живым предпросмотром.
+  const boardThemeBox = $('board-theme-options');
+  if (boardThemeBox) boardThemeBox.addEventListener('click', event => {
+    const button = event.target && event.target.closest ? event.target.closest('[data-board-theme]') : null;
+    if (!button || !boardThemeBox.contains(button) || !C.BoardStyle) return;
+    const p = loadProfile();
+    if (!p || !p.settings) return;
+    const resolved = C.BoardStyle.resolveTheme(button.dataset.boardTheme);
+    if (resolved.value === C.BoardStyle.resolveTheme(p.settings.boardTheme).value) return;
+    p.settings.boardTheme = resolved.value;
+    saveProfile(p);
+    const next = doc.querySelector('#board-theme-options [data-board-theme="' + resolved.value + '"]');
+    if (next && typeof next.focus === 'function') { try { next.focus({ preventScroll: true }); } catch (error) { /* фокус не обязателен */ } }
+  });
+
+  const pieceStyleBox = $('piece-style-options');
+  if (pieceStyleBox) pieceStyleBox.addEventListener('click', event => {
+    const button = event.target && event.target.closest ? event.target.closest('[data-piece-style]') : null;
+    if (!button || !pieceStyleBox.contains(button) || !C.BoardStyle) return;
+    const p = loadProfile();
+    if (!p || !p.settings) return;
+    const style = C.BoardStyle.pieceStyle(button.dataset.pieceStyle);
+    if (C.BoardStyle.pieceStyle(p.settings.pieceStyle) === style) return;
+    p.settings.pieceStyle = style;
+    saveProfile(p);
+    const next = doc.querySelector('#piece-style-options [data-piece-style="' + style + '"]');
+    if (next && typeof next.focus === 'function') { try { next.focus({ preventScroll: true }); } catch (error) { /* фокус не обязателен */ } }
   });
 
   if ($('set-eval')) $('set-eval').addEventListener('click', () => {

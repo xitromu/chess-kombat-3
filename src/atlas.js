@@ -406,7 +406,7 @@
       const last = ply > 0 && built.list[ply] ? { from: built.list[ply].from, to: built.list[ply].to } : null;
       const label = card.name + ': ' + (moveText || 'начало') + ', ' + Board.describe(position);
       return Board.html({
-        board: position.board, orientation: card.color, last: last, label: label, size: 'md', coords: true
+        board: position.board, fen: position.fen, orientation: card.color, last: last, label: label, size: 'md', coords: true
       });
     }
 
