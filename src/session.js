@@ -97,6 +97,37 @@
     // Что накоплено за партию (копия).
     recognizedNames() { return this.recognized.slice(); }
 
+    // Сохранение и восстановление накопленного за незавершённую партию (выход из игры / перезагрузка).
+    sessionMeta() {
+      return {
+        recognized: this.recognized.slice(),
+        dialogueLines: Array.isArray(this.dialogueLines) ? this.dialogueLines.map(entry => Object.assign({}, entry)) : [],
+        adviceBonus: Number.isFinite(Number(this.adviceBonus)) ? Math.max(0, Math.trunc(Number(this.adviceBonus))) : 0
+      };
+    }
+
+    restoreMeta(meta) {
+      const source = meta && typeof meta === 'object' ? meta : {};
+      this.pending = 0;
+      this.summaryId = '';
+      this.settled = false;
+      this.celebrated = false;
+      this.lastResult = null;
+      this.adviceBonus = Number.isFinite(Number(source.adviceBonus)) ? Math.max(0, Math.trunc(Number(source.adviceBonus))) : 0;
+      this.recognized = recognizedList(Array.isArray(source.recognized) ? source.recognized : []);
+      this.dialogueLines = Array.isArray(source.dialogueLines)
+        ? source.dialogueLines.filter(entry => entry && typeof entry === 'object' && typeof entry.text === 'string').map(entry => ({
+          ply: Math.max(0, Math.trunc(Number(entry.ply) || 0)),
+          id: typeof entry.id === 'string' ? entry.id : '',
+          kind: typeof entry.kind === 'string' ? entry.kind : '',
+          who: typeof entry.who === 'string' ? entry.who : '',
+          text: entry.text.slice(0, 2000),
+          short: typeof entry.short === 'string' ? entry.short : ''
+        }))
+        : [];
+      return this;
+    }
+
     recordDialogue(line) {
       const state = this.game && this.game.state;
       if (!state || !line || typeof line.text !== 'string') return;

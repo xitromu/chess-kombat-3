@@ -98,6 +98,17 @@
     }
     return material;
   }
+
+  function factOf(chess, move) {
+    return {
+      color: move.piece === move.piece.toUpperCase() ? 'w' : 'b',
+      san: move.san,
+      captured: move.captured || null,
+      promotion: move.promotion || null,
+      check: chess.inCheck(),
+      material: materialOf(chess)
+    };
+  }
   // Детерминированный выбор трёх мини-целей из четырёх по seed (FNV-1a + лавинный шаг).
   function hashText(text) {
     let value = 2166136261;
@@ -154,7 +165,9 @@
       if (chess.turn !== this.state.playerColor) this.reply();
     }
     // Закрытый пересчёт производных полей из san и facts: каприз, книга героя, мини-цели.
-    refresh(announce) {
+    // silent === true — восстановление сохранённой партии: поля считаем, события и сообщения не шлём.
+    refresh(announce, silent) {
+      const quiet = silent === true;
       const s = this.state;
       if (!s) return;
       const previousConfused = s.confused;
@@ -170,7 +183,7 @@
       const done = this.miniDone();
       const before = Array.isArray(s.mini) ? s.mini : [];
       s.mini = s.miniIds.map(id => ({ id: id, done: done.has(id) }));
-      if (s.phase === 'playing') {
+      if (s.phase === 'playing' && !quiet) {
         const parts = [];
         if (s.confused && !previousConfused) {
           this.events.emit('confused', confusion);
@@ -188,10 +201,12 @@
         }
         if (!s.deviated) s.deviationAnnounced = false;
       }
-      for (let index = 0; index < s.mini.length; index += 1) {
-        const goal = s.mini[index];
-        const was = before[index] && before[index].id === goal.id ? before[index].done : false;
-        if (goal.done && !was) this.events.emit('miniGoal', { id: goal.id, index: index, total: s.mini.length });
+      if (!quiet) {
+        for (let index = 0; index < s.mini.length; index += 1) {
+          const goal = s.mini[index];
+          const was = before[index] && before[index].id === goal.id ? before[index].done : false;
+          if (goal.done && !was) this.events.emit('miniGoal', { id: goal.id, index: index, total: s.mini.length });
+        }
       }
     }
     // Какие из мини-целей выполнены по фактам партии.
@@ -256,14 +271,7 @@
       const s = this.state;
       s.san.push(move.san);
       s.positions.push(s.chess.fen());
-      s.facts.push({
-        color: move.piece === move.piece.toUpperCase() ? 'w' : 'b',
-        san: move.san,
-        captured: move.captured || null,
-        promotion: move.promotion || null,
-        check: s.chess.inCheck(),
-        material: materialOf(s.chess)
-      });
+      s.facts.push(factOf(s.chess, move));
       // Равный размен (ТЗ §9.2, работа 4A): одно событие на серию взятий; тихий ход сбрасывает серию.
       if (move.captured) {
         const Analysis = analysisModule();
@@ -537,6 +545,100 @@
       s.keepText = null;
       this.update();
       return true;
+    }
+
+    // --- сохранение незавершённой партии для продолжения (выход из боя / перезагрузка) ---
+
+    snapshot() {
+      const s = this.state;
+      if (!s || s.phase !== 'playing') return null;
+      return {
+        v: 1,
+        bossId: s.boss && Number.isFinite(Number(s.boss.id)) ? Number(s.boss.id) : 0,
+        tier: s.tier,
+        fen: Array.isArray(s.positions) && s.positions[0] ? s.positions[0] : '',
+        heroId: s.heroId,
+        adviceLimit: s.adviceLimit,
+        seed: s.seed,
+        difficulty: s.difficulty ? { enabled: true, skill: s.difficulty.skill, depth: s.difficulty.depth, miss: s.difficulty.miss } : null,
+        san: Array.isArray(s.san) ? s.san.slice() : [],
+        usedAdvices: s.usedAdvices,
+        usedUndos: s.usedUndos,
+        usedUndo: !!s.usedUndo,
+        favoritePlies: s.favoritePlies,
+        inBook: !!s.inBook,
+        deviated: !!s.deviated,
+        deviationAnnounced: !!s.deviationAnnounced,
+        bookExited: !!s.bookExited,
+        exchangeAnnounced: !!s.exchangeAnnounced,
+        hint: typeof s.hint === 'string' ? s.hint : null,
+        adviceSource: typeof s.adviceSource === 'string' ? s.adviceSource : '',
+        engineSource: typeof s.engineSource === 'string' ? s.engineSource : '',
+        savedAt: Date.now()
+      };
+    }
+
+    // Восстановить незавершённую партию из снимка. Возвращает state или null, если снимок не подходит.
+    restore(snapshot, boss) {
+      if (!snapshot || typeof snapshot !== 'object' || snapshot.v !== 1) return null;
+      if (!boss || typeof boss !== 'object' || !Number.isFinite(Number(boss.id))) return null;
+      const rawSan = Array.isArray(snapshot.san) ? snapshot.san : [];
+      if (rawSan.length > 600) return null;
+      const fen = typeof snapshot.fen === 'string' && snapshot.fen ? snapshot.fen : '';
+      let chess = null;
+      try { chess = fen ? new this.Chess(fen) : new this.Chess(); } catch (error) { return null; }
+      const material0 = materialOf(chess);
+      const positions = [chess.fen()];
+      const facts = [];
+      const sans = [];
+      for (const raw of rawSan) {
+        if (typeof raw !== 'string' || !raw) return null;
+        let move = null;
+        try { move = chess.move(raw); } catch (error) { return null; }
+        if (!move) return null;
+        sans.push(move.san);
+        positions.push(chess.fen());
+        facts.push(factOf(chess, move));
+      }
+      // Завершённую партию продолжать нельзя — её место в итоге и журнале.
+      if (chess.outcome()) return null;
+      const seed = Math.max(1, toCount(snapshot.seed, 1));
+      const heroId = Math.min(HEROES, Math.max(1, toCount(snapshot.heroId, 1)));
+      const limitRaw = Number(snapshot.adviceLimit);
+      const adviceLimit = Number.isFinite(limitRaw) ? Math.max(0, Math.trunc(limitRaw)) : LIMITS.advices;
+      const tier = Math.min(5, Math.max(1, toCount(snapshot.tier, boss.tier || 1)));
+      this.generation++;
+      this.engine.stop();
+      this.state = {
+        chess, boss, tier,
+        playerColor: boss.color === 'w' ? 'b' : 'w',
+        heroId, adviceLimit, seed, difficulty: normalizeDifficulty(snapshot.difficulty),
+        san: sans, positions, facts,
+        material0, miniIds: pickMiniGoals(seed), mini: [],
+        confused: false, confusedRemaining: 0,
+        usedAdvices: Math.max(0, toCount(snapshot.usedAdvices, 0)),
+        usedUndos: Math.max(0, toCount(snapshot.usedUndos, 0)),
+        usedUndo: snapshot.usedUndo === true,
+        phase: 'playing', result: null, busy: false, stuck: false, viewPly: sans.length,
+        hint: typeof snapshot.hint === 'string' ? snapshot.hint : null,
+        engineSource: typeof snapshot.engineSource === 'string' ? snapshot.engineSource : '',
+        lastMove: chess.history.at(-1) || null,
+        keepText: null,
+        favoritePlies: Math.max(0, toCount(snapshot.favoritePlies, 0)),
+        inBook: snapshot.inBook !== false,
+        deviated: snapshot.deviated === true,
+        adviceSource: typeof snapshot.adviceSource === 'string' ? snapshot.adviceSource : '',
+        deviationAnnounced: snapshot.deviationAnnounced === true,
+        bookExited: snapshot.bookExited === true,
+        exchangeAnnounced: snapshot.exchangeAnnounced === true,
+        exchangePending: null,
+        resumed: true
+      };
+      this.refresh(false, true);
+      this.events.emit('gameStart', this.state);
+      this.update();
+      if (chess.turn !== this.state.playerColor) this.reply();
+      return this.state;
     }
     async offerDraw() {
       const block = this.turnBlock();

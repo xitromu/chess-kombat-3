@@ -3,6 +3,7 @@
   // Хранение — docs/ARCH-2.md §4. При загрузке не обращается ни к window, ни к localStorage:
   // бэкенд выбирается в конструкторе, по умолчанию — root.localStorage.
   const KEY = 'chess-kombat-3';
+  const RESUME_KEY = 'chess-kombat-3-resume';
   const EXPORT_PREFIX = 'CK3-V';
   const EXPORT_VERSION = '1';
   const QUOTA_TRIM = 10;
@@ -173,12 +174,40 @@
       if (!isPlain(parsed)) throw new Error(TEXT.notProfile);
       return State.sanitize(State.migrate(parsed));
     }
+
+    // Незавершённая партия для продолжения: отдельный ключ, профиль и экспорт не меняются.
+    loadResume() {
+      if (!this.backend || typeof this.backend.getItem !== 'function') return null;
+      let text = null;
+      try { text = this.backend.getItem(RESUME_KEY); } catch (error) { return null; }
+      if (typeof text !== 'string' || !text) return null;
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (error) { return null; }
+      return isPlain(parsed) ? parsed : null;
+    }
+
+    saveResume(snapshot) {
+      if (!this.backend || typeof this.backend.setItem !== 'function' || !isPlain(snapshot)) return false;
+      try {
+        this.backend.setItem(RESUME_KEY, JSON.stringify(snapshot));
+        return true;
+      } catch (error) { return false; }
+    }
+
+    clearResume() {
+      if (!this.backend || typeof this.backend.removeItem !== 'function') return false;
+      try {
+        this.backend.removeItem(RESUME_KEY);
+        return true;
+      } catch (error) { return false; }
+    }
   }
 
   Storage.KEY = KEY;
+  Storage.RESUME_KEY = RESUME_KEY;
   Storage.EXPORT_PREFIX = EXPORT_PREFIX + EXPORT_VERSION + ':';
 
   root.ChessKombat = root.ChessKombat || {};
   root.ChessKombat.Storage = Storage;
-  if (typeof module !== 'undefined') module.exports = { Storage, KEY };
+  if (typeof module !== 'undefined') module.exports = { Storage, KEY, RESUME_KEY };
 })(globalThis);

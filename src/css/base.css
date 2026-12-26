@@ -8,6 +8,8 @@
 /* === «В бой!» и вход на карту рядом (работа 2H) === */
 .screen.base .fight-row{display:flex;gap:12px;align-items:stretch;min-width:0}
 .screen.base #btn-fight{flex:1 1 auto;min-width:0}
+.screen.base .resume-btn{width:100%;min-height:64px;padding:8px 14px;gap:8px;font-size:22px;border-radius:18px;box-shadow:0 5px 0 var(--ink)}
+.screen.base .resume-btn .icon{width:26px;height:26px}
 .screen.base .map-btn{flex:none;width:104px;min-height:88px;padding:8px;flex-direction:column;gap:2px;font-size:15px}
 .screen.base .map-btn .icon{width:32px;height:32px}
 
@@ -324,6 +326,7 @@ img.icon.art-img{display:block;object-fit:contain}
 @media(max-width:900px){
   .screen.base .side{display:contents}
   .screen.base .fight-row{order:1}
+  .screen.base .resume-btn{order:1;min-height:56px;font-size:20px}
   .screen.base .scene{order:2;display:flex;flex-direction:column;gap:0}
   .screen.base .room-controls{order:1}
   .screen.base .room-options{order:2}
@@ -384,6 +387,7 @@ img.icon.art-img{display:block;object-fit:contain}
   .screen.base .room{order:3}
   .screen.base .trays{order:4}
   .screen.base .fight-row{order:0}
+  .screen.base .resume-btn{order:0;min-height:48px;font-size:17px;box-shadow:0 3px 0 var(--ink)}
   .screen.base .dock{order:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .screen.base .dock .btn{min-height:54px;font-size:12px;padding:4px 2px}
   .screen.base .dock .icon{width:24px;height:24px}

@@ -73,8 +73,11 @@
   // Работа 4F-2 (docs/briefs/4f.md ч. 2): экран разбора партии. Считает src/analysis.js
   // живым движком (экран сам не пишет в профиль — C-3), валидный результат дозаписываем в журнал здесь.
   let analysisPersisted = false;
+  let analysisAutoReturn = false;   // разбор открыт сам после мата: «Пропустить»/«Назад» ведут на итог
+  let savedGame = null;             // сохранённая незавершённая партия (отдельный ключ хранилища)
+  const AUTO_ANALYSIS_PAUSE_MS = 1400;
   const analysisScreen = C.AnalysisScreen ? new C.AnalysisScreen({
-    store, events, icon, lock, back: () => screens.back(),
+    store, events, icon, lock, back: () => analysisGoBack(),
     analysisRunner: params => {
       if (!C.Analysis || typeof C.Analysis.run !== 'function') return Promise.reject(new Error('Нет модуля разбора.'));
       return C.Analysis.run({
@@ -666,6 +669,121 @@
     resultPending = false;
   }
 
+  // --- сохранение незавершённой партии и продолжение после выхода ---
+
+  function resumeBoss(snapshot) {
+    if (!snapshot || snapshot.v !== 1) return null;
+    const id = Number(snapshot.bossId);
+    if (!Number.isInteger(id)) return null;
+    return C.Bosses && typeof C.Bosses.byId === 'function' ? C.Bosses.byId(id) : null;
+  }
+
+  function loadSavedGame() {
+    let raw = null;
+    try { raw = storage && typeof storage.loadResume === 'function' ? storage.loadResume() : null; } catch (error) { raw = null; }
+    if (!raw || raw.v !== 1 || !raw.game || typeof raw.game !== 'object' || raw.game.v !== 1) return null;
+    const boss = resumeBoss(raw);
+    if (!boss || Number(raw.game.bossId) !== Number(boss.id)) return null;
+    if (!Array.isArray(raw.game.san)) return null;
+    return raw;
+  }
+
+  function writeSavedGame(next) {
+    savedGame = next || null;
+    try {
+      if (savedGame && storage && typeof storage.saveResume === 'function') storage.saveResume(savedGame);
+      else if (!savedGame && storage && typeof storage.clearResume === 'function') storage.clearResume();
+    } catch (error) { /* хранилище не должно ломать игру */ }
+    refreshResumeUi();
+    return savedGame;
+  }
+
+  function persistCurrentGame() {
+    if (!game || !game.state || game.state.phase !== 'playing') return null;
+    const gameSnap = typeof game.snapshot === 'function' ? game.snapshot() : null;
+    if (!gameSnap || !gameSnap.bossId || !Array.isArray(gameSnap.san) || !gameSnap.san.length) {
+      if (savedGame) writeSavedGame(null);
+      return null;
+    }
+    const wrapper = {
+      v: 1, savedAt: Date.now(), bossId: gameSnap.bossId, sanCount: gameSnap.san.length,
+      game: gameSnap,
+      session: session && typeof session.sessionMeta === 'function' ? session.sessionMeta() : {}
+    };
+    savedGame = wrapper;
+    try { if (storage && typeof storage.saveResume === 'function') storage.saveResume(wrapper); } catch (error) { /* не критично */ }
+    refreshResumeUi();
+    return wrapper;
+  }
+
+  function refreshResumeUi() {
+    const boss = savedGame ? resumeBoss(savedGame) : null;
+    const show = !!(boss && savedGame);
+    const button = $('btn-resume');
+    if (button) {
+      button.hidden = !show;
+      if (show) {
+        button.setAttribute('aria-label', 'Продолжить бой: ' + boss.name);
+        button.title = 'Бой с боссом: ' + boss.name;
+      } else {
+        button.removeAttribute('aria-label');
+        button.removeAttribute('title');
+      }
+    }
+    const fight = $('faceoff-fight');
+    if (fight) {
+      const same = !!(show && selectedSlot && Number(selectedSlot.id) === Number(savedGame.bossId));
+      fight.textContent = same ? 'Продолжить' : 'В бой!';
+      fight.setAttribute('aria-label', same && selectedSlot ? 'Продолжить бой: ' + selectedSlot.name : 'В бой!');
+    }
+  }
+
+  function resumeSavedFight() {
+    const saved = savedGame || loadSavedGame();
+    if (!saved) { refreshResumeUi(); return false; }
+    const boss = resumeBoss(saved);
+    if (!boss || !saved.game) { writeSavedGame(null); return false; }
+    if (session && typeof session.restoreMeta === 'function') session.restoreMeta(saved.session || {});
+    selectedSlot = boss;
+    const state = typeof game.restore === 'function' ? game.restore(saved.game, boss) : null;
+    if (!state) {
+      if (session && typeof session.restoreMeta === 'function') session.restoreMeta({});
+      writeSavedGame(null);
+      if (base) base.note('Партия не открылась.');
+      return false;
+    }
+    selectedSlot = boss;
+    screens.show('game');
+    events.emit('message', 'Продолжаем бой!');
+    refreshResumeUi();
+    return true;
+  }
+
+  // «Пропустить» и «Назад» в автоматическом разборе после мата возвращают на итог.
+  function analysisGoBack() {
+    if (analysisAutoReturn) {
+      analysisAutoReturn = false;
+      screens.show('result', { push: false });
+      if (lastResult) session.celebrate(resultOrigin());
+      return;
+    }
+    screens.back();
+  }
+
+  function mateAnalysisRecord(state) {
+    if (!state || !state.result || state.result.reason !== 'mate' || !analysisScreen) return null;
+    const summary = lastResult && lastResult.summary;
+    if (!summary || summary.reason !== 'mate' || !analysisEnough(summary) || !resultHasRecord(summary)) return null;
+    return recordById(summary.id) || null;
+  }
+
+  // Каждый ход (и пауза «босс думает») сохраняет незавершённую партию; конец партии — очищает.
+  events.on('stateChanged', state => {
+    if (!state) return;
+    if (state.phase === 'playing') persistCurrentGame();
+    else if (state.phase === 'finished' && savedGame) writeSavedGame(null);
+  });
+
   // --- отрисовка по профилю ---
 
   function renderProfile() {
@@ -803,6 +921,7 @@
     const stars = p.stars[boss.id] || 0;
     $('faceoff-stars').innerHTML = starIcons(stars);
     $('faceoff-stars').setAttribute('aria-label', 'Звёзды: ' + stars + ' из 3');
+    refreshResumeUi();
   }
 
   // Знакомство перед боем: возглас, выход врага, имя и характер, разбор любимого дебюта.
@@ -1461,7 +1580,10 @@
     screens.show('faceoff');
   }
 
+  if ($('btn-resume')) $('btn-resume').addEventListener('click', () => { resumeSavedFight(); });
+
   $('nav-back').addEventListener('click', () => {
+    if (screens.current === 'analysis' && analysisAutoReturn) { analysisGoBack(); return; }
     if (screens.current === 'result') {
       session.leaveResult();
       screens.reset('map');
@@ -1511,11 +1633,21 @@
   $('faceoff-fight').addEventListener('click', () => {
     const boss = selectedSlot;
     if (!boss || $('faceoff-fight').disabled) return;
+    // Есть сохранённая партия с этим боссом — «В бой!» превращается в «Продолжить».
+    if (savedGame && Number(savedGame.bossId) === Number(boss.id)) {
+      resumeSavedFight();
+      return;
+    }
     const begin = () => {
+      writeSavedGame(null);
       session.startFight(boss, tutorial.fightOptions());
       screens.show('game');
     };
     const state = game.state;
+    if (savedGame && Number(savedGame.bossId) !== Number(boss.id)) {
+      confirm('Начать новый бой?', 'Старая партия пропадёт.', begin, 'Остаться');
+      return;
+    }
     if (state && state.phase === 'playing' && state.san.length) {
       confirm('Начать новый бой?', 'Бой закончится.', begin);
     } else begin();
@@ -1524,11 +1656,15 @@
   $('game-back').addEventListener('click', () => {
     const state = game.state;
     const leave = () => {
-      if (state && state.phase === 'playing') game.abandon();
+      if (state && state.phase === 'playing') {
+        if (state.san.length) persistCurrentGame();
+        else if (savedGame) writeSavedGame(null);
+        game.abandon();
+      }
       screens.back();
     };
     if (state && state.phase === 'playing' && state.san.length) {
-      confirm('Выйти из боя?', 'Бой будет брошен.', leave, 'Остаться');
+      confirm('Выйти из боя?', 'Партия сохранится.', leave, 'Остаться');
     } else leave();
   });
 
@@ -1616,6 +1752,8 @@
     } else if (info.name !== 'result') {
       clearFaceoffBrief();
     }
+    if (['base', 'map', 'faceoff', 'game', 'result'].indexOf(info.name) >= 0) analysisAutoReturn = false;
+    refreshResumeUi();
   });
 
   // Работа 4F-1 (п. 6): замок на кнопке настроек, после разблокировки — экран взрослого слоя;
@@ -1871,6 +2009,8 @@
     if (dialogue) { try { dialogue.hide(); dialogue.cancelSpeech(); } catch (error) { /* старый субтитр не мешает */ } }
     for (const dialog of doc.querySelectorAll('dialog[open]')) closeDialog(dialog);
     clearResultDelay();
+    analysisAutoReturn = false;
+    writeSavedGame(null);
     if (victoryFx) victoryFx.clear();
     stopPositionEval();
     if (game.state && game.state.phase === 'playing') game.abandon();
@@ -2148,6 +2288,7 @@
   events.on('gameStart', state => {
     stopPositionEval();
     clearResultDelay();
+    analysisAutoReturn = false;
     if (victoryFx) victoryFx.clear();
     finishedShown = false;
     resultRendered = false;
@@ -2163,14 +2304,15 @@
     clearCaptureFlash();
     lastDeviated = false;
     selectedSlot = state.boss;
-    $('player-name').textContent = currentHero().name;
+    const gameHero = HEROES.find(entry => entry.id === Number(state.heroId)) || currentHero();
+    $('player-name').textContent = gameHero.name;
     $('game-boss').src = bossSrc(state.boss);
     $('game-boss').dataset.bossTier = String(state.boss.tier);
     $('game-boss').setAttribute('aria-label', state.boss.name);
     // Работа 4F-2/4G: именная арена яруса и первая реплика босса при старте.
     renderArenaChip(state);
     if (dialogue) { try { dialogue.reset(String(state.seed)); } catch (error) { /* реплики не ломают бой */ } }
-    say('gift');
+    if (!state.resumed) say('gift');
   });
 
   function renderArenaChip(state) {
@@ -2252,19 +2394,31 @@
         const delay = effectId && victoryFx
           ? victoryFx.play(effectId, { boardEl: $('board'), color: hero.color })
           : 0;
-        if (delay > 0) {
+        // После мата — пауза на последней позиции (с эффектом победы, если он есть) и переход в разбор.
+        const record = mateAnalysisRecord(state);
+        const wait = (delay > 0 ? delay : 0) + (record ? AUTO_ANALYSIS_PAUSE_MS : 0);
+        const afterFinish = () => {
+          if (screens.current !== 'game' || game.state !== state || state.phase !== 'finished') return;
+          if (record) {
+            analysisAutoReturn = true;
+            analysisPersisted = false;
+            screens.show('analysis');
+            analysisScreen.open(record);
+            return;
+          }
+          screens.show('result');
+          session.celebrate(resultOrigin());
+        };
+        if (wait > 0) {
           resultPending = true;
           resultDelayTimer = root.setTimeout(() => {
             resultDelayTimer = 0;
             if (!resultPending) return;
             resultPending = false;
-            if (screens.current !== 'game' || game.state !== state || state.phase !== 'finished') return;
-            screens.show('result');
-            session.celebrate(resultOrigin());
-          }, delay);
+            afterFinish();
+          }, wait);
         } else {
-          screens.show('result');
-          session.celebrate(resultOrigin());
+          afterFinish();
         }
       }
     }
@@ -2420,7 +2574,9 @@
   const startSettings = loadProfile().settings || {};
   audio.setEnabled(startSettings.sound !== false);
   audio.setVolume(startSettings.volume === undefined ? 1 : startSettings.volume);
+  savedGame = loadSavedGame();
   renderProfile();
+  refreshResumeUi();
   applyBackdrop('base');
   initVoicePack();
   events.emit('walletChanged', { coins: loadProfile().coins });
@@ -2429,7 +2585,10 @@
   for (const id of ['advice', 'undo', 'draw', 'resign']) $(id).classList.add('blocked');
   for (const id of ['first', 'prev', 'next', 'last']) $(id).disabled = true;
   engine.init().catch(error => { events.emit('engineStatus', error && error.message ? error.message : 'Движок не ответил.'); });
-  root.addEventListener('pagehide', () => { fx.destroy(); engine.dispose(); });
+  root.addEventListener('pagehide', () => {
+    if (game.state && game.state.phase === 'playing' && game.state.san.length) persistCurrentGame();
+    fx.destroy(); engine.dispose();
+  });
   // Работа 5A: офлайн по HTTP/HTTPS через sw.js. При file:// (основной запуск) — молча пропускаем.
   if ((root.location.protocol === 'http:' || root.location.protocol === 'https:') &&
       root.navigator && root.navigator.serviceWorker) {
