@@ -1506,6 +1506,8 @@
   }
 
   function renderSettings(p) {
+    const versionNode = $('settings-version');
+    if (versionNode) versionNode.textContent = 'Версия ' + (C.Version || '');
     $('set-voice').setAttribute('aria-checked', p.settings.voice ? 'true' : 'false');
     $('set-sound').setAttribute('aria-checked', p.settings.sound ? 'true' : 'false');
     const volume = Math.round((p.settings.volume === undefined ? 1 : p.settings.volume) * 100);

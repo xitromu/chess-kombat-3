@@ -277,6 +277,8 @@ img.token{object-fit:contain}
 
 /* === Настройки === */
 .settings{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+.settings-version{grid-column:1/-1;justify-self:center;margin:0 0 4px;padding:5px 16px;border:var(--outline) solid var(--metal);border-radius:999px;background:var(--card);color:var(--ink-soft);font-family:var(--font-display);font-size:14px;line-height:1.2;text-align:center}
+.settings-version:empty{display:none}
 .setting{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
 .volume-setting{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
 .volume{width:100%;min-height:44px;accent-color:var(--sun);cursor:pointer}
